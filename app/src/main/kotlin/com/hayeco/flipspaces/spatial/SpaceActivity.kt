@@ -1269,6 +1269,10 @@ class SpaceActivity : Activity() {
         val next = store.view.toggled()
         store.view = next
         Log.i(MODE_TAG, "view switched to ${next.label} ($why); remembered for the next plug-in")
+        // 1.6.38 (Mike, 28 Nov 2026: "trying to enable 3D using the launcher button but it won't enable"; his log: the press
+        // was logged, then "3D was asked for on this plug-in: the glasses' mode is left as the user set it", and nothing was
+        // sent): the press is the user's own ask, so the once-a-plug-in guard, meant for the automatic ask, must not hold it.
+        if (next == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) GlassesDisplayControl.userWantsStereo()
         askForStereoMode()
     }
 

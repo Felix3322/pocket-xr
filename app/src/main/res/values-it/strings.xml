@@ -225,6 +225,15 @@
     <string name="pad_glasses_check_subtitle">Le impostazioni che servono ai tuoi occhiali e una verifica di 10 secondi</string>
     <string name="pad_glasses_display">Display occhiali: %1$s</string>
     <string name="pad_how_to_use">Come usare il trackpad</string>
+    <string name="pad_button_guide">Cosa fanno i tasti</string>
+    <string name="pad_guide_back">Indietro nella finestra che indichi</string>
+    <string name="pad_guide_lock">Blocca le finestre al loro posto</string>
+    <string name="pad_guide_keyboard">Scrivi nella finestra</string>
+    <string name="pad_guide_curve">Curva la finestra che indichi</string>
+    <string name="pad_guide_recentre">Porta tutto davanti a te</string>
+    <string name="pad_guide_home">Apri il launcher; tieni premuto per riportare il punto</string>
+    <string name="pad_guide_pad">Scorri per muovere il punto, tocca per fare clic</string>
+    <string name="pad_guide_got_it">Ho capito</string>
     <string name="pad_backup_settings">Salva le impostazioni su file</string>
     <string name="pad_backup_settings_subtitle">I tuoi layout e le impostazioni di occhiali e trackpad, da portare sulla versione di Google Play o su un nuovo telefono</string>
     <string name="pad_restore_settings">Ripristina le impostazioni da un file</string>

@@ -211,6 +211,15 @@
     <string name="pad_glasses_check_subtitle">你的眼镜需要的设置，以及一项 10 秒钟的检查</string>
     <string name="pad_glasses_display">眼镜显示：%1$s</string>
     <string name="pad_how_to_use">如何使用触控板</string>
+    <string name="pad_button_guide">按钮说明</string>
+    <string name="pad_guide_back">在你指着的窗口中返回</string>
+    <string name="pad_guide_lock">把窗口锁定在原处</string>
+    <string name="pad_guide_keyboard">在窗口中输入</string>
+    <string name="pad_guide_curve">弯曲你指着的窗口</string>
+    <string name="pad_guide_recentre">把一切移到你面前</string>
+    <string name="pad_guide_home">打开启动器；按住可找回圆点</string>
+    <string name="pad_guide_pad">滑动移动圆点，轻点即点击</string>
+    <string name="pad_guide_got_it">知道了</string>
     <string name="pad_backup_settings">将设置保存到文件</string>
     <string name="pad_backup_settings_subtitle">你的布局、眼镜和触控板设置，可迁移到 Google Play 版本或新手机</string>
     <string name="pad_restore_settings">从文件恢复设置</string>

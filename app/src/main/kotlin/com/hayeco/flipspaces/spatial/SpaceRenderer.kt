@@ -506,6 +506,17 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private val xr = com.hayeco.flipspaces.core.spatial.XrLauncher().apply { setPinned(store.favourites) }
     private val launcherGl = LauncherGl(context)
 
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: "it just shows nothing ... it should just start with the launcher open"): the last
+     * Space's last frame and its launcher, read as this Space is made, and when this one's first frame was; the launcher
+     * opens [com.hayeco.flipspaces.core.spatial.LauncherAtStart.SETTLE_MS] after it, if
+     * [com.hayeco.flipspaces.core.spatial.LauncherAtStart] says so.
+     */
+    private val sinceLastSpaceMs: Long? = SpaceSession.spaceFrameMs.takeIf { it > 0L }?.let { SystemClock.elapsedRealtime() - it }
+    private val launcherOpenInLastSpace = SpaceSession.launcherOpenAtEnd
+    private var launcherStartMs = -1L
+    private var launcherStartDone = false
+
     /** 0.5.25: windows opened from the launcher and when, for their 500 ms fade and scale in. */
     private val windowOpenMs = HashMap<Int, Long>()
     private val tileTextures = HashMap<String, LabelTexture>()
@@ -1092,6 +1103,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
+        // 1.6.38: a Space is up, for the next one's re-plug check ([LauncherAtStart]).
+        SpaceSession.spaceFrameMs = SystemClock.elapsedRealtime()
         gameClock?.let {
             drawGameClockFrame(it)
             return
@@ -1216,6 +1229,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 logLauncher("recentred in front (Recentre)")
             }
         }
+        openLauncherAtStart(nowMs)
         setHeadPos(headPositionAt(presentNs, hoverLocked))
         drawnHeads.add(presentNs, head)
         launcher.followHead(Angles.of(head.forward).yawDeg)
@@ -2940,6 +2954,34 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (open) launcher.open(yaw, pitch) else launcher.close()
         logLauncher(if (open) "opened ($why)" else "closed ($why)")
     }
+
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: "it should just start with the launcher open"): once a Space has run
+     * [com.hayeco.flipspaces.core.spatial.LauncherAtStart.SETTLE_MS], an empty new Space opens its launcher in front of
+     * where the user looks; a re-plug (2D / 3D, Ultrawide) opens it only if it was open in the Space before. Every frame
+     * after, whether it is open, for the next Space.
+     */
+    private fun openLauncherAtStart(nowMs: Long) {
+        if (!launcherStartDone) {
+            if (launcherStartMs < 0L) launcherStartMs = nowMs
+            if (nowMs - launcherStartMs < com.hayeco.flipspaces.core.spatial.LauncherAtStart.SETTLE_MS) {
+                // Still settling: a re-plug now carries the launcher about to open.
+                SpaceSession.launcherOpenAtEnd = xr.isOpen || launcherAtStart() != com.hayeco.flipspaces.core.spatial.LauncherAtStart.Why.NONE
+                return
+            }
+            launcherStartDone = true
+            launcherAtStart().line?.let { line ->
+                val (yaw, pitch) = gaze()
+                xr.open(yaw, pitch, nowMs)
+                if (!launcher.isOpen) launcher.open(yaw, pitch)
+                logLauncher(line)
+            }
+        }
+        SpaceSession.launcherOpenAtEnd = xr.isOpen
+    }
+
+    private fun launcherAtStart() =
+        com.hayeco.flipspaces.core.spatial.LauncherAtStart.decide(layout.panels.size, xr.isOpen, sinceLastSpaceMs, launcherOpenInLastSpace)
 
     /** 0.5.25: one line when the launcher opens or closes: its pages, apps, panel size and distance. */
     private fun logLauncher(what: String) {

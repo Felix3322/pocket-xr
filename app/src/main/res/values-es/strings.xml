@@ -225,6 +225,15 @@
     <string name="pad_glasses_check_subtitle">Los ajustes que necesitan tus gafas y una comprobación de 10 segundos</string>
     <string name="pad_glasses_display">Pantalla de las gafas: %1$s</string>
     <string name="pad_how_to_use">Cómo usar el panel táctil</string>
+    <string name="pad_button_guide">Qué hace cada botón</string>
+    <string name="pad_guide_back">Atrás en la ventana a la que apuntas</string>
+    <string name="pad_guide_lock">Bloquear las ventanas en su sitio</string>
+    <string name="pad_guide_keyboard">Escribir en la ventana</string>
+    <string name="pad_guide_curve">Curvar la ventana a la que apuntas</string>
+    <string name="pad_guide_recentre">Traer todo delante de ti</string>
+    <string name="pad_guide_home">Abrir el lanzador; mantén pulsado para traer el punto</string>
+    <string name="pad_guide_pad">Desliza para mover el punto, toca para hacer clic</string>
+    <string name="pad_guide_got_it">Entendido</string>
     <string name="pad_backup_settings">Guardar ajustes en un archivo</string>
     <string name="pad_backup_settings_subtitle">Tus diseños y los ajustes de gafas y panel táctil, para pasarlos a la versión de Google Play o a un teléfono nuevo</string>
     <string name="pad_restore_settings">Restaurar ajustes desde un archivo</string>

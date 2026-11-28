@@ -1422,6 +1422,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         visibility = View.GONE
         isClickable = true
     }
+    /** 1.6.38 (Mike, 28 Nov 2026): what each button does, over the dimmed trackpad ([showButtonGuide]). */
+    private val guide = ButtonGuideView(context) { closeGuide() }.apply { visibility = View.GONE }
     private val toast = context.padText("", 16f, WHITE).apply {
         setBackgroundResource(R.drawable.bg_pad_toast)
         setPadding(context.dp(20f), context.dp(9f), context.dp(20f), context.dp(9f))
@@ -1598,7 +1600,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         addView(gameRight)
         addView(padLeft)
         addView(padRight)
-        listOf(textBar, shortcutRow, mask, popup, intro, dialog, drawerScrim, drawer, toast, lock).forEach { addView(it) }
+        listOf(textBar, shortcutRow, mask, popup, intro, dialog, drawerScrim, drawer, guide, toast, lock).forEach { addView(it) }
         pressable(barBack, barBackIcon, R.drawable.ic_back, R.drawable.ic_back_pressed, R.drawable.left_black_gradient_bg_pressed, isHome = false)
         pressable(barHome, barHomeIcon, R.drawable.ic_home_new, R.drawable.ic_home_new_pressed, R.drawable.right_black_gradient_bg_pressed, isHome = true)
         pressable(sideBack, sideBackIcon, R.drawable.ic_back, R.drawable.ic_back_pressed, R.drawable.black_gradient_rounded_rect_pressed, isHome = false, restore = R.drawable.black_gradient_rounded_rect)
@@ -1837,6 +1839,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             val rc = rects[c] ?: continue
             c.layout(rc[0], rc[1], rc[0] + rc[2], rc[1] + rc[3])
         }
+        // 1.6.38: the guide follows the buttons where they are now (a turn to landscape moves them).
+        if (guide.visibility == View.VISIBLE) guideTargets().let { t -> guide.post { guide.show(t) } }
     }
 
     private fun put(v: View, x: Int, y: Int, w: Int, h: Int) {
@@ -1971,6 +1975,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         if (landscape) put(hint, w - dp(23f) - dp(20f) - hw, selectorBottom + dp(35f), hw, hh) else put(hint, (w - hw) / 2, selectorBottom + dp(35f), hw, hh)
         put(mask, 0, 0, w, h)
         put(drawerScrim, 0, 0, w, h)
+        put(guide, 0, 0, w, h)
         val dw = minOf(w, if (landscape) dp(316f) else dp(290f))
         put(drawer, 0, 0, dw, h)
         if (drawer.visibility != View.VISIBLE) drawer.translationX = -dw.toFloat()
@@ -2647,6 +2652,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 closeDrawer()
                 showIntro(host.introPages())
             })
+            // 1.6.38 (Mike, 28 Nov 2026): the button guide again, as it showed the first time; not while Game keys or the
+            // Game controller take the place of the buttons it explains.
+            MenuItem.BUTTON_GUIDE -> if (gameKeysShown || controllerShown) emptyList() else listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_button_guide)) {
+                closeDrawer()
+                showButtonGuide()
+            })
             // 0.5.101 (Mike: each settings screen needs "a way to reset to Pocket XR default settings"): asks first.
             MenuItem.BACKUP_SETTINGS -> listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_backup_settings), subtitle = c.getString(R.string.pad_backup_settings_subtitle)) {
                 closeDrawer()
@@ -3258,6 +3269,69 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         }
     }
 
+    // ---- 1.6.38: the button guide ----
+
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: "a helpful visual guide on their trackpad screen just showing what each button does"):
+     * nothing else is in front, so the guide can open by itself: the open phone's page with its buttons showing, no tour
+     * card, dialog, Menu, typing or screen lock.
+     */
+    val guideReady: Boolean
+        get() = !cover && width > 0 && !textOpen && !introOpen && !dialogOpen && !drawerOpen && popup.visibility != View.VISIBLE &&
+            lock.visibility != View.VISIBLE && guide.visibility != View.VISIBLE && !gameKeysShown && !controllerShown
+
+    val guideOpen: Boolean get() = guide.visibility == View.VISIBLE
+
+    /** Dims the trackpad and labels each button; false where its buttons are not shown (the cover, Game keys). */
+    fun showButtonGuide(): Boolean {
+        if (cover || gameKeysShown || controllerShown) return false
+        closePopup()
+        if (textOpen) showText(false)
+        guide.visibility = View.VISIBLE
+        requestLayout()
+        return true
+    }
+
+    private fun closeGuide() {
+        guide.visibility = View.GONE
+    }
+
+    /**
+     * The buttons the guide explains, where they are now: landscape's row (Back, Lock screens, Keyboard, Curve, Recentre,
+     * Home), or portrait's Keyboard at the top, Curve and Lock screens in the window keys' row and the bar's Back,
+     * Recentre and Home.
+     */
+    private fun guideTargets(): List<ButtonGuideView.Target> {
+        val c = context
+        val out = ArrayList<ButtonGuideView.Target>()
+        fun add(v: View?, text: Int) {
+            if (v == null || v.visibility != View.VISIBLE) return
+            val rc = rects[v] ?: return
+            if (rc[2] <= 0 || rc[3] <= 0) return
+            out += ButtonGuideView.Target(android.graphics.RectF(rc[0].toFloat(), rc[1].toFloat(), (rc[0] + rc[2]).toFloat(), (rc[1] + rc[3]).toFloat()), c.getString(text))
+        }
+        fun addInBar(v: View, text: Int) {
+            val rc = rects[bar] ?: return
+            if (bar.visibility != View.VISIBLE || v.visibility != View.VISIBLE || v.width <= 0) return
+            val left = (rc[0] + v.left).toFloat()
+            val top = (rc[1] + v.top).toFloat()
+            out += ButtonGuideView.Target(android.graphics.RectF(left, top, left + v.width, top + v.height), c.getString(text))
+        }
+        if (landscapeLayout) {
+            add(sideBack, R.string.pad_guide_back)
+            add(sideHome, R.string.pad_guide_home)
+        } else {
+            addInBar(barBack, R.string.pad_guide_back)
+            addInBar(barRecentre, R.string.pad_guide_recentre)
+            addInBar(barHome, R.string.pad_guide_home)
+        }
+        add(lockKey, R.string.pad_guide_lock)
+        add(mainKeys[CoverButton.KEYBOARD], R.string.pad_guide_keyboard)
+        add(curveKey, R.string.pad_guide_curve)
+        if (landscapeLayout) add(mainKeys[CoverButton.RECENTRE], R.string.pad_guide_recentre)
+        return out
+    }
+
     // ---- the usage instructions ----
 
     private var introPage = 0
@@ -3507,6 +3581,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     /** Closes the topmost overlay; false when none is open. */
     fun closeTop(): Boolean = when {
+        guide.visibility == View.VISIBLE -> { closeGuide(); true }
         textOpen -> { showText(false); true }
         dialog.visibility == View.VISIBLE -> { closeDialog(); true }
         intro.visibility == View.VISIBLE -> { glassesCheck?.skip() ?: closeIntro(); true }

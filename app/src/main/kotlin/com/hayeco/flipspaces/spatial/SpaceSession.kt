@@ -241,6 +241,14 @@ object SpaceSession {
      */
     @Volatile var focusKept: com.hayeco.flipspaces.core.spatial.FocusedWindow.Kept? = null
 
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: start with the launcher open): when a Space last drew (elapsed realtime, 0 for never this
+     * run) and whether its launcher was open (or about to open), so the next Space tells a new start from a 2D / 3D or
+     * Ultrawide re-plug ([com.hayeco.flipspaces.core.spatial.LauncherAtStart]).
+     */
+    @Volatile var spaceFrameMs: Long = 0L
+    @Volatile var launcherOpenAtEnd: Boolean = false
+
     /** 0.5.19: packages that crashed on a panel, and when (uptime), across Space starts. */
     val crashedApps = java.util.concurrent.ConcurrentHashMap<String, Long>()
 

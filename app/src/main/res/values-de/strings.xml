@@ -218,6 +218,15 @@
     <string name="pad_glasses_check_subtitle">Die Einstellungen, die deine Brille braucht, und ein 10-Sekunden-Check</string>
     <string name="pad_glasses_display">Brillendisplay: %1$s</string>
     <string name="pad_how_to_use">So nutzt du das Trackpad</string>
+    <string name="pad_button_guide">Was die Tasten tun</string>
+    <string name="pad_guide_back">Zurück im Fenster, auf das du zeigst</string>
+    <string name="pad_guide_lock">Fenster an ihrem Platz sperren</string>
+    <string name="pad_guide_keyboard">In das Fenster tippen</string>
+    <string name="pad_guide_curve">Das Fenster biegen, auf das du zeigst</string>
+    <string name="pad_guide_recentre">Alles vor dich holen</string>
+    <string name="pad_guide_home">Launcher öffnen; gedrückt halten holt den Punkt zurück</string>
+    <string name="pad_guide_pad">Wischen bewegt den Punkt, Tippen klickt</string>
+    <string name="pad_guide_got_it">Verstanden</string>
     <string name="pad_backup_settings">Einstellungen in Datei sichern</string>
     <string name="pad_backup_settings_subtitle">Deine Layouts, Brillen- und Trackpad-Einstellungen, für die Google Play-Version oder ein neues Handy</string>
     <string name="pad_restore_settings">Einstellungen aus Datei wiederherstellen</string>
