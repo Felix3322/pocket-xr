@@ -781,6 +781,23 @@ class TrackpadActivity : Activity(), PadHost {
 
     override fun backClicked() = send(pad.back())
 
+    /** 1.6.38: the button guide was shown, read once from [TrackpadPrefs.buttonGuideSeen]; the tick looks at it every 30 ms. */
+    private var buttonGuideSeen: Boolean? = null
+
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: "a helpful visual guide on their trackpad screen just showing what each button does"): the
+     * first time the open phone's trackpad is up with the Space, and nothing else in front or a finger down, the guide
+     * to its buttons shows by itself, once ([com.hayeco.flipspaces.core.pointer.ButtonGuide.showsByItself]).
+     */
+    private fun showButtonGuideOnce() {
+        val seen = buttonGuideSeen ?: prefs.buttonGuideSeen.also { buttonGuideSeen = it }
+        if (!com.hayeco.flipspaces.core.pointer.ButtonGuide.showsByItself(seen, cover, SpaceSession.active, busy = touching || !screen.guideReady)) return
+        if (!screen.showButtonGuide()) return
+        buttonGuideSeen = true
+        prefs.buttonGuideSeen = true
+        Log.i(TAG, "button guide shown: the first time the trackpad is up with the Space")
+    }
+
     override fun homeDown() = send(home.down(SystemClock.uptimeMillis()))
 
     override fun homeUp() = send(home.up(SystemClock.uptimeMillis()))
@@ -819,6 +836,7 @@ class TrackpadActivity : Activity(), PadHost {
             if (touching) send(pad.tick(now))
             SpaceSession.padHold = if (touching) pad.holdProgress(now) else 0f
             send(home.tick(now))
+            showButtonGuideOnce()
             // 0.5.17 cover screen: Further or Closer held repeats, faster the longer it is held.
             repeatAction?.let { a -> repeat.tick(now).forEach { submit(PadSignal.Window(a, it)) } }
             val hold = when {

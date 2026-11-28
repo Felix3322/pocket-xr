@@ -2,6 +2,24 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.38: The launcher's 3D button, starting with the launcher, and access kept after updates
+
+- **The launcher's 3D button switches the glasses to 3D every time:** a press could be ignored when Pocket XR had
+  already asked the glasses for 3D since they were plugged in, so nothing happened. Your press is now always sent.
+- **No blank view after turning Steady mode on and straight off:** the glasses could take the "on" after the "off"
+  and stay in Ultrawide with Steady mode off, which showed nothing. Pocket XR now sees it and turns Ultrawide off again.
+- **The Space starts with the launcher open:** an empty Space showed nothing until you pressed Home. It now opens the
+  launcher in front of you, and keeps it open through the glasses' own switch to 3D.
+- **What the trackpad's buttons do:** the first time you use the trackpad with the Space up, it dims and shows what
+  each button does on the glasses. It's in the Menu under Help and more, "What the buttons do", any time.
+- **Access kept after updates:** on some phones an update turns off Notification access, the pointer's accessibility
+  service or Display over other apps. Pocket XR now notices, says so in its log, and puts back what you had allowed.
+  On the Google Play version, a notification asks you to turn Notification access and the pointer back on with one
+  tap. Android's "open Pocket XR for these glasses?" question still comes once after an update, before Pocket XR
+  runs, and the log now shows whether the update took it.
+
+Found by Mike; not yet tried on glasses.
+
 ## 1.6.37: Wallpapers, so the Space can be a place
 
 - **A wallpaper behind your windows:** Settings, Spatial windows, Wallpaper. Four scenes painted by Pocket XR itself

@@ -232,6 +232,15 @@
     <string name="pad_glasses_check_subtitle">Нужные очкам настройки и проверка за 10 секунд</string>
     <string name="pad_glasses_display">Дисплей очков: %1$s</string>
     <string name="pad_how_to_use">Как пользоваться трекпадом</string>
+    <string name="pad_button_guide">Что делают кнопки</string>
+    <string name="pad_guide_back">Назад в окне, на которое вы указываете</string>
+    <string name="pad_guide_lock">Закрепить окна на месте</string>
+    <string name="pad_guide_keyboard">Печатать в окно</string>
+    <string name="pad_guide_curve">Изогнуть окно, на которое вы указываете</string>
+    <string name="pad_guide_recentre">Вернуть всё перед собой</string>
+    <string name="pad_guide_home">Открыть лаунчер; удерживайте, чтобы вернуть точку</string>
+    <string name="pad_guide_pad">Ведите, чтобы двигать точку, коснитесь, чтобы нажать</string>
+    <string name="pad_guide_got_it">Понятно</string>
     <string name="pad_backup_settings">Сохранить настройки в файл</string>
     <string name="pad_backup_settings_subtitle">Ваши раскладки, настройки очков и трекпада, чтобы перенести их в версию из Google Play или на новый телефон</string>
     <string name="pad_restore_settings">Восстановить настройки из файла</string>

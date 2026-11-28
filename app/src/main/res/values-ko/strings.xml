@@ -211,6 +211,15 @@
     <string name="pad_glasses_check_subtitle">글래스에 필요한 설정과 10초 확인</string>
     <string name="pad_glasses_display">글래스 디스플레이: %1$s</string>
     <string name="pad_how_to_use">트랙패드 사용법</string>
+    <string name="pad_button_guide">버튼 안내</string>
+    <string name="pad_guide_back">가리키는 창에서 뒤로</string>
+    <string name="pad_guide_lock">창을 제자리에 잠금</string>
+    <string name="pad_guide_keyboard">창에 입력</string>
+    <string name="pad_guide_curve">가리키는 창을 휘기</string>
+    <string name="pad_guide_recentre">모든 것을 눈앞으로</string>
+    <string name="pad_guide_home">런처 열기, 길게 누르면 점이 돌아와요</string>
+    <string name="pad_guide_pad">밀어서 점을 움직이고, 탭해서 클릭</string>
+    <string name="pad_guide_got_it">확인</string>
     <string name="pad_backup_settings">설정을 파일로 저장</string>
     <string name="pad_backup_settings_subtitle">레이아웃, 글래스, 트랙패드 설정을 Google Play 버전이나 새 휴대전화로 옮길 수 있어요</string>
     <string name="pad_restore_settings">파일에서 설정 복원</string>

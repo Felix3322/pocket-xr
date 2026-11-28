@@ -211,6 +211,15 @@
     <string name="pad_glasses_check_subtitle">グラスに必要な設定と、10 秒間のチェック</string>
     <string name="pad_glasses_display">グラスの表示: %1$s</string>
     <string name="pad_how_to_use">トラックパッドの使い方</string>
+    <string name="pad_button_guide">ボタンの働き</string>
+    <string name="pad_guide_back">指しているウィンドウで戻る</string>
+    <string name="pad_guide_lock">ウィンドウをその場に固定</string>
+    <string name="pad_guide_keyboard">ウィンドウに入力</string>
+    <string name="pad_guide_curve">指しているウィンドウを曲げる</string>
+    <string name="pad_guide_recentre">すべてを正面に戻す</string>
+    <string name="pad_guide_home">ランチャーを開く。長押しでドットを戻す</string>
+    <string name="pad_guide_pad">スライドでドットを動かし、タップでクリック</string>
+    <string name="pad_guide_got_it">OK</string>
     <string name="pad_backup_settings">設定をファイルに保存</string>
     <string name="pad_backup_settings_subtitle">レイアウト、グラス、トラックパッドの設定。Google Play 版や新しいスマホに移すときに</string>
     <string name="pad_restore_settings">ファイルから設定を復元</string>

@@ -225,6 +225,15 @@
     <string name="pad_glasses_check_subtitle">As configurações de que seus óculos precisam e uma verificação de 10 segundos</string>
     <string name="pad_glasses_display">Tela dos óculos: %1$s</string>
     <string name="pad_how_to_use">Como usar o trackpad</string>
+    <string name="pad_button_guide">O que fazem os botões</string>
+    <string name="pad_guide_back">Voltar na janela para onde aponta</string>
+    <string name="pad_guide_lock">Bloquear as janelas no lugar</string>
+    <string name="pad_guide_keyboard">Escrever na janela</string>
+    <string name="pad_guide_curve">Curvar a janela para onde aponta</string>
+    <string name="pad_guide_recentre">Trazer tudo para a sua frente</string>
+    <string name="pad_guide_home">Abrir o iniciador; segure para trazer o ponto</string>
+    <string name="pad_guide_pad">Deslize para mover o ponto, toque para clicar</string>
+    <string name="pad_guide_got_it">Entendi</string>
     <string name="pad_backup_settings">Salvar configurações em um arquivo</string>
     <string name="pad_backup_settings_subtitle">Seus layouts e as configurações dos óculos e do trackpad, para levar para a versão do Google Play ou para um novo celular</string>
     <string name="pad_restore_settings">Restaurar configurações de um arquivo</string>

@@ -73,6 +73,13 @@ class TrackpadPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_INTRO, value).apply()
         }
 
+    /** 1.6.38 (Mike, 28 Nov 2026): the button guide ([com.hayeco.flipspaces.core.pointer.ButtonGuide]) was shown once. */
+    var buttonGuideSeen: Boolean
+        get() = prefs.getBoolean(KEY_BUTTON_GUIDE, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_BUTTON_GUIDE, value).apply()
+        }
+
     /**
      * 1.1.9: the glasses models ([com.hayeco.flipspaces.core.spatial.GlassesModel.key]) whose setup page was shown here,
      * or that have none, so a new model plugged in for the first time gets its page once.
@@ -151,6 +158,7 @@ class TrackpadPrefs(context: Context) {
         private const val KEY_GESTURES = "Gestures"
         private const val KEY_FOLLOW = "FollowMode"
         private const val KEY_INTRO = "IntroShown"
+        private const val KEY_BUTTON_GUIDE = "ButtonGuideSeen"
         private const val KEY_CURVE = "CurveDefault"
         private const val KEY_WRAP = "CurveWrap"
         private const val KEY_NATIVE_BUFFER = "NativeBuffer"

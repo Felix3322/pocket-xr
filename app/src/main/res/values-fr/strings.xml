@@ -225,6 +225,15 @@
     <string name="pad_glasses_check_subtitle">Les réglages dont vos lunettes ont besoin, et une vérification de 10 secondes</string>
     <string name="pad_glasses_display">Affichage des lunettes : %1$s</string>
     <string name="pad_how_to_use">Utiliser le pavé tactile</string>
+    <string name="pad_button_guide">Ce que font les boutons</string>
+    <string name="pad_guide_back">Retour dans la fenêtre visée</string>
+    <string name="pad_guide_lock">Verrouiller les fenêtres en place</string>
+    <string name="pad_guide_keyboard">Écrire dans la fenêtre</string>
+    <string name="pad_guide_curve">Incurver la fenêtre visée</string>
+    <string name="pad_guide_recentre">Tout ramener devant vous</string>
+    <string name="pad_guide_home">Ouvrir le lanceur ; maintenir pour ramener le point</string>
+    <string name="pad_guide_pad">Glissez pour déplacer le point, touchez pour cliquer</string>
+    <string name="pad_guide_got_it">Compris</string>
     <string name="pad_backup_settings">Enregistrer les réglages dans un fichier</string>
     <string name="pad_backup_settings_subtitle">Vos dispositions et réglages des lunettes et du pavé tactile, à transférer vers la version Google Play ou un nouveau téléphone</string>
     <string name="pad_restore_settings">Restaurer les réglages depuis un fichier</string>

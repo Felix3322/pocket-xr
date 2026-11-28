@@ -134,6 +134,7 @@ object GlassesDisplayControl {
         stereoWant = null
         stereoFallbacks = 0
         rememberSettled = false
+        steadyOffMs = null
         synchronized(lock) { commands.followReset() }
         Log.i(TAG, "$name unplugged on USB: the next plug-in asks for 3D and follow again, however soon it comes")
     }
@@ -260,6 +261,9 @@ object GlassesDisplayControl {
     fun steady(context: Context, on: Boolean) {
         app = context.applicationContext
         steadyWant = on
+        // 1.6.38: the user's own change starts the late-Ultrawide watch over ([steadyOffMs]).
+        lateUltrawideFixes = 0
+        steadyOffMs = null
         // Coming in, the setting decides; going out, the kind it was decides, so a 6DoF Steady mode puts Spatial Anchor off.
         if (on) {
             steadySixDof = sixDofWanted()
@@ -289,6 +293,17 @@ object GlassesDisplayControl {
     @Volatile private var steadyHeld = false
     private var lastUltrawide: Int? = null
     private var lastDropMs: Long? = null
+
+    /**
+     * 1.6.38 (Mike, 28 Nov 2026: "now i see nothing"; his log: Steady mode on, then off 1.4 s later from the trackpad.
+     * The off was done at once, as Ultrawide still read 0; the on was taken 14 s later, after the display re-plugged,
+     * and the glasses stayed in Ultrawide with Steady mode off, so the Space was drawn for a view they no longer showed):
+     * when Steady mode was last turned off, and how many times Ultrawide was turned off again since.
+     */
+    private var steadyOffMs: Long? = null
+    private var lateUltrawideFixes = 0
+    private const val LATE_ULTRAWIDE_MS = 30_000L
+    private const val LATE_ULTRAWIDE_FIXES = 2
 
     /**
      * 1.6.29: when Pocket XR last turned Ultrawide on (Steady mode on, or put back after a re-plug), until it holds on a
@@ -507,6 +522,7 @@ object GlassesDisplayControl {
                                 // 1.4.1: on the One series the user turns the glasses' 6DoF on and off; the glasses say when.
                                 if (steadySixDof && !steadyAppAnchor) GlassesNotice.post(if (on) com.hayeco.flipspaces.core.spatial.SteadyMode.TURN_ON_6DOF else com.hayeco.flipspaces.core.spatial.SteadyMode.TURN_OFF_6DOF, 10_000L)
                                 if (!on) steadySixDof = false
+                                if (on) steadyOffMs = null else if (steadyOffMs == null || lateUltrawideFixes == 0) steadyOffMs = now
                                 Log.i(TAG, "Steady mode ${if (on) "on" else "off"}: done (Ultrawide ${commands.ultrawide}, screen size ${commands.screenSize}, Spatial Anchor ${commands.spatialAnchor})")
                             } else if (commands.stillTries > GlassesDisplayCommands.STILL_TRIES || now - steadyStartedMs > STEADY_GIVE_UP_MS) {
                                 steadyWant = null
@@ -556,6 +572,20 @@ object GlassesDisplayControl {
                                 // The user's own way out (their button twice), so it is remembered like the trackpad's key.
                                 app?.let { SpaceStore(it).steadyRemembered = false }
                                 Log.i(TAG, "Steady mode: the glasses left Ultrawide again within ${com.hayeco.flipspaces.core.spatial.SteadyMode.SECOND_DROP_MS / 1000} s; ending Steady mode properly")
+                            }
+                        }
+                        // 1.6.38: Ultrawide came on soon after Steady mode was turned off: the turn on, sent just before, was
+                        // taken late. Off again, at most twice, so the glasses' own Ultrawide (their button) is left alone after.
+                        val offAt = steadyOffMs
+                        if (steadyWant == null && !steadyHeld && offAt != null && uw == 1 && lastUltrawide != 1) {
+                            if (now - offAt < LATE_ULTRAWIDE_MS && lateUltrawideFixes < LATE_ULTRAWIDE_FIXES) {
+                                lateUltrawideFixes++
+                                steadyWant = false
+                                steadyStartedMs = SystemClock.elapsedRealtime()
+                                commands.steadyStart()
+                                Log.i(TAG, "Steady mode: the glasses went into Ultrawide ${(now - offAt) / 1000} s after Steady mode was turned off (the turn on was taken late): turning it off again ($lateUltrawideFixes of $LATE_ULTRAWIDE_FIXES)")
+                            } else {
+                                steadyOffMs = null
                             }
                         }
                         if (uw != null) lastUltrawide = uw

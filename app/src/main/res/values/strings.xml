@@ -284,6 +284,16 @@
     <!-- %1$s is the glasses' display mode (for example 3D side by side), or reading / switching -->
     <string name="pad_glasses_display">Glasses display: %1$s</string>
     <string name="pad_how_to_use">How to use the trackpad</string>
+    <!-- 1.6.38 (Mike, 28 Nov 2026): the trackpad's button guide. -->
+    <string name="pad_button_guide">What the buttons do</string>
+    <string name="pad_guide_back">Back in the window you point at</string>
+    <string name="pad_guide_lock">Lock the windows in place</string>
+    <string name="pad_guide_keyboard">Type into the window</string>
+    <string name="pad_guide_curve">Curve the window you point at</string>
+    <string name="pad_guide_recentre">Bring everything in front of you</string>
+    <string name="pad_guide_home">Open the launcher; hold to bring the dot back</string>
+    <string name="pad_guide_pad">Slide to move the dot, tap to click</string>
+    <string name="pad_guide_got_it">Got it</string>
     <string name="pad_backup_settings">Save settings to a file</string>
     <string name="pad_backup_settings_subtitle">Your layouts, glasses and trackpad settings, to move to the Google Play version or a new phone</string>
     <string name="pad_restore_settings">Restore settings from a file</string>
