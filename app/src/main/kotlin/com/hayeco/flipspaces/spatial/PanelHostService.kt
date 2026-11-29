@@ -728,9 +728,7 @@ class PanelHostService : IPanelHost.Stub() {
      * root task made full screen with a WindowContainerTransaction, as the Space's own is ([clearFreeform]), has none.
      */
     override fun fullScreenApp(displayId: Int, packageName: String): String = try {
-        val task = rootTasks(displayId).firstOrNull { r ->
-            listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == packageName }
-        }
+        val task = rootTasks(displayId).firstOrNull { r -> startedBy(r, packageName) }
         if (task == null) {
             "no task of $packageName on display $displayId (z order ${zOrder(displayId)})"
         } else {
@@ -756,14 +754,12 @@ class PanelHostService : IPanelHost.Stub() {
      * apps does (the shell holds REMOVE_TASKS, as for [removeLeftovers]). Only that package's tasks on that display.
      */
     override fun closeApp(displayId: Int, packageName: String): String = try {
-        val tasks = rootTasks(displayId).filter { r ->
-            listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == packageName }
-        }
-        if (tasks.isEmpty()) {
+        // 1.6.43: the app's own root tasks, and its tasks inside another root task (DeX's Desk), never that other root.
+        val ids = rootTasks(displayId).flatMap { r -> appTaskIds(r, packageName) }.distinct()
+        if (ids.isEmpty()) {
             "no task of $packageName on display $displayId to close (z order ${zOrder(displayId)})"
         } else {
-            val results = tasks.map { task ->
-                val id = field(task, "taskId") as? Int ?: return@map "a task with no id"
+            val results = ids.map { id ->
                 val ok = runCatching {
                     method(taskManager, "removeTask") { it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType }
                         .invoke(taskManager, id) as? Boolean
@@ -775,9 +771,7 @@ class PanelHostService : IPanelHost.Stub() {
                 }
             }
             Thread.sleep(150)
-            val left = rootTasks(displayId).count { r ->
-                listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == packageName }
-            }
+            val left = rootTasks(displayId).sumOf { r -> appTaskIds(r, packageName).size }
             "$packageName on display $displayId closed: ${results.joinToString()}; $left of its tasks left, z order now ${zOrder(displayId)}".also { logI(it) }
         }
     } catch (e: Throwable) {
@@ -1372,6 +1366,37 @@ class PanelHostService : IPanelHost.Stub() {
     }
 
     /** 1.1.1: [field] of a RootTaskInfo, or the same thing in Android 11's StackInfo (stackId, visible). */
+    /** 1.6.43: the packages that started root task [r] and its child tasks (base intent, real activity, child names). */
+    private fun owners(r: Any): Set<String> = buildSet {
+        (taskField(r, "baseIntent") as? android.content.Intent)?.component?.packageName?.let(::add)
+        (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName?.let(::add)
+        (field(r, "childTaskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
+    }
+
+    /** 1.6.43: root task [r] is [pkg]'s own: by its top or base activity, or by who started it (not by a child task). */
+    private fun startedBy(r: Any, pkg: String): Boolean =
+        listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == pkg } ||
+            (taskField(r, "baseIntent") as? android.content.Intent)?.component?.packageName == pkg ||
+            (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName == pkg
+
+    /**
+     * 1.6.43: the ids of [pkg]'s tasks in root task [r]: its child tasks named for [pkg] when [r] holds others too (DeX's
+     * Desk), else [r] itself when it is [pkg]'s own.
+     */
+    private fun appTaskIds(r: Any, pkg: String): List<Int> {
+        val id = taskField(r, "taskId") as? Int ?: return emptyList()
+        val childIds = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
+        val childNames = (field(r, "childTaskNames") as? Array<*>)?.map { it as? String }.orEmpty()
+        val children = childIds.indices.filter { i ->
+            childNames.getOrNull(i)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName } == pkg
+        }.map { childIds[it] }.filter { it != id }
+        return when {
+            children.isNotEmpty() -> children
+            startedBy(r, pkg) -> listOf(id)
+            else -> emptyList()
+        }
+    }
+
     private fun taskField(o: Any, name: String): Any? = field(o, name) ?: when (name) {
         "taskId" -> field(o, "stackId")
         "isVisible" -> field(o, "visible")
@@ -1405,7 +1430,9 @@ class PanelHostService : IPanelHost.Stub() {
             val id = taskField(r, "taskId") as? Int ?: return@mapNotNull null
             val pkg = listOf("topActivity", "baseActivity").firstNotNullOfOrNull { (field(r, it) as? android.content.ComponentName)?.packageName }
                 ?: return@mapNotNull null
-            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg)
+            // 1.6.43: who started the task, and its child tasks', which stay the app while another app's screen (Android's
+            // sign-in picker) fills it.
+            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null })
         }.toTypedArray()
     }
 

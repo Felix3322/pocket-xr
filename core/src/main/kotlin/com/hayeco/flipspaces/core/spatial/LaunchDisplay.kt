@@ -21,8 +21,18 @@ object LaunchDisplay {
     /** The phone's own screen. */
     const val PHONE_DISPLAY = 0
 
-    /** A root task on the phone's screen: its id and the package of its top (else base) activity. */
-    data class PhoneTask(val taskId: Int, val packageName: String)
+    /**
+     * A root task on the phone's screen: its id and the package of its top (else base) activity. 1.6.43: [owner], the
+     * packages (comma separated) that started the task and its child tasks, when the shell gave them.
+     */
+    data class PhoneTask(val taskId: Int, val packageName: String, val owner: String? = null) {
+        /**
+         * 1.6.43 (Mike's Aura, Netflix: it opened Android's sign-in picker, which then filled Netflix's task on its own, and
+         * Pocket XR took Netflix for closed and put the Space back over it): the task is [pkg]'s by its activity or by
+         * who started it.
+         */
+        fun isOf(pkg: String): Boolean = packageName == pkg || owner?.split(',')?.contains(pkg) == true
+    }
 
     /** A window showing [packageName] on [displayId], last pressed at [pressedMs] (uptime), or never. */
     data class WindowApp(val displayId: Int, val packageName: String, val pressedMs: Long?)
@@ -30,15 +40,15 @@ object LaunchDisplay {
     /** Move [taskId] ([packageName]) from the phone's screen to [displayId]. */
     data class Move(val taskId: Int, val packageName: String, val displayId: Int)
 
-    /** The shell's line for one phone task: "taskId package" ([parse]'s input). */
-    fun line(taskId: Int, packageName: String): String = "$taskId $packageName"
+    /** The shell's line for one phone task: "taskId package", then the owner's package when known ([parse]'s input). */
+    fun line(taskId: Int, packageName: String, owner: String? = null): String = "$taskId $packageName" + (owner?.let { " $it" } ?: "")
 
     /** The shell's lines back into tasks; a line that is not "id package" is left out. */
     fun parse(lines: Array<String>?): List<PhoneTask> = lines.orEmpty().mapNotNull { l ->
         val parts = l.trim().split(' ')
         val id = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
         val pkg = parts.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-        PhoneTask(id, pkg)
+        PhoneTask(id, pkg, parts.getOrNull(2)?.takeIf { it.isNotEmpty() })
     }
 
     /** True while a window was pressed within [WINDOW_MS], the only time the phone's tasks need reading. */

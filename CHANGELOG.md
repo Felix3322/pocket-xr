@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.43: Netflix stays open while it asks you to sign in
+
+- **Netflix no longer seems to close at once:** when Netflix showed Android's sign-in picker, the picker filled
+  Netflix's own screen, and Pocket XR took Netflix for closed and put your windows back over it. It now knows the
+  task is still Netflix's by what started it. An older Netflix screen left hidden on the glasses is also closed
+  before Netflix starts, so the new one is the one you see.
+
+Found by Mike with his XREAL Aura's log. Checked by tests of how a task is matched; not yet tried on glasses.
+
 ## 1.6.42: Netflix in 3D
 
 - **Netflix and other protected apps no longer split across your eyes in 3D:** apps that protect their video open
