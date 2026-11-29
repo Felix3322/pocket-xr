@@ -1321,4 +1321,7 @@
     <string name="home_max_windows">Fenster im Space: %1$d</string>
     <string name="home_max_windows_detail">Wie viele Fenster gleichzeitig offen sein können, PC-Bildschirme eingeschlossen. Mehr Fenster brauchen mehr Leistung deines Handys, und jeder PC-Bildschirm ist ein Video, das dein Handy dekodiert.</string>
     <string name="space_problem_panel_limit">Maximal %1$d Fenster; schließ zuerst eins oder erhöhe „Fenster im Space“ in den Einstellungen auf dem Handy.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s braucht das Pocket XR Add-on zum Klicken</string>
+    <string name="space_check_phone_tap">Schau aufs Handy und tippe auf %1$s</string>
 </resources>

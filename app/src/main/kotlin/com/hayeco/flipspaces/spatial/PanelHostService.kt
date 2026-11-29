@@ -1459,8 +1459,10 @@ class PanelHostService : IPanelHost.Stub() {
         val infos = rootTaskInfos(displayId) ?: return@guard null
         infos.filterNotNull().mapNotNull { r ->
             val id = taskField(r, "taskId") as? Int ?: return@mapNotNull null
-            val pkg = listOf("topActivity", "baseActivity").firstNotNullOfOrNull { (field(r, it) as? android.content.ComponentName)?.packageName }
-                ?: return@mapNotNull null
+            // 1.6.46 (Mike's Aura: DeX's Desk read "empty" while Netflix's task was in it, so the Desk was left out, Netflix
+            // was taken for closed, and the glasses went back to 3D with Netflix still up): a root with no activity of its
+            // own is listed too, as "-", for its child tasks.
+            val pkg = listOf("topActivity", "baseActivity").firstNotNullOfOrNull { (field(r, it) as? android.content.ComponentName)?.packageName } ?: "-"
             // 1.6.43: who started the task, and its child tasks', which stay the app while another app's screen (Android's
             // sign-in picker) fills it.
             // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.

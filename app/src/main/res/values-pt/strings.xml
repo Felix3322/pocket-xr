@@ -1331,4 +1331,7 @@
     <string name="home_max_windows">Janelas no Space: %1$d</string>
     <string name="home_max_windows_detail">Quantas janelas podem estar abertas ao mesmo tempo, ecrãs do PC incluídos. Mais janelas precisam de mais potência do telemóvel, e cada ecrã do PC é um vídeo que o telemóvel descodifica.</string>
     <string name="space_problem_panel_limit">O limite é de %1$d janelas; fecha uma primeiro ou aumenta Janelas no Space nas definições do telemóvel.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s precisa do suplemento Pocket XR para clicar</string>
+    <string name="space_check_phone_tap">Vê o telemóvel e toca em %1$s</string>
 </resources>

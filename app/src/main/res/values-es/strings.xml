@@ -1331,4 +1331,7 @@
     <string name="home_max_windows">Ventanas en el Space: %1$d</string>
     <string name="home_max_windows_detail">Cuántas ventanas pueden estar abiertas a la vez, pantallas del PC incluidas. Más ventanas necesitan más potencia del teléfono, y cada pantalla del PC es un vídeo que el teléfono decodifica.</string>
     <string name="space_problem_panel_limit">El límite es de %1$d ventanas; cierra una primero o sube Ventanas en el Space en los ajustes del teléfono.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s necesita el complemento Pocket XR para hacer clic</string>
+    <string name="space_check_phone_tap">Mira tu teléfono y toca %1$s</string>
 </resources>
