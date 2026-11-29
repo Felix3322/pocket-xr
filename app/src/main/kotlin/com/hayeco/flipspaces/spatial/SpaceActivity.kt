@@ -1213,6 +1213,14 @@ class SpaceActivity : Activity() {
             store.view = next
             Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
         }
+        // 1.6.40 (Mike, 28 Nov 2026, XREAL Aura: he pressed the glasses' own 3D switch with the view in 2D, and Pocket XR sent
+        // 2D back 0.1 s later): on glasses Pocket XR switches, 3D it did not ask for is the glasses' own switch, followed too.
+        if (store.model.isXreal) {
+            com.hayeco.flipspaces.core.spatial.ViewModeChoice.followOwnSwitch(store.view, triples, GlassesDisplayControl.ownSwitchLikely())?.let { next ->
+                store.view = next
+                Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: Pocket XR did not ask for it; modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
+            }
+        }
         val attrs = window.attributes
         val currentIndex = modes.indexOfFirst { it.modeId == d.mode.modeId }
         // 0.5.14: side by side 3D at 3840x1080@60 unless 2D is chosen (1920x1080@120), only
@@ -1266,7 +1274,15 @@ class SpaceActivity : Activity() {
             Log.i(MODE_TAG, "view not switched ($why): ${press.text} (modes ${modes.joinToString { "${it.first}x${it.second}" }}; ${wideKind(store).label}; no control link)")
             return
         }
-        val next = store.view.toggled()
+        // 1.6.40 (Mike, 28 Nov 2026: the view wanted 3D, the glasses showed 2D, and his press turned the view to 2D): the
+        // press goes from what the glasses show, as the button's On / Off does.
+        val shown = renderer.currentViewPlan
+        val next = com.hayeco.flipspaces.core.spatial.ViewModeChoice.afterPress(shown, store.view)
+        if (next == store.view) {
+            Log.i(MODE_TAG, "view stays ${next.label} ($why): the glasses show ${if (shown?.eyesApart == true) "3D" else "2D"}, so it is asked for again")
+            // 3D gets its own ask just below, as on any press for 3D.
+            if (next != com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) GlassesDisplayControl.userWantsStereo("the user pressed 2D while the glasses showed 3D")
+        }
         store.view = next
         Log.i(MODE_TAG, "view switched to ${next.label} ($why); remembered for the next plug-in")
         // 1.6.38 (Mike, 28 Nov 2026: "trying to enable 3D using the launcher button but it won't enable"; his log: the press

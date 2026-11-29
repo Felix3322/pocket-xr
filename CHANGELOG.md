@@ -2,6 +2,26 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.40: 3D on XREAL glasses turns on again, and head tracking on the first plug-in
+
+- **Head tracking works on the first plug-in:** the first time the glasses were plugged in after Pocket XR started,
+  windows could stay stuck to your head until you unplugged and plugged in again. Pocket XR read the glasses' factory
+  calibration (a large reply) just as head tracking connected, and the glasses then sent no head movement at all. The
+  calibration saved on the phone is now used instead of reading it again, and when it must be read (glasses Pocket
+  XR has not seen before) it waits until head tracking is running.
+- **The launcher's 3D button turns 3D on when the glasses show 2D:** after the glasses had dropped 3D by themselves,
+  Pocket XR still counted the view as 3D, so a press on 3D switched the view to 2D instead. The button now goes by what
+  the glasses show, as its On and Off already did.
+- **The glasses' own 3D switch is kept:** with the view in 2D, switching XREAL glasses to 3D with their own control was
+  undone by Pocket XR a moment later. When the glasses switch to 3D without Pocket XR asking, the view now follows them
+  and remembers it.
+- **3D is asked for after the glasses reconnect:** when the glasses left USB and came back in 2D, Pocket XR asked for
+  3D and then cleared that ask a moment later as part of starting the new plug-in, so 3D was never sent.
+
+Found by Mike with his XREAL Aura's logs; not yet tried on glasses. The head tracking cause is read from two logs, not
+proven. The Aura sometimes drops 3D by itself about a second after taking it, and Pocket XR asks again up to twice, as
+before.
+
 ## 1.6.39: Pairing with a PC on the Google Play version
 
 - **PC screens pair again on the Google Play version:** pairing with Sunshine or Apollo failed at once with "no such

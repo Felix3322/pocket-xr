@@ -658,6 +658,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 0.5.14: the view the activity planned from Android's modes ([ViewModeChoice]); the next frame applies it. UI thread. */
     @Volatile private var viewPlan: com.hayeco.flipspaces.core.spatial.ViewPlan? = null
+
+    /** 1.6.40: the view plan drawn now, for the launcher's 3D button ([com.hayeco.flipspaces.core.spatial.ViewModeChoice.afterPress]). */
+    val currentViewPlan: com.hayeco.flipspaces.core.spatial.ViewPlan? get() = viewPlan
     private var appliedPlan: com.hayeco.flipspaces.core.spatial.ViewPlan? = null
 
     fun setViewPlan(plan: com.hayeco.flipspaces.core.spatial.ViewPlan) {

@@ -43,6 +43,37 @@ data class ViewPlan(
 ) {
     /** True when the glasses show what was wanted. */
     val met: Boolean get() = needsGlasses == null
+
+    /** 1.6.40: each eye gets its own picture, what the launcher's 3D button shows as On. */
+    val eyesApart: Boolean get() = draws == StereoMode.SIDE_BY_SIDE && !sameForBothEyes && !canvas
+}
+
+/**
+ * 1.6.40 (Mike, 28 Nov 2026, XREAL Aura: "I cannot enable 3D mode in Pocket XR nor my glasses"; his log): two rules for
+ * glasses whose 2D / 3D Pocket XR switches over their control link.
+ */
+object GlassesOwnSwitch {
+    /** As [com.hayeco.flipspaces.spatial.GlassesDisplayControl]'s: a Space gone this long is a new plug-in. */
+    const val NEW_PLUG_MS = 10_000L
+
+    /** Pocket XR's own 2D / 3D ask can re-plug the display this long after it is sent (the link is held as long). */
+    const val OWN_ASK_MS = 20_000L
+
+    /**
+     * The glasses came up in 3D on a display re-plug that Pocket XR did not cause, so their own 3D switch was used: the
+     * Space was up moments ago ([spaceSeenMs]), the glasses never left USB since ([usbUnpluggedMs]), Pocket XR sent no
+     * 2D / 3D change in [OWN_ASK_MS] ([stereoSentMs]) and nothing of its own is under way ([busy]: Steady mode, a pending
+     * ask). In his log the Space wanted 2D, and sent 2D back 0.1 s after he pressed the glasses' own 3D switch.
+     */
+    fun likely(nowMs: Long, spaceSeenMs: Long, usbUnpluggedMs: Long, stereoSentMs: Long, busy: Boolean): Boolean =
+        !busy && nowMs - spaceSeenMs < NEW_PLUG_MS && usbUnpluggedMs < spaceSeenMs && nowMs - stereoSentMs > OWN_ASK_MS
+
+    /**
+     * Whether a 2D / 3D ask made at [askedMs] is for the plug-in now starting, with the Space last up at [spaceSeenMs]. In
+     * his log the glasses came back on USB in 2D, 3D was asked for at once, and the new plug-in's reset 0.1 s later
+     * cleared that ask, so 3D was never sent.
+     */
+    fun askForThisPlug(pending: Boolean, askedMs: Long, spaceSeenMs: Long): Boolean = pending && askedMs > spaceSeenMs
 }
 
 object ViewModeChoice {
@@ -75,6 +106,21 @@ object ViewModeChoice {
             else -> null
         }
     }
+
+    /**
+     * 1.6.40: XREAL glasses switched to 3D with their own switch ([GlassesOwnSwitch.likely]) while the view is 2D: the view
+     * follows to 3D, so Pocket XR does not switch them back. Only towards 3D: a drop back to 2D is often the glasses' own
+     * doing just after taking 3D, and is asked again elsewhere.
+     */
+    fun followOwnSwitch(view: GlassesView, modes: List<Triple<Int, Int, Float>>, ownSwitch: Boolean): GlassesView? =
+        if (ownSwitch && view == GlassesView.FLAT_2D && StereoLayout.pickSbsMode(modes) != null && pickFlatMode(modes) == null) GlassesView.SBS_3D else null
+
+    /**
+     * 1.6.40 (Mike's log: the Space wanted 3D, the glasses showed 2D, and the launcher's 3D button turned the view to 2D):
+     * the button works from what the glasses show ([current]), not from the view wanted. Off means turn 3D on.
+     */
+    fun afterPress(current: ViewPlan?, view: GlassesView): GlassesView =
+        if (current?.eyesApart ?: (view == GlassesView.SBS_3D)) GlassesView.FLAT_2D else GlassesView.SBS_3D
 
     /**
      * The plan for [wanted] given Android's [modes] (width, height, Hz). Only these modes are
