@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.39: Pairing with a PC on the Google Play version
+
+- **PC screens pair again on the Google Play version:** pairing with Sunshine or Apollo failed at once with "no such
+  algorithm: RSA for provider BC". Google Play's copy of Pocket XR is made smaller before upload, and that removed
+  the part of Bouncy Castle that makes the phone's pairing key, because it is only found by name. It is kept now, and
+  a Play build stops if it is ever removed again. The GitHub version was never affected.
+
+From MrPopkorn's report (issue #183). The error reproduced on an emulator with a Play-shaped 1.6.38 build, and 1.6.39's
+build made the key and went on to connect. Not yet paired with a PC from the Play version itself.
+
 ## 1.6.38: The launcher's 3D button, starting with the launcher, and access kept after updates
 
 - **The launcher's 3D button switches the glasses to 3D every time:** a press could be ignored when Pocket XR had

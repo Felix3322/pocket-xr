@@ -19,8 +19,8 @@ android {
         resValue("string", "app_label", if (findProperty("pocketxr.dev") == "true") "Pocket XR Test" else "Pocket XR")
         minSdk = 30
         targetSdk = 36
-        versionCode = 224
-        versionName = "1.6.38"
+        versionCode = 225
+        versionName = "1.6.39"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB
@@ -210,4 +210,26 @@ dependencies {
     // 1.1.14: Send logs to Mike and the Head tracking switch, tested on Robolectric (app/src/test).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+}
+
+// 1.6.39: Bouncy Castle finds its algorithms by class name, so R8 cannot see they are used. In every Play build up to
+// 1.6.38 it removed them and pairing with a PC failed ("no such algorithm: RSA for provider BC", issue #183). The keep
+// rules in proguard-rules.pro fix it; this stops a Play build if R8 removes what pairing needs again.
+tasks.matching { it.name == "minifyReleaseWithR8" }.configureEach {
+    // Plain values only, so the configuration cache can keep the check.
+    val pairingClasses = listOf(
+        "org.bouncycastle.jcajce.provider.asymmetric.RSA\$Mappings",
+        "org.bouncycastle.jcajce.provider.asymmetric.rsa.KeyPairGeneratorSpi",
+        "org.bouncycastle.jcajce.provider.asymmetric.rsa.KeyFactorySpi",
+        "org.bouncycastle.jcajce.provider.asymmetric.rsa.DigestSignatureSpi\$SHA256",
+        "org.bouncycastle.jcajce.provider.asymmetric.X509\$Mappings",
+        "org.bouncycastle.jcajce.provider.asymmetric.x509.CertificateFactory",
+    )
+    val usage = layout.buildDirectory.file("outputs/mapping/release/usage.txt").get().asFile
+    doLast {
+        val removed = if (usage.exists()) usage.readLines().filter { it in pairingClasses } else emptyList()
+        if (removed.isNotEmpty()) {
+            throw GradleException("R8 removed what pairing with a PC needs (proguard-rules.pro): " + removed.joinToString())
+        }
+    }
 }
