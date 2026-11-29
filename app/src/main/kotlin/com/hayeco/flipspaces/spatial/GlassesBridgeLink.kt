@@ -38,7 +38,8 @@ class GlassesBridgeLink private constructor(
     axes: VitureAxes,
     private val timeoutMs: Int,
 ) : VitureLink {
-    private val queue = LinkedBlockingQueue<List<ImuReport>>()
+    /** Capped, so a stalled reader never lets batches pile up without bound; a full queue drops the new batch. */
+    private val queue = LinkedBlockingQueue<List<ImuReport>>(QUEUE_BATCHES)
     private val closed = AtomicBoolean(false)
     @Volatile private var ended: String? = null
     @Volatile private var nReports = 0L
@@ -63,7 +64,8 @@ class GlassesBridgeLink private constructor(
 
     private val callback = object : IGlassesBridgeCallback.Stub() {
         override fun imu(hostNs: LongArray, deviceTime: LongArray, values: FloatArray, n: Int) {
-            if (closed.get() || n <= 0) return
+            // The arrays come from another process: their sizes are checked before they are read.
+            if (closed.get() || n <= 0 || n > MAX_BATCH || hostNs.size < n || values.size < n * 6) return
             val a = axes
             val batch = ArrayList<ImuReport>(n)
             for (i in 0 until n) {
@@ -150,6 +152,16 @@ class GlassesBridgeLink private constructor(
         const val PACKAGE = "com.hayeco.pocketxr.bridge"
         private const val SERVICE = "com.hayeco.pocketxr.bridge.BridgeService"
 
+        /** The most samples one call may carry, and the most batches waiting to be read. */
+        private const val MAX_BATCH = 64
+        private const val QUEUE_BATCHES = 256
+
+        /**
+         * The Pocket XR release key's SHA-256 (the GitHub releases'). The bridge is bound only when signed with it or
+         * with this Pocket XR's own key, so an app that only took the bridge's package name is never bound.
+         */
+        private const val RELEASE_CERT_SHA256 = "33ead4cdfac9571696abcb2aea4465891c30ed1d82571278a4a54b870ba293ad"
+
         /** The rate asked of the glasses; the bridge takes the fastest they support up to this. */
         private const val IMU_HZ = 1000
 
@@ -163,8 +175,21 @@ class GlassesBridgeLink private constructor(
         @Volatile var unusable = false
             private set
 
-        fun installed(context: Context): Boolean =
-            runCatching { context.packageManager.getPackageInfo(PACKAGE, 0); true }.getOrDefault(false)
+        /** The bridge is installed and signed by Pocket XR's own key or the release key (see [RELEASE_CERT_SHA256]). */
+        fun installed(context: Context): Boolean = runCatching {
+            val pm = context.packageManager
+            pm.getPackageInfo(PACKAGE, 0)
+            val release = RELEASE_CERT_SHA256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val trusted = pm.checkSignatures(context.packageName, PACKAGE) == android.content.pm.PackageManager.SIGNATURE_MATCH ||
+                pm.hasSigningCertificate(PACKAGE, release, android.content.pm.PackageManager.CERT_INPUT_SHA256)
+            if (!trusted && !untrustedLogged) {
+                untrustedLogged = true
+                Log.w(TAG, "an app named $PACKAGE is installed but not signed by Pocket XR's key: it is not used")
+            }
+            trusted
+        }.getOrDefault(false)
+
+        @Volatile private var untrustedLogged = false
 
         /** True when the bridge should read [productId]: it is installed with the SDK, and it is not a Luma Ultra (not yet). */
         fun takes(context: Context, productId: Int): Boolean = !unusable && productId !in LUMA_ULTRA && installed(context)
@@ -178,7 +203,7 @@ class GlassesBridgeLink private constructor(
             val connection = Connection()
             val intent = Intent().setClassName(PACKAGE, SERVICE)
             val bound = try {
-                app.bindService(intent, connection, Context.BIND_AUTO_CREATE or Context.BIND_INCLUDE_CAPABILITIES)
+                app.bindService(intent, connection, Context.BIND_AUTO_CREATE)
             } catch (e: SecurityException) {
                 throw IOException("Android refused the bind to the Pocket XR Glasses Bridge (${e.message}): it may be signed by another key than this Pocket XR")
             }
