@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Add-on 1.3.1: the Restricted settings note shows when it should
+
+- **The add-on's note about Android's Restricted settings shows whenever Android still holds it back:** add-on 1.3
+  showed it only when Android recorded the add-on as installed from a file. On Mike's Flip 7 it had been reinstalled
+  another way, so the note stayed hidden while Android still refused. The add-on now asks Android's own restriction
+  record alone, which an app from a store never has set.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
 ## 1.6.47: Help when Android says the add-on "was denied access"
 
 - **Clear steps for Android's Restricted settings:** on Android 13 and later, an add-on installed from a file may not
