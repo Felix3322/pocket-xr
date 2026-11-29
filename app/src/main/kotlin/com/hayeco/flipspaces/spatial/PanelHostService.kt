@@ -1373,11 +1373,24 @@ class PanelHostService : IPanelHost.Stub() {
         (field(r, "childTaskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
     }
 
-    /** 1.6.43: root task [r] is [pkg]'s own: by its top or base activity, or by who started it (not by a child task). */
+    /**
+     * 1.6.43: root task [r] is [pkg]'s own: by its top or base activity, or by who started it (not by another child task).
+     * 1.6.44 (Mike's Aura: Home over Netflix's sign-in picker found "no task of com.netflix.mediaclient"): a plain task
+     * lists itself among its child tasks, and that entry's name is who started it, so it counts too.
+     */
     private fun startedBy(r: Any, pkg: String): Boolean =
         listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == pkg } ||
             (taskField(r, "baseIntent") as? android.content.Intent)?.component?.packageName == pkg ||
-            (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName == pkg
+            (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName == pkg ||
+            ownChildName(r) == pkg
+
+    /** 1.6.44: the package [r]'s own entry among its child tasks names (a plain task lists itself), or null. */
+    private fun ownChildName(r: Any): String? {
+        val id = taskField(r, "taskId") as? Int ?: return null
+        val childIds = (field(r, "childTaskIds") as? IntArray) ?: return null
+        val i = childIds.indexOf(id).takeIf { it >= 0 } ?: return null
+        return ((field(r, "childTaskNames") as? Array<*>)?.getOrNull(i) as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }
+    }
 
     /**
      * 1.6.43: the ids of [pkg]'s tasks in root task [r]: its child tasks named for [pkg] when [r] holds others too (DeX's

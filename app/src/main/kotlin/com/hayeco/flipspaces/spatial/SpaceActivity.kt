@@ -479,9 +479,15 @@ class SpaceActivity : Activity() {
         main.post {
             val pkg = protectedOver ?: return@post
             Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
-            PanelHost.closeApp(openedOn, pkg, how) {
+            PanelHost.closeApp(openedOn, pkg, how) { reply ->
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
+                    // 1.6.44 (Mike's Aura: four Home presses over Netflix's sign-in picker each found "no task" to close,
+                    // and the Space stayed behind it): Home always brings the Space back, whatever the close found.
+                    if (!reply.contains(" closed:")) {
+                        Log.i(MODE_TAG, "$how over $pkg: the close did not take ($reply); the Space comes back all the same")
+                        homeForced = pkg
+                    }
                     main.removeCallbacks(protectedCheck)
                     protectedCheck.run()
                 }
@@ -527,13 +533,16 @@ class SpaceActivity : Activity() {
         askForStereoMode()
     }
 
+    /** 1.6.44: the protected app Home asked to close when the close took nothing: taken as gone at the next check. */
+    private var homeForced: String? = null
+
     private val protectedCheck = object : Runnable {
         override fun run() {
             val pkg = protectedOver ?: return
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
-                    val open = tasks?.any { it.isOf(pkg) }
+                    val open = if (homeForced == pkg) false.also { homeForced = null } else tasks?.any { it.isOf(pkg) }
                     val since = android.os.SystemClock.uptimeMillis() - protectedStartMs
                     if (!protectedSeen && open != false) Log.i(MODE_TAG, "$pkg on display $openedOn $since ms after its start: " + if (open == true) "its task is there" else "the panel service could not tell")
                     // 1.6.27: once seen, its DeX window made full screen, so DeX draws no title bar on it
