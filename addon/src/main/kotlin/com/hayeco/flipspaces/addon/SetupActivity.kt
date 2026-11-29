@@ -91,6 +91,12 @@ class SetupActivity : Activity() {
                 addView(text(getString(R.string.addon_setup_on), 15f, Look.ACCENT, bold = true), gap(14))
                 addView(button(getString(R.string.addon_setup_open_settings), filled = false) { openSettings(kind) }, gap(8))
             } else {
+                // 1.3 (Mike, Pocket XR's GitHub build: "App was denied access" on Yes): Android's Restricted settings. An
+                // add-on installed from a file may not turn on either service until the user allows it once in App info.
+                if (restricted()) {
+                    addView(text(getString(R.string.addon_restricted_note), 14f, Look.INK_2), gap(12))
+                    addView(button(getString(R.string.addon_app_info), filled = false) { openAppInfo() }, gap(8))
+                }
                 addView(button(Disclosure.AGREE, filled = true) { answer(kind, agreed = true) }, gap(14))
                 addView(button(Disclosure.DECLINE, filled = false) { answer(kind, agreed = false) }, gap(8))
             }
@@ -116,6 +122,30 @@ class SetupActivity : Activity() {
         }
         runCatching { startActivity(details) }.recoverCatching { startActivity(list) }
             .onFailure { Log.w(TAG, "no settings page for ${kind.name}: ${it.message}") }
+    }
+
+    /**
+     * 1.3: whether Android's Restricted settings still hold this add-on back (Android 13 and later, installed from a file
+     * rather than a store, not yet allowed in App info). Read from the add-on's own ACCESS_RESTRICTED_SETTINGS app op; when
+     * that cannot be read, from how it was installed.
+     */
+    private fun restricted(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return false
+        val source = runCatching { packageManager.getInstallSourceInfo(packageName).packageSource }.getOrNull()
+        val fromFile = source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
+            source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
+        if (!fromFile) return false
+        val mode = runCatching {
+            getSystemService(android.app.AppOpsManager::class.java)
+                .unsafeCheckOpNoThrow("android:access_restricted_settings", android.os.Process.myUid(), packageName)
+        }.getOrNull()
+        return mode != android.app.AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun openAppInfo() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
+        }.onFailure { Log.w(TAG, "no App info page: ${it.message}") }
     }
 
     private fun isOn(kind: Disclosure.Kind): Boolean = when (kind) {
