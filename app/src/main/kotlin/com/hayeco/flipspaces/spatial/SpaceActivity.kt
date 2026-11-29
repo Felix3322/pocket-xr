@@ -426,7 +426,7 @@ class SpaceActivity : Activity() {
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (SpaceSession.dexWindowOver != pkg) return@post
-                    val open = tasks?.any { it.packageName == pkg }
+                    val open = tasks?.any { it.isOf(pkg) }
                     if (open == true) dexWindowSeen = true
                     // Gone after it was seen, or never seen within the first checks: the Space takes the pointer back.
                     if (open == false && (dexWindowSeen || ++dexWindowMisses >= 3)) {
@@ -533,7 +533,7 @@ class SpaceActivity : Activity() {
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
-                    val open = tasks?.any { it.packageName == pkg }
+                    val open = tasks?.any { it.isOf(pkg) }
                     val since = android.os.SystemClock.uptimeMillis() - protectedStartMs
                     if (!protectedSeen && open != false) Log.i(MODE_TAG, "$pkg on display $openedOn $since ms after its start: " + if (open == true) "its task is there" else "the panel service could not tell")
                     // 1.6.27: once seen, its DeX window made full screen, so DeX draws no title bar on it

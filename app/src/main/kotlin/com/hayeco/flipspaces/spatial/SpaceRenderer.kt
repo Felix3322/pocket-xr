@@ -3983,12 +3983,19 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         val display = spaceDisplayId
         Log.i(PANEL_TAG, "${app.label}: full screen on display $display, as it protects its video ($why)")
-        activity.runOnUiThread {
+        // 1.6.43 (Mike's Aura: Netflix's sign-in picker stayed in an older Netflix task inside DeX's hidden Desk, and each
+        // new start handed over to it and closed, so Netflix seemed to close at once): the app's old tasks on the glasses
+        // are closed first, so it starts in a task of its own that Pocket XR keeps in front.
+        PanelHost.closeApp(display, app.packageName, "a fresh start of ${app.label}") { _ -> activity.runOnUiThread { startProtected(activity, app, display) } }
+    }
+
+    private fun startProtected(activity: SpaceActivity, app: AppEntry, display: Int) {
+        run {
             activity.leavePresentation("${app.label} full screen")
             val failed = AppLauncher.openAppFullscreen(activity, app, display)
             if (failed != null) {
                 problem = str(R.string.space_problem_dex, app.label, failed.message.toString())
-                return@runOnUiThread
+                return@run
             }
             // 1.6.21: the Space's held task goes under the app until it closes ([SpaceActivity.protectedFullScreen]).
             activity.protectedFullScreen(app.packageName, app.label)
