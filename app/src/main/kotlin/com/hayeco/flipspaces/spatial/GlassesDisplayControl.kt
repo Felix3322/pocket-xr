@@ -41,6 +41,15 @@ object GlassesDisplayControl {
             if (GlassesCalibrationStore.last(c) == null) calibrationRead = false
         }
 
+        // 1.6.40: the calibration saved on the phone, so a start of the app does not read it from the glasses again.
+        override fun savedCalibrationSerial(): String? {
+            val c = app ?: return null
+            return GlassesCalibrationStore.savedSerial(c)?.also { calibrationRead = true }
+        }
+
+        // 1.6.40: a calibration read waits for the head tracking stream's first report (Mike's stuck first plug-in).
+        override fun trackingStarted(): Boolean = HeadTracker.imuStreaming
+
         // 0.5.65 (research Y2): the glasses' factory calibration, kept per serial and handed to the fusion.
         override fun calibration(serial: String?, json: String) {
             calibrationRead = true
@@ -129,6 +138,7 @@ object GlassesDisplayControl {
      * a new plug-in, whatever [NEW_PLUG_MS] says.
      */
     fun usbUnplugged(name: String) {
+        usbUnpluggedMs = SystemClock.elapsedRealtime()
         stereoAsked = false
         stereoRefused = null
         stereoWant = null
@@ -143,12 +153,25 @@ object GlassesDisplayControl {
      * 1.2.3 (issue 58): the user turned on something that needs 3D (Side by side 3D), so the next [requestStereo] asks the
      * glasses again even though 3D was asked for on this plug-in already. One ask, from the user's own action.
      */
-    fun userWantsStereo() {
+    fun userWantsStereo(why: String = "the user turned on Side by side 3D") {
         stereoAsked = false
         stereoRefused = null
         stereoWant = null
-        Log.i(TAG, "3D is asked for again: the user turned on Side by side 3D")
+        Log.i(TAG, "the glasses' 2D / 3D is asked for again: $why")
     }
+
+    /** 1.6.40: when the glasses last left USB, and when Pocket XR last sent them a 2D / 3D change ([GlassesOwnSwitch]). */
+    @Volatile private var usbUnpluggedMs = Long.MIN_VALUE / 2
+    @Volatile private var stereoSentMs = Long.MIN_VALUE / 2
+
+    /**
+     * 1.6.40: the glasses display just came up in 3D through their own switch, not Pocket XR's ask, so the Space's view
+     * follows it ([com.hayeco.flipspaces.core.spatial.ViewModeChoice.followOwnSwitch]). Read before the new Space's beat.
+     */
+    fun ownSwitchLikely(): Boolean = com.hayeco.flipspaces.core.spatial.GlassesOwnSwitch.likely(
+        SystemClock.elapsedRealtime(), spaceSeenMs, usbUnpluggedMs, stereoSentMs,
+        busy = stereoWant != null || steadyWant != null || steadyHeld,
+    )
 
     @Volatile private var link: GlassesNetwork.Duplex? = null
     @Volatile private var opening = false
@@ -335,7 +358,13 @@ object GlassesDisplayControl {
             // counted as a refusal, and with it 3D was never asked for after the re-plug; the follow tries had run out too.
             // A new plug-in: a remembered Steady mode is looked at again too.
             if (nowMs - spaceSeenMs >= NEW_PLUG_MS) rememberSettled = false
-            if (nowMs - spaceSeenMs >= NEW_PLUG_MS && (stereoRefused != null || stereoAsked)) {
+            // 1.6.40 (Mike, 28 Nov 2026: back on USB in 2D, 3D asked for at once, then cleared here 0.1 s later and never
+            // sent): an ask made since the Space was last up is this plug-in's own, and is kept.
+            val askedNow = com.hayeco.flipspaces.core.spatial.GlassesOwnSwitch.askForThisPlug(stereoWant != null, stereoAskedMs, spaceSeenMs)
+            if (nowMs - spaceSeenMs >= NEW_PLUG_MS && askedNow) {
+                synchronized(lock) { commands.followReset() }
+                Log.i(TAG, "a new plug-in: the ${if (stereoWant == true) "3D" else "2D"} ask made for it is kept")
+            } else if (nowMs - spaceSeenMs >= NEW_PLUG_MS && (stereoRefused != null || stereoAsked)) {
                 stereoRefused = null
                 stereoWant = null
                 stereoAsked = false
@@ -627,7 +656,10 @@ object GlassesDisplayControl {
                                     stereoRefused = sbs
                                     Log.i(TAG, "the glasses stayed in state $now3d after $STEREO_TRIES asks; not asking again until the view changes")
                                 }
-                                else -> if (commands.setStereo(sbs, now)) stereoTries++
+                                else -> if (commands.setStereo(sbs, now)) {
+                                    stereoTries++
+                                    stereoSentMs = now
+                                }
                             }
                         }
                     }

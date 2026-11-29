@@ -68,6 +68,12 @@ data class HeadLive(
  * stream the Space simply runs head locked.
  */
 object HeadTracker {
+    /** 1.6.40: when the last IMU report came, for the calibration read's wait ([imuStreaming]). */
+    @Volatile private var imuAtMs = Long.MIN_VALUE / 2
+
+    /** 1.6.40: the head tracking stream sent a report in the last second. */
+    val imuStreaming: Boolean get() = SystemClock.elapsedRealtime() - imuAtMs < 1_000L
+
     private const val TAG = "FlipSpaces/Head"
 
     /** 0.5.62: the head reader thread's id once it runs (0 before), for the render thread's hint session. */
@@ -1571,6 +1577,7 @@ object HeadTracker {
                 }
                 if (imu > 0) {
                     lastImuMs = nowMs
+                    imuAtMs = SystemClock.elapsedRealtime()
                     lastReportAtNs = SystemClock.elapsedRealtimeNanos()
                     rate.tick(lastReportAtNs, imu)
                     if (!everStreamed) Log.i(TAG, "first IMU report over $label")
