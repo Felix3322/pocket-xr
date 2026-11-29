@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.44: Home closes Netflix's sign-in screen
+
+- **Home on the trackpad closes Netflix while it asks you to sign in:** with Android's sign-in picker in Netflix's
+  screen, Home found nothing of Netflix's to close, so your windows did not come back. It now finds that screen
+  the same way 1.6.43 keeps it open, and Home always brings your windows back, even if nothing could be closed.
+
+Found by Mike with his XREAL Aura's log; not yet tried on glasses.
+
 ## 1.6.43: Netflix stays open while it asks you to sign in
 
 - **Netflix no longer seems to close at once:** when Netflix showed Android's sign-in picker, the picker filled
