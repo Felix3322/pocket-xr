@@ -479,17 +479,23 @@ class SpaceActivity : Activity() {
         main.post {
             val pkg = protectedOver ?: return@post
             Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
-            PanelHost.closeApp(openedOn, pkg, how) { reply ->
+            PanelHost.closeApp(openedOn, pkg, how) { closed ->
+                // 1.6.45: and the tasks it was seen in, which Android may have renamed (its sign-in picker in Netflix's).
+                val known = SpaceSession.protectedTasks[pkg].orEmpty()
+                PanelHost.removeTasks(openedOn, known, how) { removed ->
+                val reply = if (known.isEmpty()) closed else "$closed; $removed"
+                if (known.isNotEmpty() && !removed.startsWith("failed")) SpaceSession.protectedTasks.remove(pkg)
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
                     // 1.6.44 (Mike's Aura: four Home presses over Netflix's sign-in picker each found "no task" to close,
                     // and the Space stayed behind it): Home always brings the Space back, whatever the close found.
-                    if (!reply.contains(" closed:")) {
+                    if (!reply.contains(" closed:") && !reply.contains(": removed")) {
                         Log.i(MODE_TAG, "$how over $pkg: the close did not take ($reply); the Space comes back all the same")
                         homeForced = pkg
                     }
                     main.removeCallbacks(protectedCheck)
                     protectedCheck.run()
+                }
                 }
             }
         }
@@ -542,7 +548,17 @@ class SpaceActivity : Activity() {
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
-                    val open = if (homeForced == pkg) false.also { homeForced = null } else tasks?.any { it.isOf(pkg) }
+                    // 1.6.45: the tasks it was seen in stay its own, renamed or not ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]).
+                    tasks?.let { t ->
+                        val seen = com.hayeco.flipspaces.core.spatial.ProtectedTasks.seen(t, pkg)
+                        val known = SpaceSession.protectedTasks[pkg].orEmpty()
+                        if (!known.containsAll(seen)) {
+                            SpaceSession.protectedTasks[pkg] = known + seen
+                            Log.i(MODE_TAG, "$pkg seen in task ${seen.joinToString()} on display $openedOn: remembered as its own")
+                        }
+                    }
+                    val open = if (homeForced == pkg) false.also { homeForced = null }
+                    else tasks?.let { com.hayeco.flipspaces.core.spatial.ProtectedTasks.open(it, pkg, SpaceSession.protectedTasks[pkg].orEmpty()) }
                     val since = android.os.SystemClock.uptimeMillis() - protectedStartMs
                     if (!protectedSeen && open != false) Log.i(MODE_TAG, "$pkg on display $openedOn $since ms after its start: " + if (open == true) "its task is there" else "the panel service could not tell")
                     // 1.6.27: once seen, its DeX window made full screen, so DeX draws no title bar on it

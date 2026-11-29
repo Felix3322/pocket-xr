@@ -77,7 +77,8 @@ object PanelHost {
     // 0.5.37: 14, launchNew (a new instance of a running app); a new version restarts the user service with this code.
     // 1.1.15: 16, rootTaskLines and moveTaskToDisplay (an app's new screen that landed on the phone, back to its window).
     // 1.2.3: 17, the virtual gamepad (gamepadOpen, gamepadInput, gamepadClose) and injectTouches (issue 59).
-    private const val SERVICE_VERSION = 17
+    // 1.6.45: 18, removeTasks; and every service started since 1.2.3 had kept 17 though 1.6.16 to 1.6.44 added calls.
+    private const val SERVICE_VERSION = 18
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -701,6 +702,21 @@ object PanelHost {
             }
             val reply = runCatching { h.closeApp(displayId, packageName) }.getOrElse { "failed: ${it.javaClass.simpleName}: ${it.message}" }
             if (reply.startsWith("failed")) Log.w(TAG, "close $packageName ($why): $reply") else Log.i(TAG, "close $packageName ($why): $reply")
+            done(reply)
+        }
+    }
+
+    /** 1.6.45: tasks [taskIds] on [displayId] removed ([IPanelHost.removeTasks]); logged, and the reply to [done] (off the main thread). */
+    fun removeTasks(displayId: Int, taskIds: Set<Int>, why: String, done: (String) -> Unit) {
+        if (taskIds.isEmpty()) return done("no tasks to remove")
+        calls.execute {
+            val h = host ?: run {
+                Log.w(TAG, "remove tasks ${taskIds.joinToString()} on display $displayId ($why): the panel service is not connected")
+                done("failed: the panel service is not connected")
+                return@execute
+            }
+            val reply = runCatching { h.removeTasks(displayId, taskIds.toIntArray()) }.getOrElse { "failed: ${it.javaClass.simpleName}: ${it.message}" }
+            if (reply.startsWith("failed")) Log.w(TAG, "remove tasks ($why): $reply") else Log.i(TAG, "remove tasks ($why): $reply")
             done(reply)
         }
     }

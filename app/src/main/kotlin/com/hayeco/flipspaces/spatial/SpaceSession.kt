@@ -305,6 +305,12 @@ object SpaceSession {
 
     @Volatile var flatFor: FlatFor? = null
 
+    /**
+     * 1.6.45: the tasks each protected app was seen in on the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]),
+     * kept across Spaces, so an old one is closed before the app starts again.
+     */
+    val protectedTasks: MutableMap<String, Set<Int>> = java.util.concurrent.ConcurrentHashMap()
+
     @Volatile var protectedOver: String? = null
         internal set(value) {
             val changed = field != value

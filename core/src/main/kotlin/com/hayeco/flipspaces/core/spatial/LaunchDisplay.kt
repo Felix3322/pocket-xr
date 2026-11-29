@@ -25,7 +25,13 @@ object LaunchDisplay {
      * A root task on the phone's screen: its id and the package of its top (else base) activity. 1.6.43: [owner], the
      * packages (comma separated) that started the task and its child tasks, when the shell gave them.
      */
-    data class PhoneTask(val taskId: Int, val packageName: String, val owner: String? = null) {
+    data class PhoneTask(val taskId: Int, val packageName: String, val owner: String? = null, val children: List<Int> = emptyList()) {
+        /**
+         * 1.6.45: the tasks that hold activities: the child tasks of a root that holds others (DeX's Desk), else the root
+         * itself. A root's list may name the root too; that is the root.
+         */
+        val leafIds: List<Int> get() = children.filter { it != taskId }.ifEmpty { listOf(taskId) }
+
         /**
          * 1.6.43 (Mike's Aura, Netflix: it opened Android's sign-in picker, which then filled Netflix's task on its own, and
          * Pocket XR took Netflix for closed and put the Space back over it): the task is [pkg]'s by its activity or by
@@ -40,15 +46,27 @@ object LaunchDisplay {
     /** Move [taskId] ([packageName]) from the phone's screen to [displayId]. */
     data class Move(val taskId: Int, val packageName: String, val displayId: Int)
 
-    /** The shell's line for one phone task: "taskId package", then the owner's package when known ([parse]'s input). */
-    fun line(taskId: Int, packageName: String, owner: String? = null): String = "$taskId $packageName" + (owner?.let { " $it" } ?: "")
+    /**
+     * The shell's line for one phone task ([parse]'s input): "taskId package", then the owners' packages when known, then
+     * (1.6.45) its child task ids joined by ";", with "-" for none.
+     */
+    fun line(taskId: Int, packageName: String, owner: String? = null, children: List<Int> = emptyList()): String =
+        "$taskId $packageName" + when {
+            children.isNotEmpty() -> " ${owner ?: "-"} ${children.joinToString(";")}"
+            owner != null -> " $owner"
+            else -> ""
+        }
 
     /** The shell's lines back into tasks; a line that is not "id package" is left out. */
     fun parse(lines: Array<String>?): List<PhoneTask> = lines.orEmpty().mapNotNull { l ->
         val parts = l.trim().split(' ')
         val id = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
         val pkg = parts.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-        PhoneTask(id, pkg, parts.getOrNull(2)?.takeIf { it.isNotEmpty() })
+        PhoneTask(
+            id, pkg,
+            parts.getOrNull(2)?.takeIf { it.isNotEmpty() && it != "-" },
+            parts.getOrNull(3)?.split(';')?.mapNotNull { it.toIntOrNull() }.orEmpty(),
+        )
     }
 
     /** True while a window was pressed within [WINDOW_MS], the only time the phone's tasks need reading. */

@@ -778,6 +778,24 @@ class PanelHostService : IPanelHost.Stub() {
         "failed: ${describe(e)}".also { error = it; logW(it) }
     }
 
+    override fun removeTasks(displayId: Int, taskIds: IntArray): String = try {
+        val results = taskIds.distinct().map { id ->
+            val ok = runCatching {
+                method(taskManager, "removeTask") { it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType }
+                    .invoke(taskManager, id) as? Boolean
+            }.getOrElse { return@map "task $id: removeTask failed: ${describe(it)}" }
+            "task $id: " + when (ok) {
+                true -> "removed"
+                false -> "Android did not remove it (removeTask returned false)"
+                null -> "removeTask returned nothing"
+            }
+        }
+        Thread.sleep(150)
+        "tasks ${taskIds.joinToString()} on display $displayId: ${results.joinToString()}; z order now ${zOrder(displayId)}".also { logI(it) }
+    } catch (e: Throwable) {
+        "failed: ${describe(e)}".also { error = it; logW(it) }
+    }
+
     override fun holdSpace(displayId: Int, hold: Boolean, spaceClass: String): String = try {
         if (hold) hold(displayId, spaceClass) else release(displayId, spaceClass)
     } catch (e: Throwable) {
@@ -1445,7 +1463,9 @@ class PanelHostService : IPanelHost.Stub() {
                 ?: return@mapNotNull null
             // 1.6.43: who started the task, and its child tasks', which stay the app while another app's screen (Android's
             // sign-in picker) fills it.
-            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null })
+            // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.
+            val children = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
+            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children)
         }.toTypedArray()
     }
 
