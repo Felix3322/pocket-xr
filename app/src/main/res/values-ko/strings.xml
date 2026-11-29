@@ -1314,4 +1314,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s을(를) 클릭하려면 Pocket XR 애드온이 필요합니다</string>
     <string name="space_check_phone_tap">휴대폰에서 %1$s을(를) 탭하세요</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s이(가) 전체 화면으로 재생 중이며 Pocket XR 애드온의 포인터가 꺼져 있습니다. 애드온을 앱 스토어가 아닌 파일로 설치해 Android가 한 번 확인합니다. 앱 액세스가 거부되었다고 나오면 앱 정보, ⋮ 메뉴, 제한된 설정 허용 순서로 탭한 뒤 설정을 탭하세요. Google Play의 Pocket XR은 묻지 않습니다.</string>
+    <string name="sys_addon_app_info">앱 정보</string>
 </resources>

@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.47: Help when Android says the add-on "was denied access"
+
+- **Clear steps for Android's Restricted settings:** on Android 13 and later, an add-on installed from a file may not
+  switch on its pointer or notification access until you allow it once, and Android only says "App was denied
+  access". Pocket XR's notification and the add-on's own setup screen (add-on 1.3) now say why, give the steps (App
+  info, the ⋮ menu, Allow restricted settings), and have an App info button. The Google Play version of Pocket XR has
+  the add-on built in and never asks. The README says the same.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried with the new screens.
+
 ## 1.6.46: Netflix stays in 2D, and the glasses tell you to check your phone
 
 - **No more split screen after Netflix opens:** DeX keeps Netflix inside a holder of its own that can read as empty,

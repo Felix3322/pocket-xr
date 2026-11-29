@@ -1314,4 +1314,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s 需要 Pocket XR 附加元件才能點按</string>
     <string name="space_check_phone_tap">請查看手機並點按「%1$s」</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s 正以全螢幕播放，Pocket XR 附加元件的指標已關閉。附加元件來自檔案而非應用程式商店，因此 Android 會詢問一次。如果顯示應用程式遭拒存取，請依序點按「應用程式資訊」、⋮ 選單、「允許受限設定」，再點按「設定」。Google Play 版 Pocket XR 不會詢問。</string>
+    <string name="sys_addon_app_info">應用程式資訊</string>
 </resources>

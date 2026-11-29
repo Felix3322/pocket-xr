@@ -1334,4 +1334,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s precisa do suplemento Pocket XR para clicar</string>
     <string name="space_check_phone_tap">Vê o telemóvel e toca em %1$s</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s está em ecrã inteiro e o ponteiro do suplemento Pocket XR está desligado. O suplemento veio de um ficheiro, não de uma loja de apps, por isso o Android pergunta uma vez. Se disser que o acesso da app foi negado, toca em Informações da app, depois no menu ⋮, depois em Permitir definições restritas e depois em Configurar. O Pocket XR do Google Play não pergunta.</string>
+    <string name="sys_addon_app_info">Informações da app</string>
 </resources>

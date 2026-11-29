@@ -38,14 +38,24 @@ object ProtectedAddonPrompt {
                 PendingIntent.getActivity(app, NOTIFICATION_ID, Intent(ACTION_INSTALL).setClass(app, InstallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             }
             val button = app.getString(if (installed) R.string.sys_pointer_prompt_action else R.string.core_addon_install)
-            val n = Notification.Builder(app, CHANNEL)
+            // 1.6.47 (Mike: Android answered "App was denied access" when he turned the pointer on): an add-on installed
+            // from a file meets Android's Restricted settings, so the notification says so and has App info as well.
+            // Pocket XR from Google Play has the add-on built in and never meets it.
+            val fromFile = installed && !AddonLink.BUILT_IN && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+            val text = app.getString(if (fromFile) R.string.sys_addon_restricted else R.string.protected_full_screen_no_addon, label)
+            val builder = Notification.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(label)
-                .setStyle(Notification.BigTextStyle().bigText(app.getString(R.string.protected_full_screen_no_addon, label)))
+                .setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(action)
-                .addAction(Notification.Action.Builder(null, button, action).build())
                 .setAutoCancel(true)
-                .build()
+            if (fromFile) {
+                val info = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", AddonLink.ADDON_PACKAGE, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val infoAction = PendingIntent.getActivity(app, NOTIFICATION_ID + 1, info, PendingIntent.FLAG_IMMUTABLE)
+                builder.addAction(Notification.Action.Builder(null, app.getString(R.string.sys_addon_app_info), infoAction).build())
+            }
+            val n = builder.addAction(Notification.Action.Builder(null, button, action).build()).build()
             manager.notify(NOTIFICATION_ID, n)
         }.onSuccess {
             Log.i(TAG, "$label full screen: a phone notification offers ${if (installed) "the pointer's setup (the add-on is there, its pointer is off)" else "to install the add-on"}")

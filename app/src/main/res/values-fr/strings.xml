@@ -1334,4 +1334,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s a besoin du module Pocket XR pour cliquer</string>
     <string name="space_check_phone_tap">Regarde ton téléphone et touche %1$s</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s s’affiche en plein écran et le pointeur du module Pocket XR est désactivé. Le module vient d’un fichier, pas d’une boutique d’applications, donc Android demande une fois. S’il indique que l’accès a été refusé à l’application, touche Infos sur l’appli, puis le menu ⋮, puis Autoriser les paramètres restreints, puis Configurer. Pocket XR sur Google Play ne le demande pas.</string>
+    <string name="sys_addon_app_info">Infos sur l’appli</string>
 </resources>

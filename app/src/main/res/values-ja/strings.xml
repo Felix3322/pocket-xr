@@ -1314,4 +1314,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s をクリックするには Pocket XR アドオンが必要です</string>
     <string name="space_check_phone_tap">スマホを見て「%1$s」をタップしてください</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s は全画面で表示中で、Pocket XR アドオンのポインターはオフです。アドオンはアプリストアではなくファイルから入れたため、Android が一度確認します。アプリのアクセスが拒否されたと表示されたら、「アプリ情報」、⋮ メニュー、「制限付き設定を許可」の順にタップし、「設定」をタップしてください。Google Play 版の Pocket XR ではこの確認はありません。</string>
+    <string name="sys_addon_app_info">アプリ情報</string>
 </resources>

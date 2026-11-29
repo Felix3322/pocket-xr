@@ -1691,4 +1691,7 @@
     <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
     <string name="space_addon_needed">%1$s needs the Pocket XR add-on to click</string>
     <string name="space_check_phone_tap">Check your phone and tap %1$s</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s plays full screen, and the Pocket XR add-on’s pointer is off. The add-on came from a file, not an app store, so Android asks once. If it says the app was denied access, tap App info, then the ⋮ menu, then Allow restricted settings, then Set up. Pocket XR from Google Play does not ask.</string>
+    <string name="sys_addon_app_info">App info</string>
 </resources>
