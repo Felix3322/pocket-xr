@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">휴대전화 레이아웃</string>
     <string name="xr_home_phone_layout_detail">Pocket XR이 휴대전화에 보여 주는 트랙패드와 설정이에요. 스페이스를 쓰려면 휴대전화에 글래스를 연결해야 해요.</string>
     <string name="xr_home_trackpad_detail">트랙패드로 돌아가기.</string>
+    <string name="xr_home_nearby">주변 컴퓨터</string>
+    <string name="xr_home_nearby_none">이 Wi-Fi에서 컴퓨터를 찾는 중… 각 컴퓨터에는 Pocket XR for Mac, Pocket XR PC 도우미, Apollo 또는 Sunshine이 필요해요.</string>
+    <string name="xr_home_computer_tap">탭하여 PC 화면에 표시</string>
+    <string name="xr_home_computer_on_1">PC 화면에 표시 중. 탭하여 여세요.</string>
+    <string name="xr_home_computer_on_n">PC 화면 %1$d에 표시 중. 탭하여 여세요.</string>
+    <string name="xr_home_computer_busy">%1$s이(가) 제공하는 모든 화면을 다른 PC 화면이 사용 중이에요.</string>
+    <string name="xr_home_all_taken">모든 PC 화면이 다른 컴퓨터로 설정되어 있어요. 하나를 열고 ‘이 PC 삭제’를 탭하면 비울 수 있어요.</string>
     <string name="home_pc_screens">PC 화면</string>
     <string name="home_pc_screens_detail">글래스가 있든 없든 컴퓨터 화면을 스트리밍하세요.</string>
 </resources>

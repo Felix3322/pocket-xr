@@ -57,4 +57,40 @@ class XrHostTest {
         assertEquals(listOf(0), XrHost.openAll(List(6) { XrHost.Slot.Empty }))
         assertEquals(emptyList<Int>(), XrHost.openAll(emptyList()))
     }
+
+    @Test
+    fun tappingAComputerOpensItsPcScreen() {
+        val slots = listOf(XrHost.Slot.Ready("Mike"), XrHost.Slot.Ready("Mac"), XrHost.Slot.Empty)
+        assertEquals(XrHost.Tap.Open(1), XrHost.tapComputer(slots, pairedWith = listOf(1)))
+        assertEquals(XrHost.Tap.Open(0), XrHost.tapComputer(slots, pairedWith = listOf(0, 2)))
+    }
+
+    @Test
+    fun tappingANewComputerSetsUpTheFirstFreePcScreen() {
+        val slots = listOf(XrHost.Slot.Ready("Mike"), XrHost.Slot.Unpaired("pc.local"), XrHost.Slot.Empty, XrHost.Slot.Empty)
+        assertEquals(XrHost.Tap.SetUp(2), XrHost.tapComputer(slots, pairedWith = emptyList()))
+    }
+
+    @Test
+    fun tappingWithEveryPcScreenTakenSaysSo() {
+        val slots = listOf(XrHost.Slot.Ready("Mike"), XrHost.Slot.Unpaired("pc.local"))
+        assertEquals(XrHost.Tap.Full, XrHost.tapComputer(slots, pairedWith = emptyList()))
+        // A stale slot number from another list size is ignored.
+        assertEquals(XrHost.Tap.Full, XrHost.tapComputer(slots, pairedWith = listOf(7)))
+    }
+
+    @Test
+    fun unpluggingTheGlassesFromThePuckEndsThePcSession() {
+        assertTrue(XrHost.endsOnDisplayRemoved(androidXr = true, removedId = 2, glassesIds = setOf(2)))
+    }
+
+    @Test
+    fun otherDisplaysGoingOrAPhoneDoNotEndIt() {
+        // A virtual display of some other app.
+        assertFalse(XrHost.endsOnDisplayRemoved(androidXr = true, removedId = 7, glassesIds = setOf(2)))
+        // The device's own display never counts.
+        assertFalse(XrHost.endsOnDisplayRemoved(androidXr = true, removedId = 0, glassesIds = setOf(0, 2)))
+        // A phone: the window leaving its panel's display handles it (onConfigurationChanged).
+        assertFalse(XrHost.endsOnDisplayRemoved(androidXr = false, removedId = 2, glassesIds = setOf(2)))
+    }
 }

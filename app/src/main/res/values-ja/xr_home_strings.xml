@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">スマホのレイアウト</string>
     <string name="xr_home_phone_layout_detail">Pocket XR がスマホに表示するトラックパッドと設定です。スペースを使うには、スマホにグラスをつなぐ必要があります。</string>
     <string name="xr_home_trackpad_detail">トラックパッドに戻ります。</string>
+    <string name="xr_home_nearby">近くのコンピューター</string>
+    <string name="xr_home_nearby_none">この Wi-Fi でコンピューターを探しています… それぞれに Pocket XR for Mac、Pocket XR PC ヘルパー、Apollo、Sunshine のいずれかが必要です。</string>
+    <string name="xr_home_computer_tap">タップして PC 画面に表示</string>
+    <string name="xr_home_computer_on_1">PC 画面に表示中。タップして開きます。</string>
+    <string name="xr_home_computer_on_n">PC 画面 %1$d に表示中。タップして開きます。</string>
+    <string name="xr_home_computer_busy">%1$s が提供する画面は、すべてほかの PC 画面で使用中です。</string>
+    <string name="xr_home_all_taken">すべての PC 画面が別のコンピューターに設定されています。いずれかを開いて「この PC を削除」をタップすると空きます。</string>
     <string name="home_pc_screens">PC 画面</string>
     <string name="home_pc_screens_detail">グラスがあってもなくても、コンピューターの画面をストリーミングできます。</string>
 </resources>

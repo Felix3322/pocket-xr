@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">手機版面配置</string>
     <string name="xr_home_phone_layout_detail">Pocket XR 在手機上顯示的觸控板和設定。它的空間需要將眼鏡連接到手機。</string>
     <string name="xr_home_trackpad_detail">返回觸控板。</string>
+    <string name="xr_home_nearby">附近的電腦</string>
+    <string name="xr_home_nearby_none">正在此 Wi-Fi 上尋找電腦… 每台電腦都需要 Pocket XR for Mac、Pocket XR 電腦小幫手、Apollo 或 Sunshine。</string>
+    <string name="xr_home_computer_tap">輕觸即可在電腦螢幕上顯示</string>
+    <string name="xr_home_computer_on_1">已在電腦螢幕上。輕觸即可開啟。</string>
+    <string name="xr_home_computer_on_n">已在電腦螢幕 %1$d 上。輕觸即可開啟。</string>
+    <string name="xr_home_computer_busy">%1$s 提供的所有螢幕都正被其他電腦螢幕使用。</string>
+    <string name="xr_home_all_taken">每個電腦螢幕都已設定為其他電腦。開啟一個並輕觸「忘記這台電腦」即可釋放。</string>
     <string name="home_pc_screens">電腦螢幕</string>
     <string name="home_pc_screens_detail">串流電腦的螢幕，戴不戴眼鏡都可以。</string>
 </resources>

@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">Раскладка телефона</string>
     <string name="xr_home_phone_layout_detail">Трекпад и настройки, которые Pocket XR показывает на телефоне. Для его Пространства нужны очки, подключённые к телефону.</string>
     <string name="xr_home_trackpad_detail">Назад к трекпаду.</string>
+    <string name="xr_home_nearby">Компьютеры рядом</string>
+    <string name="xr_home_nearby_none">Ищем компьютеры в этой сети Wi-Fi… На каждом нужен Pocket XR for Mac, помощник Pocket XR для PC, Apollo или Sunshine.</string>
+    <string name="xr_home_computer_tap">Нажмите, чтобы показать его на экране PC</string>
+    <string name="xr_home_computer_on_1">На экране PC. Нажмите, чтобы открыть.</string>
+    <string name="xr_home_computer_on_n">На экране PC %1$d. Нажмите, чтобы открыть.</string>
+    <string name="xr_home_computer_busy">Все экраны, которые предлагает %1$s, заняты другим экраном PC.</string>
+    <string name="xr_home_all_taken">Каждый экран PC настроен на другой компьютер. Откройте один и нажмите «Забыть этот PC», чтобы освободить его.</string>
     <string name="home_pc_screens">Экраны PC</string>
     <string name="home_pc_screens_detail">Транслируйте экраны компьютера, с очками или без.</string>
 </resources>

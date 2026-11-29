@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -48,6 +49,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.hayeco.flipspaces.core.Look
 import com.hayeco.flipspaces.core.XrHost
+import com.hayeco.flipspaces.pcscreen.PcScreenAddress
+import com.hayeco.flipspaces.pcscreen.PcScreenFinder
+import com.hayeco.flipspaces.pcscreen.PcScreenPick
 import com.hayeco.flipspaces.pcscreen.PcScreenSlots
 import com.hayeco.flipspaces.pcscreen.PcScreenStore
 import com.hayeco.flipspaces.ui.FlipSpacesTheme
@@ -74,9 +78,17 @@ class XrHomeActivity : ComponentActivity() {
                 var slots by remember { mutableStateOf(readSlots()) }
                 // Back from a PC screen (paired there, or forgotten): read again.
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { slots = readSlots() }
+                // Mike, 29 Nov 2026 (the puck): the computers found nearby, here on the home, each one tap away.
+                var found by remember { mutableStateOf(emptyList<Pair<String, List<PcScreenFinder.Host>>>()) }
+                val finder = remember { PcScreenFinder(this) { found = PcScreenPick.byPc(it) } }
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { finder.start() }
+                LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { finder.stop() }
+                val computers = found.map { (name, instances) -> Computer(name, instances, pairedWith(instances)) }
                 XrHomeScreen(
                     androidXr = androidXr,
                     slots = slots,
+                    computers = computers,
+                    onComputer = { tapComputer(it, slots) },
                     onOpen = { openPcScreen(it) },
                     onOpenAll = { XrHost.openAll(slots).forEach { openPcScreen(it) } },
                     onGetMac = { openUrl(MAC_URL) },
@@ -94,14 +106,42 @@ class XrHomeActivity : ComponentActivity() {
 
     private fun readSlots(): List<XrHost.Slot> = (0 until PcScreenSlots.COUNT).map { PcScreenStore.summary(this, it) }
 
+    /** The PC screens saved with one of [instances]' addresses, in order. */
+    private fun pairedWith(instances: List<PcScreenFinder.Host>): List<Int> {
+        val mine = instances.mapNotNull { PcScreenAddress.parse(it.typed) }.toSet()
+        return (0 until PcScreenSlots.COUNT).filter { PcScreenAddress.parse(PcScreenStore.addressOf(this, it)) in mine }
+    }
+
+    /** A computer tapped ([XrHost.tapComputer]): its PC screen opened, or the first free one set up with it. */
+    private fun tapComputer(c: Computer, slots: List<XrHost.Slot>) {
+        when (val tap = XrHost.tapComputer(slots, c.pairedWith)) {
+            is XrHost.Tap.Open -> openPcScreen(tap.slot)
+            is XrHost.Tap.SetUp -> {
+                // The host this PC screen uses: one no other PC screen has (a computer runs one host per screen).
+                val taken = (0 until PcScreenSlots.COUNT).filter { it != tap.slot }
+                    .mapNotNull { PcScreenAddress.parse(PcScreenStore.addressOf(this, it)) }.toSet()
+                val host = PcScreenPick.instanceFor(tap.slot, c.instances) { PcScreenAddress.parse(it.typed) !in taken }
+                if (host == null) {
+                    Toast.makeText(this, getString(R.string.xr_home_computer_busy, c.name), Toast.LENGTH_LONG).show()
+                    return
+                }
+                Log.i(TAG, "XR home: ${c.name} tapped: PC screen ${tap.slot + 1} set up with ${host.typed}")
+                openPcScreen(tap.slot, host.typed)
+            }
+            XrHost.Tap.Full -> Toast.makeText(this, getString(R.string.xr_home_all_taken), Toast.LENGTH_LONG).show()
+        }
+    }
+
     /**
      * PC screen [slot] as a window of its own: each PC screen activity has its own task affinity and process
      * ([PcScreenSlots]), so on Android XR each is a separate window, and one already open comes to the front.
      */
-    private fun openPcScreen(slot: Int) {
+    private fun openPcScreen(slot: Int, choose: String? = null) {
         Log.i(TAG, "XR home: opens PC screen ${slot + 1}")
         try {
-            startActivity(Intent().setClassName(packageName, PcScreenSlots.activity(slot)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val i = Intent().setClassName(packageName, PcScreenSlots.activity(slot)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (choose != null) i.putExtra(PcScreenSlots.EXTRA_CHOOSE, choose)
+            startActivity(i)
         } catch (e: RuntimeException) {
             Log.w(TAG, "XR home: PC screen ${slot + 1} did not open: ${e.message}")
         }
@@ -137,10 +177,15 @@ class XrHomeActivity : ComponentActivity() {
     }
 }
 
+/** A computer found nearby: its name, its hosts (one per screen it offers) and the PC screens paired with it. */
+internal data class Computer(val name: String, val instances: List<PcScreenFinder.Host>, val pairedWith: List<Int>)
+
 @Composable
 private fun XrHomeScreen(
     androidXr: Boolean,
     slots: List<XrHost.Slot>,
+    computers: List<Computer>,
+    onComputer: (Computer) -> Unit,
     onOpen: (Int) -> Unit,
     onOpenAll: () -> Unit,
     onGetMac: () -> Unit,
@@ -180,6 +225,29 @@ private fun XrHomeScreen(
                     shape = RoundedCornerShape(28.dp),
                 ) {
                     Text(stringResource(if (slots.any { it is XrHost.Slot.Ready }) R.string.xr_home_open_all else R.string.xr_home_set_up_first))
+                }
+            }
+            item { XrSection(stringResource(R.string.xr_home_nearby)) }
+            item {
+                XrCard {
+                    if (computers.isEmpty()) {
+                        Text(
+                            stringResource(R.string.xr_home_nearby_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    computers.forEachIndexed { i, c ->
+                        if (i > 0) HorizontalDivider(color = Color(Look.RIM), modifier = Modifier.padding(horizontal = 16.dp))
+                        val on = c.pairedWith.firstOrNull()
+                        val detail = when (on) {
+                            null -> stringResource(R.string.xr_home_computer_tap)
+                            0 -> stringResource(R.string.xr_home_computer_on_1)
+                            else -> stringResource(R.string.xr_home_computer_on_n, on + 1)
+                        }
+                        XrNavRow(c.name, detail) { onComputer(c) }
+                    }
                 }
             }
             item { XrSection(stringResource(R.string.xr_home_pc_screens)) }

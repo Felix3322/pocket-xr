@@ -152,11 +152,29 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         }
         listener.target = this
+        watchGlasses()
         // A stream held while the Space reopened (the glasses switching 2D and 3D): carried on here, no reconnect.
         // Else, paired before: straight to the PC's screen, nothing to tap.
         val held = PcScreenParked.take()
+        val chosen = if (savedInstanceState == null) intent?.getStringExtra(PcScreenSlots.EXTRA_CHOOSE) else null
         if (held != null) adopt(held)
+        else if (chosen != null) chooseFromHome(chosen)
         else if (store.paired && savedInstanceState == null) connect()
+    }
+
+    /** A computer tapped on the XR home ([PcScreenSlots.EXTRA_CHOOSE]): chosen here as a tap in this window's own list. */
+    private fun chooseFromHome(address: String) {
+        Log.i(TAG, "the XR home chose $address for PC screen ${slot + 1}")
+        if (store.paired && PcScreenAddress.parse(address) == PcScreenAddress.parse(store.address)) connect() else choose(address)
+    }
+
+    /** singleTask: the XR home choosing a computer for this PC screen while its window is already open. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val chosen = intent.getStringExtra(PcScreenSlots.EXTRA_CHOOSE) ?: return
+        if (connection == null && !starting) chooseFromHome(chosen)
+        else Log.i(TAG, "the XR home chose $chosen, but PC screen ${slot + 1} is already streaming: kept")
     }
 
     /** Takes over a held stream ([PcScreenParked]) as if this window had started it. Main thread. */
@@ -1184,7 +1202,41 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         }
     }
 
+    /** On Android XR: the glasses' presentation displays seen while open ([com.hayeco.flipspaces.core.XrHost.endsOnDisplayRemoved]). */
+    private val glassesDisplays = mutableSetOf<Int>()
+    private var glassesWatch: android.hardware.display.DisplayManager.DisplayListener? = null
+
+    /**
+     * Unreleased (Mike's Aura puck, 29 Nov 2026: unplugging the glasses did not end the PC session as it does on a
+     * phone): on Android XR, the glasses' display going ends the session and closes this PC screen.
+     */
+    private fun watchGlasses() {
+        if (!com.hayeco.flipspaces.XrHomeActivity.isAndroidXr(this)) return
+        val dm = getSystemService(android.hardware.display.DisplayManager::class.java) ?: return
+        fun note(id: Int) {
+            val d = dm.getDisplay(id) ?: return
+            if (id != android.view.Display.DEFAULT_DISPLAY && d.flags and android.view.Display.FLAG_PRESENTATION != 0) glassesDisplays.add(id)
+        }
+        dm.displays.forEach { note(it.displayId) }
+        Log.i(TAG, "Android XR: watching the glasses' display${if (glassesDisplays.isEmpty()) " (none now)" else "s ${glassesDisplays.sorted()}"}")
+        val l = object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = note(displayId)
+            override fun onDisplayChanged(displayId: Int) = note(displayId)
+            override fun onDisplayRemoved(displayId: Int) {
+                if (!com.hayeco.flipspaces.core.XrHost.endsOnDisplayRemoved(true, displayId, glassesDisplays)) return
+                glassesDisplays.remove(displayId)
+                Log.i(TAG, "the glasses' display $displayId went (unplugged): ending the session and closing")
+                endSession(force = true)
+                finish()
+            }
+        }
+        dm.registerDisplayListener(l, main)
+        glassesWatch = l
+    }
+
     override fun onDestroy() {
+        glassesWatch?.let { getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(it) }
+        glassesWatch = null
         finder.stop()
         relayFinder.stop()
         PcScreenSurfaces.listener = null

@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">Layout del telefono</string>
     <string name="xr_home_phone_layout_detail">Il trackpad e le impostazioni che Pocket XR mostra su un telefono. Il suo Spazio richiede occhiali collegati a un telefono.</string>
     <string name="xr_home_trackpad_detail">Torna al trackpad.</string>
+    <string name="xr_home_nearby">Computer nelle vicinanze</string>
+    <string name="xr_home_nearby_none">Ricerca di computer su questa Wi-Fi… Ognuno ha bisogno di Pocket XR for Mac, dell\'helper PC di Pocket XR, di Apollo o di Sunshine.</string>
+    <string name="xr_home_computer_tap">Tocca per mostrarlo su uno schermo PC</string>
+    <string name="xr_home_computer_on_1">Sullo schermo PC. Tocca per aprirlo.</string>
+    <string name="xr_home_computer_on_n">Sullo schermo PC %1$d. Tocca per aprirlo.</string>
+    <string name="xr_home_computer_busy">Tutti gli schermi offerti da %1$s sono in uso da un altro schermo PC.</string>
+    <string name="xr_home_all_taken">Ogni schermo PC è configurato con un altro computer. Aprine uno e tocca «Dimentica questo PC» per liberarlo.</string>
     <string name="home_pc_screens">Schermi PC</string>
     <string name="home_pc_screens_detail">Trasmetti gli schermi del tuo computer, con o senza occhiali.</string>
 </resources>

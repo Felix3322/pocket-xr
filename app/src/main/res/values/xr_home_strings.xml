@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">Phone layout</string>
     <string name="xr_home_phone_layout_detail">The trackpad and settings Pocket XR shows on a phone. Its Space needs glasses plugged into a phone.</string>
     <string name="xr_home_trackpad_detail">Back to the trackpad.</string>
+    <string name="xr_home_nearby">Computers nearby</string>
+    <string name="xr_home_nearby_none">Looking for computers on this Wi-Fi… Each needs Pocket XR for Mac, the Pocket XR PC helper, Apollo or Sunshine.</string>
+    <string name="xr_home_computer_tap">Tap to show it on a PC screen</string>
+    <string name="xr_home_computer_on_1">On PC screen. Tap to open it.</string>
+    <string name="xr_home_computer_on_n">On PC screen %1$d. Tap to open it.</string>
+    <string name="xr_home_computer_busy">Every screen %1$s offers is in use by another PC screen.</string>
+    <string name="xr_home_all_taken">Every PC screen is set up with another computer. Open one and tap Forget this PC to free it.</string>
     <string name="home_pc_screens">PC screens</string>
     <string name="home_pc_screens_detail">Stream your computer\'s screens, with or without glasses.</string>
 </resources>

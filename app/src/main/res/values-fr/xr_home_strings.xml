@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">Mise en page du téléphone</string>
     <string name="xr_home_phone_layout_detail">Le pavé tactile et les réglages que Pocket XR affiche sur un téléphone. Son Espace a besoin de lunettes branchées à un téléphone.</string>
     <string name="xr_home_trackpad_detail">Retour au pavé tactile.</string>
+    <string name="xr_home_nearby">Ordinateurs à proximité</string>
+    <string name="xr_home_nearby_none">Recherche d\'ordinateurs sur ce Wi-Fi… Chacun a besoin de Pocket XR for Mac, de l\'assistant PC Pocket XR, d\'Apollo ou de Sunshine.</string>
+    <string name="xr_home_computer_tap">Touchez pour l\'afficher sur un écran PC</string>
+    <string name="xr_home_computer_on_1">Sur l\'écran PC. Touchez pour l\'ouvrir.</string>
+    <string name="xr_home_computer_on_n">Sur l\'écran PC %1$d. Touchez pour l\'ouvrir.</string>
+    <string name="xr_home_computer_busy">Tous les écrans que propose %1$s sont utilisés par un autre écran PC.</string>
+    <string name="xr_home_all_taken">Chaque écran PC est configuré avec un autre ordinateur. Ouvrez-en un et touchez « Oublier ce PC » pour le libérer.</string>
     <string name="home_pc_screens">Écrans PC</string>
     <string name="home_pc_screens_detail">Diffusez les écrans de votre ordinateur, avec ou sans lunettes.</string>
 </resources>

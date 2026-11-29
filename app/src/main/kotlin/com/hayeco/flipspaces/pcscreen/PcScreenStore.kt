@@ -129,6 +129,11 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
          * than the PC screen's own: the file is read again each time (MODE_MULTI_PROCESS), as the PC screen's process
          * writes it.
          */
+        /** PC screen [slot]'s saved address, read from another process (as [summary]); empty for none. */
+        @Suppress("DEPRECATION")
+        fun addressOf(context: Context, slot: Int): String =
+            context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS).getString(KEY_ADDRESS, "") ?: ""
+
         @Suppress("DEPRECATION")
         fun summary(context: Context, slot: Int): com.hayeco.flipspaces.core.XrHost.Slot {
             val p = context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS)

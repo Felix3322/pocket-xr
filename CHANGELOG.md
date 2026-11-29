@@ -9,6 +9,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   into a phone. There the app's icon now opens a home with the PC screens: each one opens as its own window you can
   move and size, "Open all PC screens" opens every paired one at once, and each shows the computer it is paired
   with. The tour never opens by itself there. "Phone layout" opens the trackpad as on a phone.
+- **Computers nearby on the home:** the home lists the computers it finds on the Wi-Fi. Tapping one opens its PC
+  screen, or sets up the first free one with it, so pairing starts from the home.
+- **Unplugging the glasses ends the PC's session:** on the puck a PC screen's window stays on the puck's own display
+  when the glasses are unplugged, so the stream stopped but the computer's session and its extra screen stayed. Now
+  the glasses' display going ends the session and closes the PC screen, as on a phone.
 - **PC screens without glasses:** the phone screen's settings have a PC screens row, so a PC screen can be opened full
   screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
 - **Leaves the glasses' display to Android XR:** the puck lists the glasses as an ordinary display, and Pocket XR's

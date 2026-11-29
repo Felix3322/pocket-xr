@@ -21,6 +21,13 @@
     <string name="xr_home_phone_layout">Diseño del teléfono</string>
     <string name="xr_home_phone_layout_detail">El panel táctil y los ajustes que Pocket XR muestra en un teléfono. Su Espacio necesita gafas conectadas a un teléfono.</string>
     <string name="xr_home_trackpad_detail">Volver al panel táctil.</string>
+    <string name="xr_home_nearby">Ordenadores cercanos</string>
+    <string name="xr_home_nearby_none">Buscando ordenadores en esta Wi-Fi… Cada uno necesita Pocket XR for Mac, el asistente de PC de Pocket XR, Apollo o Sunshine.</string>
+    <string name="xr_home_computer_tap">Toca para mostrarlo en una pantalla del PC</string>
+    <string name="xr_home_computer_on_1">En la pantalla del PC. Toca para abrirla.</string>
+    <string name="xr_home_computer_on_n">En la pantalla del PC %1$d. Toca para abrirla.</string>
+    <string name="xr_home_computer_busy">Todas las pantallas que ofrece %1$s están en uso por otra pantalla del PC.</string>
+    <string name="xr_home_all_taken">Todas las pantallas del PC están configuradas con otro ordenador. Abre una y toca «Olvidar este PC» para liberarla.</string>
     <string name="home_pc_screens">Pantallas del PC</string>
     <string name="home_pc_screens_detail">Transmite las pantallas de tu ordenador, con o sin gafas.</string>
 </resources>

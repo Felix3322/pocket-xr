@@ -54,4 +54,36 @@ object XrHost {
         val ready = slots.indices.filter { slots[it] is Slot.Ready }
         return ready.ifEmpty { if (slots.isEmpty()) emptyList() else listOf(0) }
     }
+
+    /** What tapping a computer found nearby does ([tapComputer]). */
+    sealed interface Tap {
+        /** A PC screen is already paired with it: open that one. */
+        data class Open(val slot: Int) : Tap
+
+        /** None is: set up the first free PC screen with it (it pairs, or connects if the computer knows this device). */
+        data class SetUp(val slot: Int) : Tap
+
+        /** Every PC screen is taken by other computers. */
+        data object Full : Tap
+    }
+
+    /**
+     * Mike, 29 Nov 2026, on the puck: the computers found nearby on the XR home itself, not only inside a PC screen's
+     * window. [pairedWith]: the PC screens paired with this computer, in order. A PC screen with only an address typed
+     * counts as taken, so its setup is not overwritten.
+     */
+    fun tapComputer(slots: List<Slot>, pairedWith: List<Int>): Tap {
+        pairedWith.firstOrNull { it in slots.indices }?.let { return Tap.Open(it) }
+        val free = slots.indexOfFirst { it is Slot.Empty }
+        return if (free >= 0) Tap.SetUp(free) else Tap.Full
+    }
+
+    /**
+     * Mike, 29 Nov 2026: unplugging the glasses from the puck left the PC's session running. On a phone the PC screen's
+     * window leaves its panel's display and that ends it; on Android XR the window stays on the device's own display
+     * (0) and is only paused. There the glasses are a presentation display of their own (display 2, "HDMI Screen"):
+     * one of those going, with a PC screen open, ends its session and closes it, as on a phone.
+     */
+    fun endsOnDisplayRemoved(androidXr: Boolean, removedId: Int, glassesIds: Set<Int>): Boolean =
+        androidXr && removedId != 0 && removedId in glassesIds
 }
