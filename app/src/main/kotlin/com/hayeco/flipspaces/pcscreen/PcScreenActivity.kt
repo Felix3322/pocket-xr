@@ -597,7 +597,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 say(getString(R.string.pc_screen_pairing, PcScreenAddress.parse(address)?.first ?: address))
                 // The PC helper types the PIN into Apollo for the user (one Yes on the PC the first time); without it,
                 // the PIN to type in Apollo's web page.
-                Thread({ pinThroughHelper(address, pin) }, "PcScreen-helper").start()
+                val helperThread = Thread({ pinThroughHelper(address, pin) }, "PcScreen-helper").also { it.start() }
                 val http = NvHTTP(tuple(address), 0, store.uniqueId, null, crypto)
                 val info = http.getServerInfo(true)
                 val details = http.getComputerDetails(info)
@@ -612,6 +612,12 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                     val other = sharedWith(address)
                     if (other == null) {
                         say(getString(R.string.pc_screen_paired_with, details.name))
+                        // Unreleased (Mike's Aura puck, 29 Nov 2026): Apollo takes the PIN, so pairing ends, before the PC
+                        // helper has given the new client its permissions; the stream started at once read Apollo's
+                        // default view-only rights (0x3000000) 0.3 s before the helper's update, and showed "Apollo is
+                        // blocking this phone". The helper's answer comes after that update: wait for it (at most 15 s).
+                        helperThread.join(HELPER_WAIT_MS)
+                        if (helperThread.isAlive) Log.w(TAG, "the PC helper had not answered after ${HELPER_WAIT_MS / 1000} s: connecting anyway")
                         main.post { connect() }
                     } else {
                         say(getString(R.string.pc_screen_paired_shared, details.name, other + 1))
@@ -1330,6 +1336,9 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun setControllerLED(controllerNumber: Short, r: Byte, g: Byte, b: Byte) = Unit
 
     private companion object {
+        /** How long a new pairing waits for the PC helper to give the new client its permissions. */
+        const val HELPER_WAIT_MS = 15_000L
+
         const val BASE_TAG = "PcScreen"
         const val VK_LWIN: Short = 0x5b
 

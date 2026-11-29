@@ -96,7 +96,9 @@ class MainActivity : ComponentActivity() {
                 var query by remember { mutableStateOf("") }
                 var message by remember { mutableStateOf<String?>(null) }
                 var resumes by remember { mutableIntStateOf(0) }
-                val glasses = DisplaySelector.state(displays, choices.preferredDisplayId)
+                // Unreleased (Mike's Aura puck, 29 Nov 2026): on Android XR the glasses' display belongs to the system; its
+                // "Show on glasses" put Pocket XR's own glasses screen on it. Never offered there.
+                val glasses = if (androidXr) GlassesState.NotConnected() else DisplaySelector.state(displays, choices.preferredDisplayId)
                 val connected = glasses as? GlassesState.Connected
                 val assessment = remember(connected, hosting, resumes) {
                     connected?.let { SpacesLauncher.assess(this, it.display) }

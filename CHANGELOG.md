@@ -13,13 +13,17 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
 - **Leaves the glasses' display to Android XR:** the puck lists the glasses as an ordinary display, and Pocket XR's
   plug-in watcher took it for glasses plugged into a phone and was ready to open its Space there. On Android XR the
-  watcher and its "glasses ready" notification are now off, and the phone screen never opens anything on it.
+  watcher and its "glasses ready" notification are now off, and the phone screen's Show on glasses is never offered.
+- **A new device's first PC screen connects at once:** pairing ended as soon as Apollo took the PIN, and the PC screen
+  connected before the PC helper had given the new device its rights, so it said "Apollo is blocking this phone" and
+  needed a second Connect. It now waits for the helper's answer first (at most 15 s).
 - A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
   change; only one that left a Space panel does.
 
 Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, a PC screen opens as a window of its own
-beside it and finds his PC, and the watcher stays off. Not yet tried: streaming a whole session there, and the puck's
-trackpad and hands inside a PC screen.
+beside it, pairs with his PC through the PC helper and streams his desktop (AV1 at 120 Hz, decode 7 to 8 ms, network 7
+to 15 ms, none dropped), and a resized window gets a fresh stream at its shape. Not yet tried: the puck's trackpad and
+hands inside a PC screen, sound, and the Mac as the computer.
 
 ## 1.6.47: Help when Android says the add-on "was denied access"
 
