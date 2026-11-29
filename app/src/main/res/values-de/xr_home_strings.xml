@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR auf Android XR</string>
+    <string name="xr_home_title_phone">PC-Bildschirme</string>
+    <string name="xr_home_intro">Dieses Gerät zeigt die Brille selbst, du musst also nichts anstecken. Jeder PC-Bildschirm öffnet sich als eigenes Fenster. Verschiebe es und ändere seine Größe wie bei jedem anderen.</string>
+    <string name="xr_home_intro_phone">Streame die Bildschirme deines Computers ohne Brille. Jeder öffnet sich im Vollbild auf dem Handy. Mit angesteckter Brille öffnest du sie stattdessen über den Launcher des Space.</string>
+    <string name="xr_home_open_all">Alle PC-Bildschirme öffnen</string>
+    <string name="xr_home_set_up_first">PC-Bildschirm einrichten</string>
+    <string name="xr_home_pc_screens">PC-Bildschirme</string>
+    <string name="xr_home_open">Öffnen</string>
+    <string name="xr_home_slot_ready">Gekoppelt mit %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, noch nicht gekoppelt</string>
+    <string name="xr_home_slot_empty">Nicht eingerichtet. Öffne ihn, um deinen Computer zu finden.</string>
+    <string name="xr_home_computer_title">Dein Computer</string>
+    <string name="xr_home_computer_help">Auf einem Mac installierst du Pocket XR for Mac. Unter Windows installierst du den Pocket XR PC-Helfer. Beide sind kostenlos. Jeder PC-Bildschirm streamt einen eigenen Bildschirm, und beide Apps erstellen diese Bildschirme für dich.</string>
+    <string name="xr_home_get_mac">Für Mac holen</string>
+    <string name="xr_home_get_windows">Für Windows holen</string>
+    <string name="xr_home_more">Mehr</string>
+    <string name="xr_home_phone_layout">Handy-Layout</string>
+    <string name="xr_home_phone_layout_detail">Das Trackpad und die Einstellungen, die Pocket XR auf einem Handy zeigt. Sein Space braucht eine Brille, die an einem Handy steckt.</string>
+    <string name="xr_home_trackpad_detail">Zurück zum Trackpad.</string>
+    <string name="home_pc_screens">PC-Bildschirme</string>
+    <string name="home_pc_screens_detail">Streame die Bildschirme deines Computers, mit oder ohne Brille.</string>
+</resources>

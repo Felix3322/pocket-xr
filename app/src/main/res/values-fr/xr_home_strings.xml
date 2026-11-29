@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR sur Android XR</string>
+    <string name="xr_home_title_phone">Écrans PC</string>
+    <string name="xr_home_intro">Cet appareil affiche lui-même les lunettes, il n\'y a donc rien à brancher. Chaque écran PC s\'ouvre dans sa propre fenêtre. Déplacez-la et redimensionnez-la comme les autres.</string>
+    <string name="xr_home_intro_phone">Diffusez les écrans de votre ordinateur sans lunettes. Chacun s\'ouvre en plein écran sur le téléphone. Avec les lunettes branchées, ouvrez-les plutôt depuis le lanceur de l\'Espace.</string>
+    <string name="xr_home_open_all">Ouvrir tous les écrans PC</string>
+    <string name="xr_home_set_up_first">Configurer un écran PC</string>
+    <string name="xr_home_pc_screens">Écrans PC</string>
+    <string name="xr_home_open">Ouvrir</string>
+    <string name="xr_home_slot_ready">Associé à %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, pas encore associé</string>
+    <string name="xr_home_slot_empty">Non configuré. Ouvrez-le pour trouver votre ordinateur.</string>
+    <string name="xr_home_computer_title">Votre ordinateur</string>
+    <string name="xr_home_computer_help">Sur un Mac, installez Pocket XR for Mac. Sur Windows, installez l\'assistant PC Pocket XR. Les deux sont gratuits. Chaque écran PC diffuse son propre écran, et les deux apps créent ces écrans pour vous.</string>
+    <string name="xr_home_get_mac">Obtenir pour Mac</string>
+    <string name="xr_home_get_windows">Obtenir pour Windows</string>
+    <string name="xr_home_more">Plus</string>
+    <string name="xr_home_phone_layout">Mise en page du téléphone</string>
+    <string name="xr_home_phone_layout_detail">Le pavé tactile et les réglages que Pocket XR affiche sur un téléphone. Son Espace a besoin de lunettes branchées à un téléphone.</string>
+    <string name="xr_home_trackpad_detail">Retour au pavé tactile.</string>
+    <string name="home_pc_screens">Écrans PC</string>
+    <string name="home_pc_screens_detail">Diffusez les écrans de votre ordinateur, avec ou sans lunettes.</string>
+</resources>

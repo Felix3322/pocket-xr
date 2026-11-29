@@ -1169,7 +1169,9 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         val now = display?.displayId ?: return
-        if (homeDisplay != android.view.Display.INVALID_DISPLAY && now != homeDisplay) {
+        // Only a PC screen that opened on a panel's display (never the device's own, display 0): opened straight on an
+        // Android XR device or full screen on a phone, it is not on a panel that can go.
+        if (homeDisplay != android.view.Display.INVALID_DISPLAY && homeDisplay != android.view.Display.DEFAULT_DISPLAY && now != homeDisplay) {
             Log.i(TAG, "moved from display $homeDisplay to $now (its panel's display went): ending the session and closing")
             endSession(force = true)
             finish()

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Android XR 上的 Pocket XR</string>
+    <string name="xr_home_title_phone">電腦螢幕</string>
+    <string name="xr_home_intro">這部裝置本身就能顯示到眼鏡上，不需要連接任何東西。每個電腦螢幕都會在自己的視窗中開啟，可以像其他視窗一樣移動和調整大小。</string>
+    <string name="xr_home_intro_phone">不用眼鏡就能串流電腦的螢幕，每個螢幕都會在手機上全螢幕開啟。連接眼鏡後，請改從空間的啟動器開啟。</string>
+    <string name="xr_home_open_all">開啟所有電腦螢幕</string>
+    <string name="xr_home_set_up_first">設定電腦螢幕</string>
+    <string name="xr_home_pc_screens">電腦螢幕</string>
+    <string name="xr_home_open">開啟</string>
+    <string name="xr_home_slot_ready">已與 %1$s 配對</string>
+    <string name="xr_home_slot_unpaired">%1$s，尚未配對</string>
+    <string name="xr_home_slot_empty">尚未設定。開啟它來尋找你的電腦。</string>
+    <string name="xr_home_computer_title">你的電腦</string>
+    <string name="xr_home_computer_help">在 Mac 上安裝 Pocket XR for Mac，在 Windows 上安裝 Pocket XR 電腦小幫手，兩者都免費。每個電腦螢幕串流一個專屬的螢幕，兩個應用程式都會為你建立這些螢幕。</string>
+    <string name="xr_home_get_mac">取得 Mac 版</string>
+    <string name="xr_home_get_windows">取得 Windows 版</string>
+    <string name="xr_home_more">更多</string>
+    <string name="xr_home_phone_layout">手機版面配置</string>
+    <string name="xr_home_phone_layout_detail">Pocket XR 在手機上顯示的觸控板和設定。它的空間需要將眼鏡連接到手機。</string>
+    <string name="xr_home_trackpad_detail">返回觸控板。</string>
+    <string name="home_pc_screens">電腦螢幕</string>
+    <string name="home_pc_screens_detail">串流電腦的螢幕，戴不戴眼鏡都可以。</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR на Android XR</string>
+    <string name="xr_home_title_phone">Экраны PC</string>
+    <string name="xr_home_intro">Это устройство само выводит изображение в очки, поэтому ничего подключать не нужно. Каждый экран PC открывается в своём окне. Перемещайте его и меняйте размер, как любое другое.</string>
+    <string name="xr_home_intro_phone">Транслируйте экраны компьютера без очков. Каждый открывается на телефоне во весь экран. Если очки подключены, открывайте их из лаунчера Пространства.</string>
+    <string name="xr_home_open_all">Открыть все экраны PC</string>
+    <string name="xr_home_set_up_first">Настроить экран PC</string>
+    <string name="xr_home_pc_screens">Экраны PC</string>
+    <string name="xr_home_open">Открыть</string>
+    <string name="xr_home_slot_ready">Сопряжено с %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, ещё не сопряжено</string>
+    <string name="xr_home_slot_empty">Не настроен. Откройте, чтобы найти компьютер.</string>
+    <string name="xr_home_computer_title">Ваш компьютер</string>
+    <string name="xr_home_computer_help">На Mac установите Pocket XR for Mac. На Windows установите помощник Pocket XR для PC. Оба бесплатны. Каждый экран PC транслирует свой собственный экран, и оба приложения создают эти экраны за вас.</string>
+    <string name="xr_home_get_mac">Скачать для Mac</string>
+    <string name="xr_home_get_windows">Скачать для Windows</string>
+    <string name="xr_home_more">Ещё</string>
+    <string name="xr_home_phone_layout">Раскладка телефона</string>
+    <string name="xr_home_phone_layout_detail">Трекпад и настройки, которые Pocket XR показывает на телефоне. Для его Пространства нужны очки, подключённые к телефону.</string>
+    <string name="xr_home_trackpad_detail">Назад к трекпаду.</string>
+    <string name="home_pc_screens">Экраны PC</string>
+    <string name="home_pc_screens_detail">Транслируйте экраны компьютера, с очками или без.</string>
+</resources>

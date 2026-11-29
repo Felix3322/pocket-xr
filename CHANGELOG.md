@@ -2,6 +2,20 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
+
+- **A home of its own on Android XR:** on an Android XR device itself, such as the Aura's puck, the system shows the
+  glasses and makes every app a window, so Pocket XR found no glasses and its tour kept asking for them to be plugged
+  into a phone. There the app's icon now opens a home with the PC screens: each one opens as its own window you can
+  move and size, "Open all PC screens" opens every paired one at once, and each shows the computer it is paired
+  with. The tour never opens by itself there. "Phone layout" opens the trackpad as on a phone.
+- **PC screens without glasses:** the phone screen's settings have a PC screens row, so a PC screen can be opened full
+  screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
+- A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
+  change; only one that left a Space panel does.
+
+Written from a Reddit report and XREAL's public information. Not tried on an Aura puck: Mike has none.
+
 ## 1.6.47: Help when Android says the add-on "was denied access"
 
 - **Clear steps for Android's Restricted settings:** on Android 13 and later, an add-on installed from a file may not

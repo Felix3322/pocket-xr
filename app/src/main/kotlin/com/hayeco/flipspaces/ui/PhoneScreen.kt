@@ -100,6 +100,7 @@ fun PhoneScreen(
     onSendLogs: () -> Unit = {},
     onGlassesCheck: () -> Unit = {},
     onOpenTour: () -> Unit = {},
+    onOpenPcScreens: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) {
@@ -205,6 +206,9 @@ fun PhoneScreen(
                     // settings are, instead of repeating the Open trackpad button.
                     // 1.5.0: the tour first, where someone looking for help looks.
                     NavRow(stringResource(R.string.tour_row), stringResource(R.string.tour_row_detail), onOpenTour)
+                    RowDivider()
+                    // Unreleased (Woodboah): PC screens without glasses, and on an Android XR device its home.
+                    NavRow(stringResource(R.string.home_pc_screens), stringResource(R.string.home_pc_screens_detail), onOpenPcScreens)
                     RowDivider()
                     NavRow(stringResource(R.string.home_spatial_windows), stringResource(R.string.home_spatial_windows_detail), onOpenSpatial)
                     RowDivider()

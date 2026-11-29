@@ -61,7 +61,9 @@ class MainActivity : ComponentActivity() {
     /** 0.5.37: a launch from the app's icon (or a recents return to it) goes to the trackpad, and this screen closes. */
     private fun opensTrackpad(i: Intent?): Boolean {
         if (i?.action != Intent.ACTION_MAIN && i?.action != null) return false
-        startActivity(Intent(this, TrackpadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        // Unreleased (Woodboah, an Aura puck): on an Android XR device itself, the XR home with the PC screens instead.
+        val home = if (XrHomeActivity.home(this) == com.hayeco.flipspaces.core.XrHost.Home.XR_HOME) XrHomeActivity::class.java else TrackpadActivity::class.java
+        startActivity(Intent(this, home).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         finish()
         return true
     }
@@ -170,6 +172,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onSendLogs = { SendLogs.send(this, this) },
                     onOpenTour = { startActivity(Intent(this, TourActivity::class.java)) },
+                    onOpenPcScreens = { startActivity(Intent(this, XrHomeActivity::class.java)) },
                     onGlassesCheck = { startActivity(trackpadIntent().putExtra(TrackpadActivity.EXTRA_GLASSES_CHECK, true)) },
                 )
             }

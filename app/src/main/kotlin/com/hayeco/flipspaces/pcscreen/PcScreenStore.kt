@@ -123,6 +123,19 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
 
     companion object {
         fun prefsName(slot: Int) = if (slot == 0) "pc_screen" else "pc_screen_${slot + 1}"
+
+        /**
+         * PC screen [slot] as the XR home lists it ([com.hayeco.flipspaces.core.XrHost.slot]), read from another process
+         * than the PC screen's own: the file is read again each time (MODE_MULTI_PROCESS), as the PC screen's process
+         * writes it.
+         */
+        @Suppress("DEPRECATION")
+        fun summary(context: Context, slot: Int): com.hayeco.flipspaces.core.XrHost.Slot {
+            val p = context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS)
+            val address = p.getString(KEY_ADDRESS, "") ?: ""
+            val paired = address.isNotEmpty() && p.getInt(KEY_HTTPS, 0) > 0 && p.getString(KEY_CERT, null) != null
+            return com.hayeco.flipspaces.core.XrHost.slot(paired, p.getString(KEY_PC_NAME, null), address)
+        }
         val CODECS = listOf("auto", "h264", "av1")
         val SOUNDS = listOf("glasses", "pc", "off")
         val MOUSES = listOf("auto", "exact", "moves")

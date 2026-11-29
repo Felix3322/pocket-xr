@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Android XR の Pocket XR</string>
+    <string name="xr_home_title_phone">PC 画面</string>
+    <string name="xr_home_intro">このデバイス自体がグラスに表示するので、つなぐものはありません。PC 画面はそれぞれ専用のウィンドウで開きます。ほかのウィンドウと同じように移動やサイズ変更ができます。</string>
+    <string name="xr_home_intro_phone">グラスなしでコンピューターの画面をストリーミングします。それぞれスマホで全画面で開きます。グラスをつないでいるときは、スペースのランチャーから開いてください。</string>
+    <string name="xr_home_open_all">すべての PC 画面を開く</string>
+    <string name="xr_home_set_up_first">PC 画面をセットアップ</string>
+    <string name="xr_home_pc_screens">PC 画面</string>
+    <string name="xr_home_open">開く</string>
+    <string name="xr_home_slot_ready">%1$s とペア設定済み</string>
+    <string name="xr_home_slot_unpaired">%1$s、まだペア設定されていません</string>
+    <string name="xr_home_slot_empty">未設定です。開いてコンピューターを探してください。</string>
+    <string name="xr_home_computer_title">お使いのコンピューター</string>
+    <string name="xr_home_computer_help">Mac では Pocket XR for Mac を、Windows では Pocket XR PC ヘルパーをインストールします。どちらも無料です。PC 画面はそれぞれ専用の画面をストリーミングし、どちらのアプリもその画面を自動で作ります。</string>
+    <string name="xr_home_get_mac">Mac 版を入手</string>
+    <string name="xr_home_get_windows">Windows 版を入手</string>
+    <string name="xr_home_more">その他</string>
+    <string name="xr_home_phone_layout">スマホのレイアウト</string>
+    <string name="xr_home_phone_layout_detail">Pocket XR がスマホに表示するトラックパッドと設定です。スペースを使うには、スマホにグラスをつなぐ必要があります。</string>
+    <string name="xr_home_trackpad_detail">トラックパッドに戻ります。</string>
+    <string name="home_pc_screens">PC 画面</string>
+    <string name="home_pc_screens_detail">グラスがあってもなくても、コンピューターの画面をストリーミングできます。</string>
+</resources>

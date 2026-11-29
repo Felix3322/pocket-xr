@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR on Android XR</string>
+    <string name="xr_home_title_phone">PC screens</string>
+    <string name="xr_home_intro">This device shows the glasses itself, so there is nothing to plug in. Each PC screen opens as its own window. Move and size it like any other.</string>
+    <string name="xr_home_intro_phone">Stream your computer\'s screens without glasses. Each opens full screen on the phone. With glasses plugged in, open them from the Space\'s launcher instead.</string>
+    <string name="xr_home_open_all">Open all PC screens</string>
+    <string name="xr_home_set_up_first">Set up a PC screen</string>
+    <string name="xr_home_pc_screens">PC screens</string>
+    <string name="xr_home_open">Open</string>
+    <string name="xr_home_slot_ready">Paired with %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, not paired yet</string>
+    <string name="xr_home_slot_empty">Not set up. Open it to find your computer.</string>
+    <string name="xr_home_computer_title">Your computer</string>
+    <string name="xr_home_computer_help">On a Mac, install Pocket XR for Mac. On Windows, install the Pocket XR PC helper. Both are free. Each PC screen streams a screen of its own, and both apps make those screens for you.</string>
+    <string name="xr_home_get_mac">Get it for Mac</string>
+    <string name="xr_home_get_windows">Get it for Windows</string>
+    <string name="xr_home_more">More</string>
+    <string name="xr_home_phone_layout">Phone layout</string>
+    <string name="xr_home_phone_layout_detail">The trackpad and settings Pocket XR shows on a phone. Its Space needs glasses plugged into a phone.</string>
+    <string name="xr_home_trackpad_detail">Back to the trackpad.</string>
+    <string name="home_pc_screens">PC screens</string>
+    <string name="home_pc_screens_detail">Stream your computer\'s screens, with or without glasses.</string>
+</resources>

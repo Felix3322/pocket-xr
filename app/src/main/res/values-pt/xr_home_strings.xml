@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR no Android XR</string>
+    <string name="xr_home_title_phone">Telas do PC</string>
+    <string name="xr_home_intro">Este dispositivo mostra os óculos sozinho, então não há nada para conectar. Cada tela do PC abre em uma janela própria. Mova e redimensione como qualquer outra.</string>
+    <string name="xr_home_intro_phone">Transmita as telas do seu computador sem óculos. Cada uma abre em tela cheia no celular. Com os óculos conectados, abra pelo iniciador do Espaço.</string>
+    <string name="xr_home_open_all">Abrir todas as telas do PC</string>
+    <string name="xr_home_set_up_first">Configurar uma tela do PC</string>
+    <string name="xr_home_pc_screens">Telas do PC</string>
+    <string name="xr_home_open">Abrir</string>
+    <string name="xr_home_slot_ready">Pareado com %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, ainda não pareado</string>
+    <string name="xr_home_slot_empty">Não configurada. Abra para encontrar seu computador.</string>
+    <string name="xr_home_computer_title">Seu computador</string>
+    <string name="xr_home_computer_help">No Mac, instale o Pocket XR for Mac. No Windows, instale o assistente de PC do Pocket XR. Os dois são gratuitos. Cada tela do PC transmite uma tela própria, e os dois apps criam essas telas para você.</string>
+    <string name="xr_home_get_mac">Baixar para Mac</string>
+    <string name="xr_home_get_windows">Baixar para Windows</string>
+    <string name="xr_home_more">Mais</string>
+    <string name="xr_home_phone_layout">Layout do celular</string>
+    <string name="xr_home_phone_layout_detail">O trackpad e as configurações que o Pocket XR mostra em um celular. O Espaço dele precisa de óculos conectados a um celular.</string>
+    <string name="xr_home_trackpad_detail">Voltar ao trackpad.</string>
+    <string name="home_pc_screens">Telas do PC</string>
+    <string name="home_pc_screens_detail">Transmita as telas do seu computador, com ou sem óculos.</string>
+</resources>

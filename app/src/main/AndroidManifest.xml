@@ -192,6 +192,14 @@
             android:label="@string/manifest_spatial_windows" />
 
         <!-- 1.5.0: the tour, the tutorial a new install sees once and the Menu and Settings open at any time. -->
+        <!-- Unreleased (Woodboah, an Aura puck): Pocket XR's home on an Android XR device itself, and PC screens without
+             glasses on a phone (XrHomeActivity). -->
+        <activity
+            android:name=".XrHomeActivity"
+            android:exported="false"
+            android:label="@string/xr_home_pc_screens"
+            android:taskAffinity="com.hayeco.flipspaces.xrhome"
+            android:resizeableActivity="true" />
         <activity
             android:name=".TourActivity"
             android:exported="false"

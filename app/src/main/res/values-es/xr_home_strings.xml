@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket XR's home on an Android XR device itself, such as the XREAL Aura's puck (XrHomeActivity), and PC screens
+     without glasses on a phone. -->
+<resources>
+    <string name="xr_home_title">Pocket XR en Android XR</string>
+    <string name="xr_home_title_phone">Pantallas del PC</string>
+    <string name="xr_home_intro">Este dispositivo muestra las gafas por sí mismo, así que no hay nada que conectar. Cada pantalla del PC se abre en su propia ventana. Muévela y cambia su tamaño como cualquier otra.</string>
+    <string name="xr_home_intro_phone">Transmite las pantallas de tu ordenador sin gafas. Cada una se abre a pantalla completa en el teléfono. Con las gafas conectadas, ábrelas desde el lanzador del Espacio.</string>
+    <string name="xr_home_open_all">Abrir todas las pantallas del PC</string>
+    <string name="xr_home_set_up_first">Configurar una pantalla del PC</string>
+    <string name="xr_home_pc_screens">Pantallas del PC</string>
+    <string name="xr_home_open">Abrir</string>
+    <string name="xr_home_slot_ready">Vinculado con %1$s</string>
+    <string name="xr_home_slot_unpaired">%1$s, aún no vinculado</string>
+    <string name="xr_home_slot_empty">Sin configurar. Ábrela para encontrar tu ordenador.</string>
+    <string name="xr_home_computer_title">Tu ordenador</string>
+    <string name="xr_home_computer_help">En un Mac, instala Pocket XR for Mac. En Windows, instala el asistente de PC de Pocket XR. Los dos son gratis. Cada pantalla del PC transmite una pantalla propia, y las dos apps crean esas pantallas por ti.</string>
+    <string name="xr_home_get_mac">Descargar para Mac</string>
+    <string name="xr_home_get_windows">Descargar para Windows</string>
+    <string name="xr_home_more">Más</string>
+    <string name="xr_home_phone_layout">Diseño del teléfono</string>
+    <string name="xr_home_phone_layout_detail">El panel táctil y los ajustes que Pocket XR muestra en un teléfono. Su Espacio necesita gafas conectadas a un teléfono.</string>
+    <string name="xr_home_trackpad_detail">Volver al panel táctil.</string>
+    <string name="home_pc_screens">Pantallas del PC</string>
+    <string name="home_pc_screens_detail">Transmite las pantallas de tu ordenador, con o sin gafas.</string>
+</resources>
