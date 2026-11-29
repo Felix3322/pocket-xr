@@ -3986,7 +3986,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.6.43 (Mike's Aura: Netflix's sign-in picker stayed in an older Netflix task inside DeX's hidden Desk, and each
         // new start handed over to it and closed, so Netflix seemed to close at once): the app's old tasks on the glasses
         // are closed first, so it starts in a task of its own that Pocket XR keeps in front.
-        PanelHost.closeApp(display, app.packageName, "a fresh start of ${app.label}") { _ -> activity.runOnUiThread { startProtected(activity, app, display) } }
+        PanelHost.closeApp(display, app.packageName, "a fresh start of ${app.label}") { _ ->
+            // 1.6.45: and the tasks it was seen in before, which may no longer carry its name (a sign-in picker left in one).
+            val known = SpaceSession.protectedTasks.remove(app.packageName).orEmpty()
+            PanelHost.removeTasks(display, known, "a fresh start of ${app.label}") { _ -> activity.runOnUiThread { startProtected(activity, app, display) } }
+        }
     }
 
     private fun startProtected(activity: SpaceActivity, app: AppEntry, display: Int) {
@@ -4004,7 +4008,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // installed): only the add-on's pointer reaches a full screen app, so without it each time says so.
             if (!com.hayeco.flipspaces.pointer.PointerHub.connected.value) {
                 Log.i(PANEL_TAG, "${app.label} full screen: the pointer add-on is not on, so it cannot be clicked from Pocket XR")
-                android.widget.Toast.makeText(activity.applicationContext, activity.getString(R.string.protected_full_screen_no_addon, app.label), android.widget.Toast.LENGTH_LONG).show()
+                // 1.6.45 (Mike: why not a button to install it?): a phone notification with Install add-on, not a toast.
+                com.hayeco.flipspaces.pointer.ProtectedAddonPrompt.show(activity, app.label)
             } else if (store.firstProtectedNote(app.packageName)) {
                 android.widget.Toast.makeText(activity.applicationContext, activity.getString(R.string.protected_full_screen, app.label), android.widget.Toast.LENGTH_LONG).show()
             }

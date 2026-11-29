@@ -2,6 +2,20 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.45: A button to install the add-on, and Netflix's left-over sign-in
+
+- **Install the add-on from a button:** Netflix and other apps that protect their video play full screen on the
+  glasses, where only the add-on's pointer can click. Pocket XR said so in a short message. It is now a phone
+  notification with an Install add-on button, which downloads the add-on and opens Android's install prompt. If the
+  add-on is there but its pointer is off, the button opens the pointer's setup instead.
+- **A left-over sign-in picker no longer blocks Netflix:** Android renamed Netflix's screen after its sign-in picker
+  once Netflix's own page in it closed, so nothing on it named Netflix any more. Every new start handed over to
+  that hidden picker, and Home could not close it. Pocket XR now remembers the screens it saw Netflix in, closes
+  them before Netflix starts again, and closes them on Home.
+
+Found by Mike with his XREAL Aura's logs. Checked by tests of how the screens are remembered; not yet tried on
+glasses.
+
 ## 1.6.44: Home closes Netflix's sign-in screen
 
 - **Home on the trackpad closes Netflix while it asks you to sign in:** with Android's sign-in picker in Netflix's

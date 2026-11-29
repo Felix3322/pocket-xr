@@ -210,4 +210,10 @@ interface IPanelHost {
      * Home closing a protected app full screen over the Space.
      */
     String closeApp(int displayId, String packageName) = 45;
+
+    /**
+     * 1.6.45: tasks [taskIds] removed, as a swipe away in Recent apps does: the tasks a protected app was seen in, which
+     * Android may have renamed for another app's screen (its sign-in picker) since.
+     */
+    String removeTasks(int displayId, in int[] taskIds) = 46;
 }

@@ -404,6 +404,14 @@
         </service>
 
         <!-- 0.4.4: starts the glasses ready service after boot and after an update. -->
+        <!-- 1.6.45: the Install add-on button of the notification a protected app full screen shows without the add-on. -->
+        <activity
+            android:name=".pointer.ProtectedAddonPrompt$InstallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <receiver
             android:name=".GlassesReadyReceiver"
             android:exported="false">
