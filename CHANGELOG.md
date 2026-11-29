@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Add-on 1.3.2: the Restricted settings note, when Android's record cannot be read
+
+- **The note shows even when the add-on cannot read Android's restriction record:** on Mike's Flip 7 (Android 17)
+  add-on 1.3.1 could not read it and took that as "not restricted", so the note stayed hidden while Android refused.
+  Now, when the record cannot be read, the note shows unless the add-on came from a store such as Google Play, and
+  the log says why the read failed.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
 ## Add-on 1.3.1: the Restricted settings note shows when it should
 
 - **The add-on's note about Android's Restricted settings shows whenever Android still holds it back:** add-on 1.3
