@@ -1231,7 +1231,8 @@ class SpaceActivity : Activity() {
         val store = SpaceStore(this)
         val triples = modes.map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
         // 1.6.29: the glasses' own 3D button (glasses Pocket XR cannot switch): the view follows it, remembered.
-        com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal)?.let { next ->
+        // 1.6.42: on VITURE glasses through the bridge, not while a switch Pocket XR just asked for is still under way.
+        com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal && !(bridgeStereo(store) && GlassesBridgeStereo.askedRecently()))?.let { next ->
             store.view = next
             Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
         }
@@ -1251,14 +1252,20 @@ class SpaceActivity : Activity() {
         // 1.2.8 (Discussion #24): what these glasses' wide mode is, and whether only their own menu switches them to 3D.
         val plan = com.hayeco.flipspaces.core.spatial.ViewModeChoice.plan(
             store.view, triples, fastestAllowed = store.fastestRefresh && !thermalHot,
-            wide = wideKind(store), glassesMenuOnly = !store.model.isXreal,
+            wide = wideKind(store), glassesMenuOnly = glassesMenuOnly(store),
         )
         renderer.setViewPlan(plan)
         // 0.5.65 (Mike's go): the view needs the glasses' own 2D / 3D state changed: ask them over the
         // control link (the command seen in our own captures of the glasses' USB traffic); Android then offers the
         // wanted mode and this picks it.
         if (plan.needsGlasses != null && store.autoGlassesView) {
-            GlassesDisplayControl.requestStereo(this, plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D)
+            val sbs = plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D
+            // 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge (VITURE's SDK); XREAL's over their control link.
+            if (bridgeStereo(store)) {
+                GlassesBridgeStereo.request(this, sbs, "the Space's view needs it") { why -> renderer.say(why, DEPTH_NOTICE_MS) }
+            } else {
+                GlassesDisplayControl.requestStereo(this, sbs)
+            }
         }
         val refreshLine = com.hayeco.flipspaces.core.spatial.RefreshChoice.line(triples, currentIndex, plan.modeIndex?.takeIf { modes[it].modeId != d.mode.modeId })
         if (refreshLine != loggedRefresh) {
@@ -1281,6 +1288,12 @@ class SpaceActivity : Activity() {
     private fun wideKind(store: SpaceStore): com.hayeco.flipspaces.core.spatial.WideKind =
         com.hayeco.flipspaces.core.spatial.WideCanvas.kind(store.model, store.glasses?.productId)
 
+    /** 1.6.42: VITURE glasses with the Pocket XR Glasses Bridge installed: Pocket XR switches their 2D / 3D through it. */
+    private fun bridgeStereo(store: SpaceStore): Boolean = GlassesBridgeStereo.available(this, store.model)
+
+    /** Only the glasses' own button switches their 3D: every glasses but XREAL's, and VITURE's with the bridge. */
+    private fun glassesMenuOnly(store: SpaceStore): Boolean = !store.model.isXreal && !bridgeStereo(store)
+
     /** 0.5.14: the 3D / 2D switch (the launcher tile or the phone's setting): saved, then asked for. UI thread. */
     fun switchView(why: String) {
         val store = SpaceStore(this)
@@ -1288,8 +1301,9 @@ class SpaceActivity : Activity() {
         // glasses Pocket XR cannot switch say what to do on the glasses instead.
         val modes = display?.supportedModes.orEmpty().map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
         val press = com.hayeco.flipspaces.core.spatial.DepthPress.decide(
-            store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store), GlassesDisplayControl.linkOpen,
-            glassesMenuOnly = !store.model.isXreal,
+            store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store),
+            GlassesDisplayControl.linkOpen || bridgeStereo(store),
+            glassesMenuOnly = glassesMenuOnly(store),
         )
         if (press is com.hayeco.flipspaces.core.spatial.DepthPress.Result.AskGlasses) {
             renderer.say(press.text, DEPTH_NOTICE_MS)
@@ -1311,6 +1325,7 @@ class SpaceActivity : Activity() {
         // was logged, then "3D was asked for on this plug-in: the glasses' mode is left as the user set it", and nothing was
         // sent): the press is the user's own ask, so the once-a-plug-in guard, meant for the automatic ask, must not hold it.
         if (next == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) GlassesDisplayControl.userWantsStereo()
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 
@@ -1325,6 +1340,7 @@ class SpaceActivity : Activity() {
             Log.i(MODE_TAG, "view switched to 3D side by side ($why); remembered for the next plug-in")
         }
         GlassesDisplayControl.userWantsStereo()
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 

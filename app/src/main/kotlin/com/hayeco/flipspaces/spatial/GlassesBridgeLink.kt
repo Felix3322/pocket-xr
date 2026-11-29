@@ -1,0 +1,221 @@
+package com.hayeco.flipspaces.spatial
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.IBinder
+import com.hayeco.flipspaces.Log
+import com.hayeco.flipspaces.core.spatial.FramerCounts
+import com.hayeco.flipspaces.core.spatial.ImuReport
+import com.hayeco.flipspaces.core.spatial.ImuReportType
+import com.hayeco.flipspaces.core.spatial.Vec3
+import com.hayeco.flipspaces.core.spatial.VitureAxes
+import com.hayeco.pocketxr.bridge.IGlassesBridge
+import com.hayeco.pocketxr.bridge.IGlassesBridgeCallback
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge (github.com/pocket-xr/glasses-bridge), a separate app
+ * that reads them with VITURE's own SDK. VITURE's SDK may not be linked into Pocket XR (GPL), so the bridge holds it and
+ * sends the motion sensor's samples over binder ([IGlassesBridge], Apache-2.0, copied unchanged from the bridge). The
+ * samples go into the same fusion as every other reader's. Only Pocket XR may bind the bridge (its LINK permission).
+ *
+ * The bridge stamps each sample with System.nanoTime when VITURE's SDK hands it over; both apps read the same clock, so
+ * the stamps are this process's own and the link's delay does not move them ([delayLine]).
+ *
+ * Not yet: the Luma Ultra's 6DoF pose (the bridge sends it, [IGlassesBridgeCallback.pose]); Pocket XR keeps its own
+ * reader for the Luma Ultra until that is wired and tried with one.
+ */
+class GlassesBridgeLink private constructor(
+    private val context: Context,
+    private val connection: Connection,
+    private val bridge: IGlassesBridge,
+    axes: VitureAxes,
+    private val timeoutMs: Int,
+) : VitureLink {
+    private val queue = LinkedBlockingQueue<List<ImuReport>>()
+    private val closed = AtomicBoolean(false)
+    @Volatile private var ended: String? = null
+    @Volatile private var nReports = 0L
+    @Volatile private var nBatches = 0L
+
+    /** The link's delay, sample stamp to arrival here, in microseconds: the sum and the largest, for [delayLine]. */
+    @Volatile private var delaySumUs = 0L
+    @Volatile private var delayMaxUs = 0L
+
+    @Volatile override var axes: VitureAxes = axes
+
+    override val label: String = "VITURE glasses through the Pocket XR Glasses Bridge (VITURE SDK ${connection.sdk.ifEmpty { "not included" }})"
+
+    override var startLine: String = ""
+        private set
+
+    override val clockLine: String get() = "stamped by the bridge on System.nanoTime; ${delayLine()}"
+
+    override val counts: FramerCounts get() = FramerCounts(reports = nReports, imu = nReports, bytes = nReports * 32)
+
+    override val noReportsHint: String = "The Pocket XR Glasses Bridge sent no motion. Open the bridge: it shows the glasses, USB access and a test."
+
+    private val callback = object : IGlassesBridgeCallback.Stub() {
+        override fun imu(hostNs: LongArray, deviceTime: LongArray, values: FloatArray, n: Int) {
+            if (closed.get() || n <= 0) return
+            val a = axes
+            val batch = ArrayList<ImuReport>(n)
+            for (i in 0 until n) {
+                val o = i * 6
+                batch += ImuReport(
+                    deviceId = 0L,
+                    timestampNs = hostNs[i],
+                    type = ImuReportType.IMU,
+                    gyro = a.apply(Vec3(values[o], values[o + 1], values[o + 2])),
+                    accel = a.apply(Vec3(values[o + 3], values[o + 4], values[o + 5])),
+                    mag = Vec3.ZERO,
+                    temperatureC = 0f,
+                )
+            }
+            val delayUs = (System.nanoTime() - hostNs[n - 1]) / 1000
+            delaySumUs += delayUs
+            if (delayUs > delayMaxUs) delayMaxUs = delayUs
+            nBatches++
+            nReports += n
+            queue.offer(batch)
+        }
+
+        override fun pose(hostNs: LongArray, values: FloatArray, status: IntArray, n: Int) = Unit
+
+        override fun state(line: String, streaming: Boolean) {
+            Log.i(TAG, "bridge: $line")
+            if (!streaming && !closed.get()) {
+                ended = line
+                queue.offer(emptyList())
+            }
+        }
+    }
+
+    override fun read(out: ArrayList<ImuReport>): Int {
+        out.clear()
+        val first = queue.poll(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+        if (first != null) out.addAll(first)
+        while (true) out.addAll(queue.poll() ?: break)
+        if (out.isEmpty() && (ended != null || connection.lost)) return -1
+        return out.size
+    }
+
+    private fun delayLine(): String {
+        val b = nBatches
+        return if (b == 0L) "no samples yet" else "link delay %.2f ms on average, %.2f ms at most, over %d batches".format(
+            java.util.Locale.ROOT, delaySumUs / 1000.0 / b, delayMaxUs / 1000.0, b,
+        )
+    }
+
+    /** Stops the bridge's stream and unbinds. Once; any thread. */
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        Log.i(TAG, "bridge closed: $nReports samples; ${delayLine()}" + (ended?.let { "; it said: $it" } ?: ""))
+        runCatching { bridge.stop() }
+        runCatching { context.unbindService(connection) }
+    }
+
+    class Connection : ServiceConnection {
+        private val ready = CountDownLatch(1)
+        @Volatile var bridge: IGlassesBridge? = null
+        @Volatile var lost = false
+        var sdk: String = ""
+
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            bridge = IGlassesBridge.Stub.asInterface(service)
+            ready.countDown()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            lost = true
+            Log.w(TAG, "the Pocket XR Glasses Bridge went away")
+        }
+
+        override fun onNullBinding(name: ComponentName?) {
+            lost = true
+            ready.countDown()
+        }
+
+        fun await(ms: Long): IGlassesBridge? = if (ready.await(ms, TimeUnit.MILLISECONDS)) bridge else null
+    }
+
+    companion object {
+        private const val TAG = "HeadTracker"
+        const val PACKAGE = "com.hayeco.pocketxr.bridge"
+        private const val SERVICE = "com.hayeco.pocketxr.bridge.BridgeService"
+
+        /** The rate asked of the glasses; the bridge takes the fastest they support up to this. */
+        private const val IMU_HZ = 1000
+
+        /** How long a bind may take before it counts as failed. */
+        private const val BIND_MS = 3000L
+
+        /** The Luma Ultra's product ids (VITURE's SDK page): left to Pocket XR's own reader until its 6DoF is wired. */
+        private val LUMA_ULTRA = setOf(0x1101, 0x1104)
+
+        /** The installed bridge cannot read glasses (no SDK in its build): not tried again until Pocket XR restarts. */
+        @Volatile var unusable = false
+            private set
+
+        fun installed(context: Context): Boolean =
+            runCatching { context.packageManager.getPackageInfo(PACKAGE, 0); true }.getOrDefault(false)
+
+        /** True when the bridge should read [productId]: it is installed with the SDK, and it is not a Luma Ultra (not yet). */
+        fun takes(context: Context, productId: Int): Boolean = !unusable && productId !in LUMA_ULTRA && installed(context)
+
+        /**
+         * Binds the bridge and starts its stream. Blocks up to [BIND_MS] for the bind; throws with the bridge's own words
+         * when it cannot start (no USB access yet, no SDK in its build). Not on the main thread.
+         */
+        fun open(context: Context, axes: VitureAxes, readTimeoutMs: Int): GlassesBridgeLink {
+            val app = context.applicationContext
+            val connection = Connection()
+            val intent = Intent().setClassName(PACKAGE, SERVICE)
+            val bound = try {
+                app.bindService(intent, connection, Context.BIND_AUTO_CREATE or Context.BIND_INCLUDE_CAPABILITIES)
+            } catch (e: SecurityException) {
+                throw IOException("Android refused the bind to the Pocket XR Glasses Bridge (${e.message}): it may be signed by another key than this Pocket XR")
+            }
+            if (!bound) {
+                runCatching { app.unbindService(connection) }
+                throw IOException("the Pocket XR Glasses Bridge could not be bound")
+            }
+            val bridge = connection.await(BIND_MS) ?: run {
+                runCatching { app.unbindService(connection) }
+                throw IOException("the Pocket XR Glasses Bridge did not answer within ${BIND_MS / 1000} s")
+            }
+            try {
+                val version = bridge.version()
+                val g = bridge.glasses()
+                connection.sdk = g.getString("sdk") ?: ""
+                Log.i(TAG, "bridge: link version $version, SDK ${connection.sdk.ifEmpty { "not included" }}, glasses \"${g.getString("name")}\" " +
+                    "%04X:%04X, USB access ${g.getBoolean("usbAccess")}, gyro unit ${if (g.getBoolean("gyroUnitChecked")) "checked" else "not yet checked"}"
+                        .format(java.util.Locale.ROOT, g.getInt("vendorId"), g.getInt("productId")))
+                // A bridge built without VITURE's SDK cannot read the glasses: Pocket XR's own reader keeps them.
+                if (connection.sdk.isEmpty()) {
+                    unusable = true
+                    runCatching { app.unbindService(connection) }
+                    throw IOException("the Pocket XR Glasses Bridge installed has no VITURE SDK in its build; Pocket XR's own reader is used")
+                }
+                val link = GlassesBridgeLink(app, connection, bridge, axes, readTimeoutMs)
+                val refused = bridge.start(link.callback, IMU_HZ, false)
+                if (refused != null) {
+                    link.closed.set(true)
+                    runCatching { app.unbindService(connection) }
+                    throw IOException(refused)
+                }
+                link.startLine = "started by the bridge"
+                return link
+            } catch (e: android.os.RemoteException) {
+                runCatching { app.unbindService(connection) }
+                throw IOException("the Pocket XR Glasses Bridge failed: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+    }
+}

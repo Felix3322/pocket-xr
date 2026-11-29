@@ -734,6 +734,12 @@ object HeadTracker {
                 continue
             }
             val viture = VitureImuLink.find(context)
+            // 1.6.42: with the Pocket XR Glasses Bridge installed, VITURE glasses are read through it (VITURE's own SDK, in
+            // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says; the Luma Ultra not yet.
+            if (viture != null && GlassesBridgeLink.takes(context, viture.productId)) {
+                if (!streamBridge(viture, context, fusion, backoff)) return
+                continue
+            }
             val vitureOn = SpaceStore(context).vitureHeadTracking
             synchronized(vitureReconnect) { vitureReconnect.setEnabled(vitureOn) }
             if (viture != null) {
@@ -1113,6 +1119,49 @@ object HeadTracker {
             _answer.value = HeadTrackingStatus.VITURE_HINT
             report(HeadTrackingStatus.VitureNotYet(device.productId, experimentalOn = true))
         }
+        return waitFor(delay, print, context)
+    }
+
+    /**
+     * 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge ([GlassesBridgeLink]). The bridge asks for USB access
+     * itself and says, word for word, why it cannot start; Pocket XR shows that and tries again with the backoff. Its
+     * samples go into the same [stream] as every reader's, with the VITURE axis switches.
+     */
+    private fun streamBridge(device: android.hardware.usb.UsbDevice, context: Context, fusion: HeadFusion, backoff: HeadRetryBackoff): Boolean {
+        val name = VitureImuLink.glassesName(device)
+        val print = GlassesNetwork.scan(context).fingerprint
+        val link = try {
+            GlassesBridgeLink.open(context, SpaceStore(context).vitureAxes, READ_TIMEOUT_MS)
+        } catch (e: Exception) {
+            if (Thread.currentThread().isInterrupted) return false
+            val error = e.message ?: e.javaClass.simpleName
+            val delay = backoff.nextDelayMs()
+            report(HeadTrackingStatus.UsbFailed(name, error))
+            _attempts.value = listOf("$name through the Pocket XR Glasses Bridge: $error")
+            Log.w(TAG, "head tracking: $name through the Pocket XR Glasses Bridge did not start: $error; next try in ${delay / 1000} s")
+            return waitFor(delay, print, context)
+        }
+        synchronized(vitureReconnect) { vitureLink = link }
+        _attempts.value = listOf("${link.label}: ${link.startLine}")
+        _route.value = link.label
+        sourceLine = link.label
+        Log.i(TAG, "head tracking route: ${link.label}; ${link.axes.line()}")
+        val opened = SystemClock.elapsedRealtime()
+        val streamed = try {
+            stream(link, link.label, fusion)
+        } finally {
+            synchronized(vitureReconnect) { if (vitureLink === link) vitureLink = null }
+            link.close()
+            sourceLine = null
+            _route.value = null
+        }
+        Log.i(TAG, "head tracking through the bridge ended after ${(SystemClock.elapsedRealtime() - opened) / 1000.0} s: ${_status.value.summary}; ${link.clockLine}")
+        if (Thread.currentThread().isInterrupted) return false
+        if (streamed) backoff.reset()
+        val delay = backoff.nextDelayMs()
+        val why = if (streamed) FlipSpacesApp.text(R.string.head_stream_stopped) else link.noReportsHint
+        _answer.value = why
+        report(HeadTrackingStatus.RetryLater(why, (delay / 1000).toInt()))
         return waitFor(delay, print, context)
     }
 
