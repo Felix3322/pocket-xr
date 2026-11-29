@@ -3966,8 +3966,21 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * steps aside: it leaves its Presentation, stops drawing, and hands the pointer to the app until it closes
      * ([SpaceActivity.handPointerToDexWindow]). A note on the phone the first time says why. UI work on the UI thread.
      */
-    private fun openProtectedFullScreen(app: AppEntry, why: String) {
+    private fun openProtectedFullScreen(app: AppEntry, why: String, flatChecked: Boolean = false) {
         val activity = context as? SpaceActivity ?: return
+        // 1.6.42 (Mike's Aura in 3D: Netflix across the whole 3840x1080, a different half in each eye): 2D first.
+        if (!flatChecked) {
+            val sideBySide = viewPlan?.draws == com.hayeco.flipspaces.core.spatial.StereoMode.SIDE_BY_SIDE
+            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, store.model.isXreal && store.autoGlassesView)) {
+                com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.SWITCH_TO_2D_FIRST -> {
+                    activity.runOnUiThread { activity.flatForProtected(app, why) }
+                    return
+                }
+                com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.OPEN_SPLIT ->
+                    Log.i(PANEL_TAG, "${app.label}: the glasses show 3D side by side and only their own menu switches them, so it opens across both halves until 3D is off there")
+                com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.OPEN_NOW -> Unit
+            }
+        }
         val display = spaceDisplayId
         Log.i(PANEL_TAG, "${app.label}: full screen on display $display, as it protects its video ($why)")
         activity.runOnUiThread {
@@ -3990,6 +4003,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         }
     }
+
+    /** 1.6.42: the protected app the glasses were switched to 2D for, now that they show it ([SpaceActivity.flatForProtected]). */
+    fun openProtectedNow(app: AppEntry, why: String) = openProtectedFullScreen(app, why, flatChecked = true)
 
     /** Opens a protected panel's app as a DeX window on the glasses and drops the panel. */
     private fun openInDex(p: PanelGl) {

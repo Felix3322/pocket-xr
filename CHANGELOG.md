@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.42: Netflix in 3D
+
+- **Netflix and other protected apps no longer split across your eyes in 3D:** apps that protect their video open
+  full screen on the glasses, where nothing can copy them into both halves of a 3D picture. With the glasses in 3D,
+  each eye saw a different half of Netflix. On XREAL glasses Pocket XR now switches them to 2D first, opens the app
+  once they show it, and switches back to 3D when you close it. Glasses that switch 3D only from their own menu still
+  need 3D turned off there first.
+
+Found by Mike with his XREAL Aura's log. Checked by tests of when it switches; not yet tried on glasses.
+
 ## 1.6.41: Home closes Netflix, the wallpaper stays level, and the app search lets go
 
 - **Home on the trackpad closes an app that plays full screen over the Space:** apps that protect their video, such

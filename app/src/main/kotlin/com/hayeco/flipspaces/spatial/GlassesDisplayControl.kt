@@ -145,6 +145,8 @@ object GlassesDisplayControl {
         stereoFallbacks = 0
         rememberSettled = false
         steadyOffMs = null
+        // 1.6.42: a real unplug ends any 2D held for a protected app.
+        SpaceSession.flatFor = null
         synchronized(lock) { commands.followReset() }
         Log.i(TAG, "$name unplugged on USB: the next plug-in asks for 3D and follow again, however soon it comes")
     }
