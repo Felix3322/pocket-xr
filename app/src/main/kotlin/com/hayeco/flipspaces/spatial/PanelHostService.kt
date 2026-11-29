@@ -750,6 +750,40 @@ class PanelHostService : IPanelHost.Stub() {
         "failed: ${describe(e)}".also { error = it; logW(it) }
     }
 
+    /**
+     * 1.6.41 (Crr66, Netflix on a Galaxy S20: "still no way to close the netflix window from within the glasses"):
+     * [packageName]'s root tasks on [displayId] removed with IActivityTaskManager.removeTask, as a swipe away in Recent
+     * apps does (the shell holds REMOVE_TASKS, as for [removeLeftovers]). Only that package's tasks on that display.
+     */
+    override fun closeApp(displayId: Int, packageName: String): String = try {
+        val tasks = rootTasks(displayId).filter { r ->
+            listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == packageName }
+        }
+        if (tasks.isEmpty()) {
+            "no task of $packageName on display $displayId to close (z order ${zOrder(displayId)})"
+        } else {
+            val results = tasks.map { task ->
+                val id = field(task, "taskId") as? Int ?: return@map "a task with no id"
+                val ok = runCatching {
+                    method(taskManager, "removeTask") { it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType }
+                        .invoke(taskManager, id) as? Boolean
+                }.getOrElse { return@map "task $id: removeTask failed: ${describe(it)}" }
+                "task $id: " + when (ok) {
+                    true -> "removed"
+                    false -> "Android did not remove it (removeTask returned false)"
+                    null -> "removeTask returned nothing"
+                }
+            }
+            Thread.sleep(150)
+            val left = rootTasks(displayId).count { r ->
+                listOf("topActivity", "baseActivity").any { (field(r, it) as? android.content.ComponentName)?.packageName == packageName }
+            }
+            "$packageName on display $displayId closed: ${results.joinToString()}; $left of its tasks left, z order now ${zOrder(displayId)}".also { logI(it) }
+        }
+    } catch (e: Throwable) {
+        "failed: ${describe(e)}".also { error = it; logW(it) }
+    }
+
     override fun holdSpace(displayId: Int, hold: Boolean, spaceClass: String): String = try {
         if (hold) hold(displayId, spaceClass) else release(displayId, spaceClass)
     } catch (e: Throwable) {

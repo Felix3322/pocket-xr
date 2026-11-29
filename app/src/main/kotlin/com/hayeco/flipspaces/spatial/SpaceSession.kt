@@ -235,7 +235,7 @@ object SpaceSession {
     @Volatile var textSizeSettledSeq: Long = 0L
 
     /**
-     * Unreleased (John Davis: no Text size in the Menu after clicking a window): the focused window, kept across Space
+     * 1.6.41 (John Davis: no Text size in the Menu after clicking a window): the focused window, kept across Space
      * starts in this run ([com.hayeco.flipspaces.core.spatial.FocusedWindow.restored]), since the glasses' 2D / 3D
      * re-plug starts a new Space whose renderer had nothing focused.
      */
@@ -302,6 +302,13 @@ object SpaceSession {
             field = value
             if (changed) dexListeners.forEach { it(dexWindowOver) }
         }
+
+    /**
+     * 1.6.41: closes the protected app full screen over the Space ([protectedOver]), with how it was asked for; set by
+     * the Space while one is ([SpaceActivity.closeProtectedApp]), null otherwise.
+     */
+    @Volatile var closeProtected: ((String) -> Unit)? = null
+        internal set
 
     /** Whether pointer signals go to the Space: it is up, no DeX window has been handed the pointer, no protected app is over it. */
     val routesToSpace: Boolean get() = active && dexWindowOver == null && protectedOver == null

@@ -204,4 +204,10 @@ interface IPanelHost {
      * draws no title bar on it: a protected app full screen over the Space.
      */
     String fullScreenApp(int displayId, String packageName) = 44;
+
+    /**
+     * 1.6.41: [packageName]'s root tasks on [displayId] removed, as a swipe away in Recent apps does: the trackpad's
+     * Home closing a protected app full screen over the Space.
+     */
+    String closeApp(int displayId, String packageName) = 45;
 }

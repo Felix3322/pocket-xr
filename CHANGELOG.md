@@ -2,6 +2,26 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.41: Home closes Netflix, the wallpaper stays level, and the app search lets go
+
+- **Home on the trackpad closes an app that plays full screen over the Space:** apps that protect their video, such
+  as Netflix, open full screen on the glasses and the Space steps aside. Getting back meant leaving the app on the
+  phone, with no phone screen in view. Now a click of Home on the trackpad (or the cover screen's Home) closes the
+  app, as swiping it away in Recent apps does, and the Space comes back. It needs no pointer add-on. The trackpad's
+  Back still goes to the app for its own pages (with the add-on), and a long press of Home still recentres.
+- **The wallpaper's horizon stays level after a recentre looking down or up:** Recenter follows head tilt makes
+  where you look straight ahead, and the wallpaper was tipped with it. After a recentre 31.6 degrees down, its
+  horizon leaned as you turned, and behind you it sat 31.6 degrees up, so you had to look up to see it. The
+  wallpaper now keeps to the real horizon and only takes the recentre's heading. Your windows still come in front
+  of you as before.
+- **The app search on the phone:** the field under Advanced was named "Open an app on the glasses" but filters the
+  list, and its cursor kept blinking until Pocket XR was closed. The section now has that title, the field is
+  called Search apps, and it lets go when you press Done, close the keyboard, clear it with its x, or hide Advanced.
+
+From Crr66's report and log (Discussion #24, VITURE Luma XR on a Galaxy S20). The wallpaper fix is checked by tests
+copying their recentre, and Home's close by tests of when it applies. None of the three is tried on glasses or a
+phone yet.
+
 ## 1.6.40: 3D on XREAL glasses turns on again, and head tracking on the first plug-in
 
 - **Head tracking works on the first plug-in:** the first time the glasses were plugged in after Pocket XR started,

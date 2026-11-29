@@ -457,6 +457,7 @@ class SpaceActivity : Activity() {
         protectedMisses = 0
         // 1.6.22: the mouse is let go of, so DeX's own arrow moves and clicks in the app (no add-on needed).
         SpaceSession.protectedOver = packageName
+        SpaceSession.closeProtected = ::closeProtectedApp
         com.hayeco.flipspaces.pointer.MouseRoute.release(view)
         Log.i(MODE_TAG, "$label full screen: the mouse is not captured by the Space meanwhile, so DeX's own arrow can click in it")
         PanelHost.lowerSpace(openedOn, "$label full screen")
@@ -466,6 +467,26 @@ class SpaceActivity : Activity() {
         // in his log, while the task was listed 60 ms after the start). Now every 200 ms until its task is seen.
         protectedStartMs = android.os.SystemClock.uptimeMillis()
         main.postDelayed(protectedCheck, PROTECTED_FAST_CHECK_MS)
+    }
+
+    /**
+     * 1.6.41 (Crr66, Netflix on a Galaxy S20: "still no way to close the netflix window from within the glasses"): the
+     * protected app full screen over the Space closed from the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedClose],
+     * the trackpad's Home). Its tasks on the glasses are removed, as a swipe away in Recent apps does, and the check runs
+     * at once, so the Space comes back the way it does after any close of the app ([protectedCheck]). Any thread.
+     */
+    fun closeProtectedApp(how: String) {
+        main.post {
+            val pkg = protectedOver ?: return@post
+            Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
+            PanelHost.closeApp(openedOn, pkg, how) {
+                main.post {
+                    if (protectedOver != pkg || isFinishing) return@post
+                    main.removeCallbacks(protectedCheck)
+                    protectedCheck.run()
+                }
+            }
+        }
     }
 
     private val protectedCheck = object : Runnable {
@@ -485,6 +506,7 @@ class SpaceActivity : Activity() {
                     if (open == false && (protectedSeen || since >= PROTECTED_GIVE_UP_MS)) {
                         protectedOver = null
                         SpaceSession.protectedOver = null
+                        SpaceSession.closeProtected = null
                         com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
                         Log.i(MODE_TAG, "$pkg has no task left on display $openedOn: the Space is held in front again")
                         PanelHost.holdSpace(openedOn, true, "$pkg closed") { reply ->
@@ -1390,6 +1412,7 @@ class SpaceActivity : Activity() {
         main.removeCallbacks(protectedCheck)
         protectedOver = null
         SpaceSession.protectedOver = null
+        SpaceSession.closeProtected = null
         if (com.hayeco.flipspaces.pcvr.AlvrBridge.available) pcVrStatus.stop()
         com.hayeco.flipspaces.pcvr.PcVrSession.close("the Space closed", now = true)
         PanelHost.onReady -= coverOnReady

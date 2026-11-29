@@ -476,6 +476,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     /** 1.6.37: what is behind the windows ([com.hayeco.flipspaces.core.spatial.Wallpaper]). */
     private val wallpaperGl = WallpaperGl()
     private var wallpaperLine: String? = null
+
+    /** 1.6.41: what turns this frame's view into the wallpaper's, the recentre's tilt taken off; null when there is none. */
+    private var wallpaperLevel: Mat4? = null
     private var manualYaw = 0f
 
     /** 1.4.6 (John Davis): Head scroll ([com.hayeco.flipspaces.core.spatial.HeadScroll]), from the Menu; read each settings beat. */
@@ -1215,6 +1218,13 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         scrollHead(live, nowMs)
         var head = HeadView.pose(follow.relative(tracked), manualYaw)
         this.head = head
+        // 1.6.41 (Crr66: the wallpaper tipped as they turned after a recentre 31.6 deg below the horizon): the wallpaper is
+        // drawn against the level room, the recentre's tilt taken back off ([HeadTracker.recentreTilt]). Windows keep it.
+        wallpaperLevel = if (live == null || ultrawide || follow.mode == com.hayeco.flipspaces.core.spatial.FollowMode.SMOOTH_FOLLOW) null
+        else HeadTracker.recentreTilt.takeIf { kotlin.math.abs(it.w) < 0.999999f }?.let { t ->
+            val y = Quat.fromYawPitch(manualYaw, 0f)
+            Mat4.rotation((y * t * y.conjugate()).normalized().conjugate())
+        }
         // 1.6.29 (Crr66: opened while looking up or down, the launcher stayed there after Recentre): an open launcher
         // comes in front again, in the recentred frame.
         // 1.6.33 (Crr66: "looked up, centered: only lower half of launcher visible, center again: correctly centered"): the
@@ -1628,7 +1638,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // cursor last, after every panel, menu and the launcher; [CursorDepth] puts it in front of
             // them in the room too, so both eyes see it on top.
             // 1.6.37: the wallpaper first, behind everything, at infinity (the projection and the head's turn only).
-            wallpaperGl.draw(projection, view, viewBottom)
+            val level = wallpaperLevel
+            wallpaperGl.draw(projection, if (level == null) view else view * level, if (level == null) viewBottom else viewBottom?.let { it * level })
             val rays = pointerRays()
             for (layer in com.hayeco.flipspaces.core.spatial.SpaceLayer.ORDER) when (layer) {
                 // Back to front, in the order hit tests use: nearer panels, then the most recently
