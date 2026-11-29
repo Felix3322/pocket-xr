@@ -125,21 +125,19 @@ class SetupActivity : Activity() {
     }
 
     /**
-     * 1.3: whether Android's Restricted settings still hold this add-on back (Android 13 and later, installed from a file
-     * rather than a store, not yet allowed in App info). Read from the add-on's own ACCESS_RESTRICTED_SETTINGS app op; when
-     * that cannot be read, from how it was installed.
+     * 1.3: whether Android's Restricted settings still hold this add-on back (Android 13 and later, not yet allowed in App
+     * info), from the add-on's own ACCESS_RESTRICTED_SETTINGS app op. 1.3.1 (Mike's Flip 7: the op read "ignore", but the
+     * add-on, reinstalled over adb, was recorded as from "other", not a file, and 1.3 hid the note): the op alone decides;
+     * an app from a store has it allowed.
      */
     private fun restricted(): Boolean {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return false
-        val source = runCatching { packageManager.getInstallSourceInfo(packageName).packageSource }.getOrNull()
-        val fromFile = source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
-            source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
-        if (!fromFile) return false
         val mode = runCatching {
             getSystemService(android.app.AppOpsManager::class.java)
                 .unsafeCheckOpNoThrow("android:access_restricted_settings", android.os.Process.myUid(), packageName)
-        }.getOrNull()
-        return mode != android.app.AppOpsManager.MODE_ALLOWED
+        }.getOrNull() ?: return false
+        Log.i(TAG, "restricted settings: app op mode $mode")
+        return mode != android.app.AppOpsManager.MODE_ALLOWED && mode != android.app.AppOpsManager.MODE_DEFAULT
     }
 
     private fun openAppInfo() {
