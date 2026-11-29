@@ -428,6 +428,9 @@ object HeadTracker {
     data class FrameRef(val epoch: Int, val jump: Quat)
 
     @Volatile var frameRef = FrameRef(0, Quat.IDENTITY)
+
+    /** 1.6.41: the last recentre's tilt of straight ahead ([com.hayeco.flipspaces.core.spatial.HeadFusion.recentreTilt]), for the wallpaper. */
+    @Volatile var recentreTilt: Quat = Quat.IDENTITY
         private set
 
     /** 0.5.21: whether the glasses lie still now (the fusion's static detector), for the yaw offset check. */
@@ -1213,6 +1216,7 @@ object HeadTracker {
     /** Poses from before a recentre or a new mount are in the old frame: the prediction starts from the new one. Reader thread. */
     private fun restartPrediction(fusion: HeadFusion) {
         pose = fusion.pose()
+        recentreTilt = fusion.recentreTilt
         val now = System.nanoTime()
         synchronized(predictor) {
             predictor.reset()
@@ -1452,6 +1456,7 @@ object HeadTracker {
                 if (imu > 0) {
                     // 0.5.6: a pose that is not a finite rotation is dropped, never drawn ([HeadView]).
                     pose = fused.last().takeIf { HeadView.isUsable(it.orientation) } ?: pose
+                    recentreTilt = fusion.recentreTilt
                     // 0.5.10: every report on the phone's clock from the glasses' own timestamps
                     // ([ImuClock]), not from when its read arrived, so bursts do not shake the pose.
                     val arrivedNs = System.nanoTime()

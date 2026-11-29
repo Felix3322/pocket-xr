@@ -2028,6 +2028,7 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         reference = straight.conjugate().normalized()
         recentrePitchDeg = pitch
         recentreFlipped = flipped
+        recentreTilt = tiltOf(pitch, flipped)
         recentres++
         return String.format(
             java.util.Locale.ROOT,
@@ -2068,6 +2069,20 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
     /** 1.2.13: the pitch the last recentre took as straight ahead (degrees, up positive); 0 on the horizon. */
     var recentrePitchDeg = 0f
         private set
+
+    /**
+     * 1.6.41 (Crr66, VITURE Luma XR: the wallpaper's horizon tipped as they turned, and behind them they had to look up to
+     * see it; their recentre was 31.6 degrees below the horizon): the tilt the last recentre gave straight ahead (its
+     * pitch, and the half turn of [recentreFlipped]), on the room's side of [pose]. [pose] turned by it, `recentreTilt *
+     * pose`, is the head against the level room with the recentre's heading: what the wallpaper is drawn with.
+     */
+    var recentreTilt: Quat = Quat.IDENTITY
+        private set
+
+    private fun tiltOf(pitchDeg: Float, flipped: Boolean): Quat {
+        val p = Quat.fromYawPitch(0f, pitchDeg)
+        return if (flipped) (p * Quat.axisAngle(Vec3.FORWARD, Math.PI.toFloat())).normalized() else p
+    }
 
     /** 1.2.13: the pitch a recentre at head pitch [headPitchDeg] makes straight ahead: the head's, or 0 near level or with the switch off. */
     fun recentrePitch(headPitchDeg: Float): Float =
@@ -2160,6 +2175,7 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         reference = Quat.IDENTITY
         recentrePitchDeg = 0f
         recentreFlipped = false
+        recentreTilt = Quat.IDENTITY
         gravityNorm = 0f
         samples = 0
         biasLearned = false
