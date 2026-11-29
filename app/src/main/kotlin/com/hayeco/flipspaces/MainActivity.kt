@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         monitor = DisplayMonitor(this)
         installedApps = InstalledApps(this)
+        val androidXr = XrHomeActivity.isAndroidXr(this)
 
         setContent {
             FlipSpacesTheme {
@@ -122,7 +123,10 @@ class MainActivity : ComponentActivity() {
                 // show up, unless Android already says the display only mirrors (the attempt
                 // would just be denied).
                 LaunchedEffect(connected?.display?.id, assessment?.mode, surface) {
-                    if (connected == null) {
+                    // Unreleased (Mike's Aura puck): on Android XR the glasses' display is the system's own output.
+                    if (androidXr) {
+                        Log.i("FlipSpaces/Mode", "main screen plug-in step skipped: Android XR owns the glasses' display (display ${connected?.display?.id})")
+                    } else if (connected == null) {
                         GlassesAutoOpen.reset()
                         SpacesState.clearDenial()
                         SpacesState.setBanner(null)

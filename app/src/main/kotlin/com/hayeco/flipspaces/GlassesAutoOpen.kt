@@ -140,9 +140,18 @@ object GlassesAutoOpen {
         }
     }
 
+    /** On Android XR: no watching at all ([start]). */
+    private var androidXr = false
+
     /** Starts watching the displays, once per process. */
     fun start(context: Context) {
         if (appContext != null) return
+        // Unreleased (Mike's Aura puck): on Android XR the glasses' display is the system's own output, never Pocket XR's.
+        if (XrHomeActivity.isAndroidXr(context)) {
+            if (!androidXr) Log.i(TAG, "not watching for the glasses: Android XR owns the glasses' display here (${context.javaClass.simpleName})")
+            androidXr = true
+            return
+        }
         val app = context.applicationContext
         appContext = app
         monitor = DisplayMonitor(app)
@@ -236,6 +245,7 @@ object GlassesAutoOpen {
     private fun check() {
         val context = appContext
         val displays = monitor?.snapshot()
+        if (androidXr) return
         if (context == null || displays == null) {
             Log.w(TAG, "plug-in check before the watcher started; skipped")
             return

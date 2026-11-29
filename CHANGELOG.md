@@ -11,10 +11,15 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   with. The tour never opens by itself there. "Phone layout" opens the trackpad as on a phone.
 - **PC screens without glasses:** the phone screen's settings have a PC screens row, so a PC screen can be opened full
   screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
+- **Leaves the glasses' display to Android XR:** the puck lists the glasses as an ordinary display, and Pocket XR's
+  plug-in watcher took it for glasses plugged into a phone and was ready to open its Space there. On Android XR the
+  watcher and its "glasses ready" notification are now off, and the phone screen never opens anything on it.
 - A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
   change; only one that left a Space panel does.
 
-Written from a Reddit report and XREAL's public information. Not tried on an Aura puck: Mike has none.
+Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, a PC screen opens as a window of its own
+beside it and finds his PC, and the watcher stays off. Not yet tried: streaming a whole session there, and the puck's
+trackpad and hands inside a PC screen.
 
 ## 1.6.47: Help when Android says the add-on "was denied access"
 
