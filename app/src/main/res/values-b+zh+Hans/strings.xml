@@ -1311,4 +1311,7 @@
     <string name="home_max_windows">Space 中的窗口数：%1$d</string>
     <string name="home_max_windows_detail">同时可打开的窗口数，包括电脑屏幕。窗口越多越耗手机性能，每个电脑屏幕都是手机要解码的视频。</string>
     <string name="space_problem_panel_limit">最多 %1$d 个窗口；请先关闭一个，或在手机设置中调高“Space 中的窗口数”。</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s 需要 Pocket XR 附加组件才能点击</string>
+    <string name="space_check_phone_tap">请查看手机并点按“%1$s”</string>
 </resources>

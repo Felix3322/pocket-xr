@@ -1311,4 +1311,7 @@
     <string name="home_max_windows">Space のウィンドウ数: %1$d</string>
     <string name="home_max_windows_detail">同時に開けるウィンドウの数です（PC 画面を含む）。ウィンドウが多いほどスマホの処理能力が必要で、PC 画面はそれぞれスマホがデコードする動画です。</string>
     <string name="space_problem_panel_limit">ウィンドウは %1$d 個までです。先に 1 つ閉じるか、スマホの設定で「Space のウィンドウ数」を増やしてください。</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s をクリックするには Pocket XR アドオンが必要です</string>
+    <string name="space_check_phone_tap">スマホを見て「%1$s」をタップしてください</string>
 </resources>

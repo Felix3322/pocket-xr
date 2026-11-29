@@ -2,6 +2,18 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.46: Netflix stays in 2D, and the glasses tell you to check your phone
+
+- **No more split screen after Netflix opens:** DeX keeps Netflix inside a holder of its own that can read as empty,
+  and Pocket XR left that holder out when it checked what was open. So it took Netflix for closed a few seconds
+  after it opened, put the glasses back in 3D, and Netflix showed split across both eyes. The holder is now
+  counted, so Netflix stays open in 2D until you close it.
+- **The glasses say to check your phone:** without the add-on, a note in the middle of the view says the app needs
+  the Pocket XR add-on to click and to tap the button in your phone's notification, for a few seconds before the
+  app opens. The note at the bottom of the view could be cut off on smaller screen sizes.
+
+Found by Mike with his XREAL Aura's log; not yet tried on glasses.
+
 ## 1.6.45: A button to install the add-on, and Netflix's left-over sign-in
 
 - **Install the add-on from a button:** Netflix and other apps that protect their video play full screen on the

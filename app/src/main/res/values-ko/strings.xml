@@ -1311,4 +1311,7 @@
     <string name="home_max_windows">Space 창 개수: %1$d</string>
     <string name="home_max_windows_detail">동시에 열 수 있는 창 수입니다(PC 화면 포함). 창이 많을수록 휴대폰 성능이 더 필요하며, PC 화면은 각각 휴대폰이 디코딩하는 동영상입니다.</string>
     <string name="space_problem_panel_limit">창은 최대 %1$d개입니다. 먼저 하나를 닫거나 휴대폰 설정에서 Space 창 개수를 늘리세요.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s을(를) 클릭하려면 Pocket XR 애드온이 필요합니다</string>
+    <string name="space_check_phone_tap">휴대폰에서 %1$s을(를) 탭하세요</string>
 </resources>

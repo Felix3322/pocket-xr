@@ -692,12 +692,19 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * Menu or the Control panel ([from]): said on the glasses for [WARP_NOTICE_MS]. Nothing is sent from here;
      * [GlassesWarp] alone talks to the glasses, and only with the switch on.
      */
-    /** 1.2.8: [text] on the glasses for [ms], from the Space activity (the Depth button on glasses it cannot switch). Any thread. */
-    fun say(text: String, ms: Long) {
+    /**
+     * 1.2.8: [text] on the glasses for [ms], from the Space activity (the Depth button on glasses it cannot switch). Any
+     * thread. 1.6.46: [middle], in the middle of the view, one line per line of [text], not on the line below it.
+     */
+    fun say(text: String, ms: Long, middle: Boolean = false) {
         spaceNotice = text
+        spaceNoticeMiddle = middle
         spaceNoticeUntilMs = SystemClock.uptimeMillis() + ms
-        Log.i(tag, "said on the glasses for ${ms / 1000} s: $text")
+        Log.i(tag, "said on the glasses for ${ms / 1000} s${if (middle) ", in the middle of the view" else ""}: ${text.replace("\n", " / ")}")
     }
+
+    /** 1.6.46: [spaceNotice] goes in the middle of the view ([say]). */
+    @Volatile private var spaceNoticeMiddle = false
 
     private fun warpNotice(on: Boolean, from: String) {
         // The hint label is one line of about 44 characters at 40 px.
@@ -3986,10 +3993,23 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.6.43 (Mike's Aura: Netflix's sign-in picker stayed in an older Netflix task inside DeX's hidden Desk, and each
         // new start handed over to it and closed, so Netflix seemed to close at once): the app's old tasks on the glasses
         // are closed first, so it starts in a task of its own that Pocket XR keeps in front.
+        // 1.6.46 (Mike: "the glasses view also needs to tell the user to check their phone for the notification"): without
+        // the add-on's pointer, the glasses say so in the middle of the view and the phone shows the button, a few seconds
+        // before the app covers the Space.
+        val needsAddon = !com.hayeco.flipspaces.pointer.PointerHub.connected.value
+        val waitMs = if (needsAddon) ADDON_NOTE_WAIT_MS else 0L
+        if (needsAddon) {
+            val button = str(if (com.hayeco.flipspaces.platform.AddonLink.isInstalled(context)) R.string.sys_pointer_prompt_action else R.string.core_addon_install)
+            say(str(R.string.space_addon_needed, app.label) + "\n" + str(R.string.space_check_phone_tap, button), waitMs + 1_000L, middle = true)
+            com.hayeco.flipspaces.pointer.ProtectedAddonPrompt.show(activity, app.label)
+        }
         PanelHost.closeApp(display, app.packageName, "a fresh start of ${app.label}") { _ ->
             // 1.6.45: and the tasks it was seen in before, which may no longer carry its name (a sign-in picker left in one).
             val known = SpaceSession.protectedTasks.remove(app.packageName).orEmpty()
-            PanelHost.removeTasks(display, known, "a fresh start of ${app.label}") { _ -> activity.runOnUiThread { startProtected(activity, app, display) } }
+            PanelHost.removeTasks(display, known, "a fresh start of ${app.label}") { _ ->
+                activity.window?.decorView?.postDelayed({ if (!activity.isFinishing) startProtected(activity, app, display) }, waitMs)
+                    ?: activity.runOnUiThread { startProtected(activity, app, display) }
+            }
         }
     }
 
@@ -4009,7 +4029,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             if (!com.hayeco.flipspaces.pointer.PointerHub.connected.value) {
                 Log.i(PANEL_TAG, "${app.label} full screen: the pointer add-on is not on, so it cannot be clicked from Pocket XR")
                 // 1.6.45 (Mike: why not a button to install it?): a phone notification with Install add-on, not a toast.
-                com.hayeco.flipspaces.pointer.ProtectedAddonPrompt.show(activity, app.label)
+                // 1.6.46: shown before the start, with the note on the glasses ([openProtectedFullScreen]).
             } else if (store.firstProtectedNote(app.packageName)) {
                 android.widget.Toast.makeText(activity.applicationContext, activity.getString(R.string.protected_full_screen, app.label), android.widget.Toast.LENGTH_LONG).show()
             }
@@ -5796,13 +5816,17 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val tex = edgeHintLabel ?: return
         // 1.6.35 (Crr66, VITURE Luma: the 3D button "behaves as before, I see no change"): the line was about 17 degrees
         // below the middle, past the bottom of a 26 degree tall view, so it was never seen there ([com.hayeco.flipspaces.core.spatial.HintPlace]).
-        val below = com.hayeco.flipspaces.core.spatial.HintPlace.belowTan(frustum.verticalFovDeg)
+        // 1.6.46 (Mike's Aura at 80 %: "some text ... at the cutoff of the bottom view"): a note said for the middle of the
+        // view goes there, one line per line.
+        val middle = spaceNoticeMiddle && shown == spaceNotice
+        val lines = if (middle) shown.split('\n') else listOf(shown)
+        val below = if (middle) 0f else com.hayeco.flipspaces.core.spatial.HintPlace.belowTan(frustum.verticalFovDeg)
         val at = head.rotate(Vec3(0f, -below - 0.02f * (1f - fade), -1f).normalized() * 1.5f)
         val dir = at.normalized()
         val right = (dir cross Vec3.UP).let { if (it.length < 1e-6f) Vec3.RIGHT else it.normalized() }
         val up = right cross dir
-        tex.set(listOf(shown), Look.GLASS, Look.INK, 40f, centred = true)
-        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, 0.42f, 0.04f), 0.95f * fade)
+        tex.set(lines, Look.GLASS, Look.INK, 40f, centred = true)
+        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, if (middle) 0.6f else 0.42f, 0.04f * lines.size), 0.95f * fade)
     }
 
     private var hintShown: String? = null
@@ -5960,6 +5984,9 @@ private const val SETUP_HINT_MS = 10_000L
 
 /** 0.5.29: each line of a queued notice (the glasses' 3D distance note). */
 private const val NOTE_LINE_MS = 4_000L
+
+/** 1.6.46: how long the glasses say "check your phone" for the add-on before a protected app covers the Space. */
+private const val ADDON_NOTE_WAIT_MS = 4_000L
 
 /** 0.5.28: how much earlier the late warp starts while the phone is thermally light or worse ([com.hayeco.flipspaces.core.spatial.DrawBudget.pressureMs]). */
 private const val WARP_PRESSURE_MS = 1f
