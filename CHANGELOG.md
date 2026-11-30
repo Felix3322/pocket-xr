@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.51: a PC screen can show the computer's own screen
+
+- **Screen: A new one or Its own** (PC screens, Picture). A PC screen added a new screen to the computer, beside its
+  own, and some people wanted the screen they already use (rayd108 on Reddit). Pick "Its own" and that PC screen shows
+  the computer's main screen as it is, letterboxed if its shape differs. Each PC screen keeps its own choice, and it
+  applies the next time the screen connects. Works with Apollo and Pocket XR for Windows on Windows, and with Pocket XR
+  for Steam Deck 0.7.23 on Linux (KDE Plasma). Tried with a Steam Deck and with Apollo on Windows.
+
 ## 1.6.50: RayNeo Air 4 Pro and Air 3S Pro level, and the version on Google Play
 
 - **RayNeo Air 4 Pro and Air 3S Pro no longer lie on their side:** their motion sensor sits another way up than the
