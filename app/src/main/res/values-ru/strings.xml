@@ -1341,4 +1341,14 @@
     <string name="home_max_windows">Окон в Space: %1$d</string>
     <string name="home_max_windows_detail">Сколько окон может быть открыто одновременно, включая экраны PC. Больше окон требует больше ресурсов телефона, а каждый экран PC — это видео, которое декодирует телефон.</string>
     <string name="space_problem_panel_limit">Не больше %1$d окон; сначала закройте одно или увеличьте «Окон в Space» в настройках на телефоне.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">Чтобы нажимать в %1$s, нужно дополнение Pocket XR</string>
+    <string name="space_check_phone_tap">Посмотрите на телефон и нажмите «%1$s»</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s открыт на весь экран, а указатель дополнения Pocket XR выключен. Дополнение установлено из файла, а не из магазина приложений, поэтому Android один раз спрашивает разрешение. Если он пишет, что приложению отказано в доступе, нажмите «О приложении», затем меню ⋮, затем «Разрешить ограниченные настройки», затем «Настроить». Pocket XR из Google Play не спрашивает.</string>
+    <string name="sys_addon_app_info">О приложении</string>
+    <string name="home_old_addon_title">Старый Pocket XR Add-on можно удалить</string>
+    <string name="home_old_addon_message">В Pocket XR из Google Play теперь встроены указатель и уведомления телефона, поэтому отдельное приложение Pocket XR Add-on больше не нужно. Из-за него в Специальных возможностях виден второй, серый указатель Pocket XR.\n\nКнопка «Удалить» открывает сведения о приложении. Нажмите там «Удалить».</string>
+    <string name="home_old_addon_remove">Удалить</string>
+    <string name="home_old_addon_not_now">Не сейчас</string>
 </resources>

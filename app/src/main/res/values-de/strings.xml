@@ -1321,4 +1321,14 @@
     <string name="home_max_windows">Fenster im Space: %1$d</string>
     <string name="home_max_windows_detail">Wie viele Fenster gleichzeitig offen sein können, PC-Bildschirme eingeschlossen. Mehr Fenster brauchen mehr Leistung deines Handys, und jeder PC-Bildschirm ist ein Video, das dein Handy dekodiert.</string>
     <string name="space_problem_panel_limit">Maximal %1$d Fenster; schließ zuerst eins oder erhöhe „Fenster im Space“ in den Einstellungen auf dem Handy.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s braucht das Pocket XR Add-on zum Klicken</string>
+    <string name="space_check_phone_tap">Schau aufs Handy und tippe auf %1$s</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s läuft im Vollbild, und der Zeiger des Pocket XR Add-ons ist aus. Das Add-on stammt aus einer Datei, nicht aus einem App-Store, deshalb fragt Android einmal nach. Wenn der App der Zugriff verweigert wurde, tippe auf App-Info, dann auf das ⋮-Menü, dann auf Eingeschränkte Einstellungen zulassen, dann auf Einrichten. Pocket XR aus Google Play fragt nicht.</string>
+    <string name="sys_addon_app_info">App-Info</string>
+    <string name="home_old_addon_title">Du kannst das alte Pocket XR Add-on entfernen</string>
+    <string name="home_old_addon_message">Pocket XR aus Google Play hat den Zeiger und die Handybenachrichtigungen jetzt eingebaut, die separate App Pocket XR Add-on brauchst du also nicht mehr. Deshalb zeigen die Bedienungshilfen auch einen zweiten, ausgegrauten Pocket XR-Zeiger.\n\nEntfernen öffnet ihre App-Info. Tippe dort auf Deinstallieren.</string>
+    <string name="home_old_addon_remove">Entfernen</string>
+    <string name="home_old_addon_not_now">Nicht jetzt</string>
 </resources>

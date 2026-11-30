@@ -1331,4 +1331,14 @@
     <string name="home_max_windows">Finestre nello Space: %1$d</string>
     <string name="home_max_windows_detail">Quante finestre possono essere aperte insieme, schermi PC compresi. Più finestre richiedono più potenza al telefono, e ogni schermo PC è un video che il telefono decodifica.</string>
     <string name="space_problem_panel_limit">Il limite è %1$d finestre; chiudine una prima, oppure aumenta Finestre nello Space nelle impostazioni del telefono.</string>
+    <!-- 1.6.46: said on the glasses when a protected app opens full screen without the add-on's pointer; %1$s the app, then the phone notification's button -->
+    <string name="space_addon_needed">%1$s richiede il componente aggiuntivo Pocket XR per fare clic</string>
+    <string name="space_check_phone_tap">Guarda il telefono e tocca %1$s</string>
+    <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
+    <string name="sys_addon_restricted">%1$s è a schermo intero e il puntatore del componente aggiuntivo Pocket XR è disattivato. Il componente arriva da un file, non da uno store, quindi Android chiede una volta. Se dice che all’app è stato negato l’accesso, tocca Informazioni app, poi il menu ⋮, poi Consenti impostazioni con restrizioni, poi Configura. Pocket XR da Google Play non lo chiede.</string>
+    <string name="sys_addon_app_info">Informazioni app</string>
+    <string name="home_old_addon_title">Puoi rimuovere il vecchio Pocket XR Add-on</string>
+    <string name="home_old_addon_message">Pocket XR da Google Play ora include il puntatore e le notifiche del telefono, quindi l\'app separata Pocket XR Add-on non serve più. Per questo Accessibilità mostra un secondo Puntatore Pocket XR in grigio.\n\nRimuovi apre le sue info app. Tocca Disinstalla lì.</string>
+    <string name="home_old_addon_remove">Rimuovi</string>
+    <string name="home_old_addon_not_now">Non ora</string>
 </resources>

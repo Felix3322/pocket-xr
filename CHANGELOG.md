@@ -2,6 +2,143 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.49: the old add-on, on Google Play
+
+- **Google Play offers to remove the old add-on:** Pocket XR from Google Play has the pointer and the phone's
+  notifications built in, so a Pocket XR Add-on left over from the GitHub copy does nothing, and Accessibility shows
+  a second, greyed out Pocket XR pointer for it (Crr66). The phone screen now offers once to remove it: Remove opens
+  the add-on's App info, where Uninstall is one tap, and Not now never asks again. The GitHub copy, which still uses
+  the add-on, never shows it. Not yet tried on a phone.
+
+## 1.6.48: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
+
+- **A home of its own on Android XR:** on an Android XR device itself, such as the Aura's puck, the system shows the
+  glasses and makes every app a window, so Pocket XR found no glasses and its tour kept asking for them to be plugged
+  into a phone. There the app's icon now opens a home with the PC screens: each one opens as its own window you can
+  move and size, "Open all PC screens" opens every paired one at once, and each shows the computer it is paired
+  with. The phone's glasses tour and trackpad are left out there: a tour of its own walks through installing Pocket XR on the
+  computer (Windows, Mac, or Linux and the Steam Deck), finding and pairing it, and using the windows.
+- **Plugging the glasses into the puck opens nothing:** the glasses' USB plug-in opened Pocket XR's phone screen,
+  which asked to plug in the glasses and offered the trackpad. On Android XR it is now ignored.
+- **Closing a PC screen's window ends its session at once:** on Android XR, closing a window kills its PC screen
+  within half a second, before it can tell the computer, so the computer kept the session and its extra screen (Pocket
+  XR for Mac for a minute). The Pocket XR home now notices a PC screen closed with its session open and ends that
+  session on the computer for it. Installed on Mike's puck; not yet seen working.
+- **A hidden PC screen carries on where it was:** a window sent to the back loses its picture surface, and coming
+  back started a fresh session, which ended the computer's extra screen and sent its windows to the main screen. It
+  now resumes the same session (back in 0.6 s on the puck).
+- **Computers nearby on the home:** the home lists the computers it finds on the Wi-Fi. Tapping one opens its PC
+  screen, or sets up the first free one with it, so pairing starts from the home.
+- **Unplugging the glasses ends the PC's session:** on the puck a PC screen's window stays on the puck's own display
+  when the glasses are unplugged, so the stream stopped but the computer's session and its extra screen stayed. Now
+  the glasses' display going ends the session and closes the PC screen, as on a phone.
+- **PC screens without glasses:** the phone screen's settings have a PC screens row, so a PC screen can be opened full
+  screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
+- **Leaves the glasses' display to Android XR:** the puck lists the glasses as an ordinary display, and Pocket XR's
+  plug-in watcher took it for glasses plugged into a phone and was ready to open its Space there. On Android XR the
+  watcher and its "glasses ready" notification are now off, and the phone screen's Show on glasses is never offered.
+- **A new device's first PC screen connects at once:** pairing ended as soon as Apollo took the PIN, and the PC screen
+  connected before the PC helper had given the new device its rights, so it said "Apollo is blocking this phone" and
+  needed a second Connect. It now waits for the helper's answer first (at most 15 s).
+- A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
+  change; only one that left a Space panel does.
+
+Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, which finds his PC; one tap on it streams
+his desktop in a window of its own (AV1 at 120 Hz, decode 7 to 9 ms, network 6 to 15 ms, none dropped) with sound,
+mouse and keyboard; a resized window gets a fresh stream at its shape; unplugging the glasses ends the session on the
+PC and removes its virtual display; plugging them in opens nothing. His Mac (Pocket XR for Mac 0.5.14) streamed to
+the puck too. Not yet tried: the puck's own trackpad and hands inside a PC screen.
+
+## Add-on 1.3.3: the next step is the highlighted button
+
+- **App info first, then Agree and turn on:** while Android's Restricted settings may still hold the add-on back,
+  App info is the highlighted button, because that is where you allow it. Once you have opened App info and come
+  back, Agree and turn on is highlighted instead. Android 17 does not tell the add-on whether it is allowed yet
+  (add-on 1.3.2's log: a SecurityException reading it), so opening App info counts as that step done.
+
+Asked for by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
+## Add-on 1.3.2: the Restricted settings note, when Android's record cannot be read
+
+- **The note shows even when the add-on cannot read Android's restriction record:** on Mike's Flip 7 (Android 17)
+  add-on 1.3.1 could not read it and took that as "not restricted", so the note stayed hidden while Android refused.
+  Now, when the record cannot be read, the note shows unless the add-on came from a store such as Google Play, and
+  the log says why the read failed.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
+## Add-on 1.3.1: the Restricted settings note shows when it should
+
+- **The add-on's note about Android's Restricted settings shows whenever Android still holds it back:** add-on 1.3
+  showed it only when Android recorded the add-on as installed from a file. On Mike's Flip 7 it had been reinstalled
+  another way, so the note stayed hidden while Android still refused. The add-on now asks Android's own restriction
+  record alone, which an app from a store never has set.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
+## 1.6.47: Help when Android says the add-on "was denied access"
+
+- **Clear steps for Android's Restricted settings:** on Android 13 and later, an add-on installed from a file may not
+  switch on its pointer or notification access until you allow it once, and Android only says "App was denied
+  access". Pocket XR's notification and the add-on's own setup screen (add-on 1.3) now say why, give the steps (App
+  info, the ⋮ menu, Allow restricted settings), and have an App info button. The Google Play version of Pocket XR has
+  the add-on built in and never asks. The README says the same.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried with the new screens.
+
+## 1.6.46: Netflix stays in 2D, and the glasses tell you to check your phone
+
+- **No more split screen after Netflix opens:** DeX keeps Netflix inside a holder of its own that can read as empty,
+  and Pocket XR left that holder out when it checked what was open. So it took Netflix for closed a few seconds
+  after it opened, put the glasses back in 3D, and Netflix showed split across both eyes. The holder is now
+  counted, so Netflix stays open in 2D until you close it.
+- **The glasses say to check your phone:** without the add-on, a note in the middle of the view says the app needs
+  the Pocket XR add-on to click and to tap the button in your phone's notification, for a few seconds before the
+  app opens. The note at the bottom of the view could be cut off on smaller screen sizes.
+
+Found by Mike with his XREAL Aura's log; not yet tried on glasses.
+
+## 1.6.45: A button to install the add-on, and Netflix's left-over sign-in
+
+- **Install the add-on from a button:** Netflix and other apps that protect their video play full screen on the
+  glasses, where only the add-on's pointer can click. Pocket XR said so in a short message. It is now a phone
+  notification with an Install add-on button, which downloads the add-on and opens Android's install prompt. If the
+  add-on is there but its pointer is off, the button opens the pointer's setup instead.
+- **A left-over sign-in picker no longer blocks Netflix:** Android renamed Netflix's screen after its sign-in picker
+  once Netflix's own page in it closed, so nothing on it named Netflix any more. Every new start handed over to
+  that hidden picker, and Home could not close it. Pocket XR now remembers the screens it saw Netflix in, closes
+  them before Netflix starts again, and closes them on Home.
+
+Found by Mike with his XREAL Aura's logs. Checked by tests of how the screens are remembered; not yet tried on
+glasses.
+
+## 1.6.44: Home closes Netflix's sign-in screen
+
+- **Home on the trackpad closes Netflix while it asks you to sign in:** with Android's sign-in picker in Netflix's
+  screen, Home found nothing of Netflix's to close, so your windows did not come back. It now finds that screen
+  the same way 1.6.43 keeps it open, and Home always brings your windows back, even if nothing could be closed.
+
+Found by Mike with his XREAL Aura's log; not yet tried on glasses.
+
+## 1.6.43: Netflix stays open while it asks you to sign in
+
+- **Netflix no longer seems to close at once:** when Netflix showed Android's sign-in picker, the picker filled
+  Netflix's own screen, and Pocket XR took Netflix for closed and put your windows back over it. It now knows the
+  task is still Netflix's by what started it. An older Netflix screen left hidden on the glasses is also closed
+  before Netflix starts, so the new one is the one you see.
+
+Found by Mike with his XREAL Aura's log. Checked by tests of how a task is matched; not yet tried on glasses.
+
+## 1.6.42: Netflix in 3D
+
+- **Netflix and other protected apps no longer split across your eyes in 3D:** apps that protect their video open
+  full screen on the glasses, where nothing can copy them into both halves of a 3D picture. With the glasses in 3D,
+  each eye saw a different half of Netflix. On XREAL glasses Pocket XR now switches them to 2D first, opens the app
+  once they show it, and switches back to 3D when you close it. Glasses that switch 3D only from their own menu still
+  need 3D turned off there first.
+
+Found by Mike with his XREAL Aura's log. Checked by tests of when it switches; not yet tried on glasses.
+
 ## 1.6.41: Home closes Netflix, the wallpaper stays level, and the app search lets go
 
 - **Home on the trackpad closes an app that plays full screen over the Space:** apps that protect their video, such

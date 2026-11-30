@@ -152,11 +152,29 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         }
         listener.target = this
+        watchGlasses()
         // A stream held while the Space reopened (the glasses switching 2D and 3D): carried on here, no reconnect.
         // Else, paired before: straight to the PC's screen, nothing to tap.
         val held = PcScreenParked.take()
+        val chosen = if (savedInstanceState == null) intent?.getStringExtra(PcScreenSlots.EXTRA_CHOOSE) else null
         if (held != null) adopt(held)
+        else if (chosen != null) chooseFromHome(chosen)
         else if (store.paired && savedInstanceState == null) connect()
+    }
+
+    /** A computer tapped on the XR home ([PcScreenSlots.EXTRA_CHOOSE]): chosen here as a tap in this window's own list. */
+    private fun chooseFromHome(address: String) {
+        Log.i(TAG, "the XR home chose $address for PC screen ${slot + 1}")
+        if (store.paired && PcScreenAddress.parse(address) == PcScreenAddress.parse(store.address)) connect() else choose(address)
+    }
+
+    /** singleTask: the XR home choosing a computer for this PC screen while its window is already open. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val chosen = intent.getStringExtra(PcScreenSlots.EXTRA_CHOOSE) ?: return
+        if (connection == null && !starting) chooseFromHome(chosen)
+        else Log.i(TAG, "the XR home chose $chosen, but PC screen ${slot + 1} is already streaming: kept")
     }
 
     /** Takes over a held stream ([PcScreenParked]) as if this window had started it. Main thread. */
@@ -597,7 +615,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 say(getString(R.string.pc_screen_pairing, PcScreenAddress.parse(address)?.first ?: address))
                 // The PC helper types the PIN into Apollo for the user (one Yes on the PC the first time); without it,
                 // the PIN to type in Apollo's web page.
-                Thread({ pinThroughHelper(address, pin) }, "PcScreen-helper").start()
+                val helperThread = Thread({ pinThroughHelper(address, pin) }, "PcScreen-helper").also { it.start() }
                 val http = NvHTTP(tuple(address), 0, store.uniqueId, null, crypto)
                 val info = http.getServerInfo(true)
                 val details = http.getComputerDetails(info)
@@ -612,6 +630,12 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                     val other = sharedWith(address)
                     if (other == null) {
                         say(getString(R.string.pc_screen_paired_with, details.name))
+                        // Unreleased (Mike's Aura puck, 29 Nov 2026): Apollo takes the PIN, so pairing ends, before the PC
+                        // helper has given the new client its permissions; the stream started at once read Apollo's
+                        // default view-only rights (0x3000000) 0.3 s before the helper's update, and showed "Apollo is
+                        // blocking this phone". The helper's answer comes after that update: wait for it (at most 15 s).
+                        helperThread.join(HELPER_WAIT_MS)
+                        if (helperThread.isAlive) Log.w(TAG, "the PC helper had not answered after ${HELPER_WAIT_MS / 1000} s: connecting anyway")
                         main.post { connect() }
                     } else {
                         say(getString(R.string.pc_screen_paired_shared, details.name, other + 1))
@@ -655,8 +679,20 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         // Pictures going into the Space's panel do not need this window's surface: the stream carries on (and is held
         // if the window itself goes, [park]). Only a stream drawing on this window stops with it.
         if (decoder?.isOn(holder.surface) == false) return
+        // Unreleased (Mike's Aura puck, 29 Nov 2026): a window sent to the back loses its surface (Android XR took it
+        // about a minute after the window went behind the launcher), and coming back started a fresh session, which
+        // ends the PC's virtual display and sends its windows to the PC's main screen. A stream stopped only because
+        // its window is hidden resumes its own session when the window is back, as a reconnect after a lost
+        // connection does.
+        if (connection != null && wantStream && !isFinishing) {
+            resumeOwnSession = true
+            Log.i(TAG, "the window was hidden while streaming: its session is resumed when the window is back")
+        }
         stopStream()
     }
+
+    /** The stream stopped only because the window was hidden: the next start resumes the PC's session ([surfaceDestroyed]). */
+    @Volatile private var resumeOwnSession = false
 
     /**
      * A stream is being set up (its connect thread has not made the connection yet). The phone test of PC screen 2
@@ -822,7 +858,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 // for now; several will each have their own host instance.
                 // A reconnect after the stream was lost resumes the session instead (NvConnection resumes a running
                 // session of the same app): its virtual display, and the PC's windows on it, stay as they were.
-                val resuming = lostAtMs > 0
+                val resuming = lostAtMs > 0 || resumeOwnSession
+                resumeOwnSession = false
                 val running = runCatching { http.getCurrentGame(http.getServerInfo(true)) }.getOrDefault(0)
                 if (running != 0 && !resuming) {
                     val quit = runCatching { http.quitApp() }
@@ -870,6 +907,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         val wasStreaming = connection != null || sessionStarted
         stopStream()
         sessionStarted = false
+        store.noteOpenSession(null)
         if ((!wasStreaming && !force) || !store.paired) return
         val address = activeAddress ?: store.address
         val cert = store.serverCert ?: return
@@ -1169,14 +1207,50 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         val now = display?.displayId ?: return
-        if (homeDisplay != android.view.Display.INVALID_DISPLAY && now != homeDisplay) {
+        // Only a PC screen that opened on a panel's display (never the device's own, display 0): opened straight on an
+        // Android XR device or full screen on a phone, it is not on a panel that can go.
+        if (homeDisplay != android.view.Display.INVALID_DISPLAY && homeDisplay != android.view.Display.DEFAULT_DISPLAY && now != homeDisplay) {
             Log.i(TAG, "moved from display $homeDisplay to $now (its panel's display went): ending the session and closing")
             endSession(force = true)
             finish()
         }
     }
 
+    /** On Android XR: the glasses' presentation displays seen while open ([com.hayeco.flipspaces.core.XrHost.endsOnDisplayRemoved]). */
+    private val glassesDisplays = mutableSetOf<Int>()
+    private var glassesWatch: android.hardware.display.DisplayManager.DisplayListener? = null
+
+    /**
+     * Unreleased (Mike's Aura puck, 29 Nov 2026: unplugging the glasses did not end the PC session as it does on a
+     * phone): on Android XR, the glasses' display going ends the session and closes this PC screen.
+     */
+    private fun watchGlasses() {
+        if (!com.hayeco.flipspaces.XrHomeActivity.isAndroidXr(this)) return
+        val dm = getSystemService(android.hardware.display.DisplayManager::class.java) ?: return
+        fun note(id: Int) {
+            val d = dm.getDisplay(id) ?: return
+            if (id != android.view.Display.DEFAULT_DISPLAY && d.flags and android.view.Display.FLAG_PRESENTATION != 0) glassesDisplays.add(id)
+        }
+        dm.displays.forEach { note(it.displayId) }
+        Log.i(TAG, "Android XR: watching the glasses' display${if (glassesDisplays.isEmpty()) " (none now)" else "s ${glassesDisplays.sorted()}"}")
+        val l = object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = note(displayId)
+            override fun onDisplayChanged(displayId: Int) = note(displayId)
+            override fun onDisplayRemoved(displayId: Int) {
+                if (!com.hayeco.flipspaces.core.XrHost.endsOnDisplayRemoved(true, displayId, glassesDisplays)) return
+                glassesDisplays.remove(displayId)
+                Log.i(TAG, "the glasses' display $displayId went (unplugged): ending the session and closing")
+                endSession(force = true)
+                finish()
+            }
+        }
+        dm.registerDisplayListener(l, main)
+        glassesWatch = l
+    }
+
     override fun onDestroy() {
+        glassesWatch?.let { getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(it) }
+        glassesWatch = null
         finder.stop()
         relayFinder.stop()
         PcScreenSurfaces.listener = null
@@ -1255,6 +1329,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun connectionStarted() {
         streaming = true
         sessionStarted = true
+        // Unreleased (the Aura puck): the session is open on the computer until this PC screen ends it ([PcScreenCloseWatch]).
+        Thread({ store.noteOpenSession(activeAddress ?: store.address) }, "PcScreen-note").start()
         main.post { startClipboard() }
         main.post {
             setup.visibility = View.GONE
@@ -1328,6 +1404,9 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun setControllerLED(controllerNumber: Short, r: Byte, g: Byte, b: Byte) = Unit
 
     private companion object {
+        /** How long a new pairing waits for the PC helper to give the new client its permissions. */
+        const val HELPER_WAIT_MS = 15_000L
+
         const val BASE_TAG = "PcScreen"
         const val VK_LWIN: Short = 0x5b
 

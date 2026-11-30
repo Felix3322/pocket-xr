@@ -117,12 +117,51 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
     }
 
     /** This PC screen's PC forgotten: address, port, certificate and MAC. The phone's own id stays. */
+    /**
+     * The session is open on [address] (the stream started), or ended (null). Written at once: Android XR kills a
+     * closed window's process within half a second ([PcScreenCloseWatch]).
+     */
+    fun noteOpenSession(address: String?) {
+        prefs.edit().apply { if (address != null) putString(KEY_OPEN_SESSION, address) else remove(KEY_OPEN_SESSION) }.commit()
+    }
+
     fun forget() {
         prefs.edit().remove(KEY_ADDRESS).remove(KEY_HTTPS).remove(KEY_CERT).remove(KEY_MAC).remove(KEY_PC_NAME).commit()
     }
 
     companion object {
         fun prefsName(slot: Int) = if (slot == 0) "pc_screen" else "pc_screen_${slot + 1}"
+
+        /**
+         * PC screen [slot] as the XR home lists it ([com.hayeco.flipspaces.core.XrHost.slot]), read from another process
+         * than the PC screen's own: the file is read again each time (MODE_MULTI_PROCESS), as the PC screen's process
+         * writes it.
+         */
+        /**
+         * The address PC screen [slot]'s session is open on, while it is ([PcScreenCloseWatch]); null when none. Read
+         * from another process, so read again each time.
+         */
+        @Suppress("DEPRECATION")
+        fun openSession(context: Context, slot: Int): String? =
+            context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS).getString(KEY_OPEN_SESSION, null)
+
+        @Suppress("DEPRECATION")
+        fun clearOpenSession(context: Context, slot: Int) {
+            context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS).edit().remove(KEY_OPEN_SESSION).commit()
+        }
+
+        /** PC screen [slot]'s saved address, read from another process (as [summary]); empty for none. */
+        @Suppress("DEPRECATION")
+        fun addressOf(context: Context, slot: Int): String =
+            context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS).getString(KEY_ADDRESS, "") ?: ""
+
+        @Suppress("DEPRECATION")
+        fun summary(context: Context, slot: Int): com.hayeco.flipspaces.core.XrHost.Slot {
+            val p = context.applicationContext.getSharedPreferences(prefsName(slot), Context.MODE_MULTI_PROCESS)
+            val address = p.getString(KEY_ADDRESS, "") ?: ""
+            val paired = address.isNotEmpty() && p.getInt(KEY_HTTPS, 0) > 0 && p.getString(KEY_CERT, null) != null
+            return com.hayeco.flipspaces.core.XrHost.slot(paired, p.getString(KEY_PC_NAME, null), address)
+        }
         val CODECS = listOf("auto", "h264", "av1")
         val SOUNDS = listOf("glasses", "pc", "off")
         val MOUSES = listOf("auto", "exact", "moves")
@@ -141,6 +180,7 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
         private const val KEY_FPS = "fps"
         private const val KEY_SCREEN_SIZE = "screen_size"
         private const val KEY_PC_NAME = "pc_name"
+        private const val KEY_OPEN_SESSION = "open_session"
         private const val KEY_QUALITY = "quality"
     }
 }

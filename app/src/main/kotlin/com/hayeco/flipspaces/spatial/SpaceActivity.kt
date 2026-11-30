@@ -426,7 +426,7 @@ class SpaceActivity : Activity() {
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (SpaceSession.dexWindowOver != pkg) return@post
-                    val open = tasks?.any { it.packageName == pkg }
+                    val open = tasks?.any { it.isOf(pkg) }
                     if (open == true) dexWindowSeen = true
                     // Gone after it was seen, or never seen within the first checks: the Space takes the pointer back.
                     if (open == false && (dexWindowSeen || ++dexWindowMisses >= 3)) {
@@ -479,15 +479,68 @@ class SpaceActivity : Activity() {
         main.post {
             val pkg = protectedOver ?: return@post
             Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
-            PanelHost.closeApp(openedOn, pkg, how) {
+            PanelHost.closeApp(openedOn, pkg, how) { closed ->
+                // 1.6.45: and the tasks it was seen in, which Android may have renamed (its sign-in picker in Netflix's).
+                val known = SpaceSession.protectedTasks[pkg].orEmpty()
+                PanelHost.removeTasks(openedOn, known, how) { removed ->
+                val reply = if (known.isEmpty()) closed else "$closed; $removed"
+                if (known.isNotEmpty() && !removed.startsWith("failed")) SpaceSession.protectedTasks.remove(pkg)
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
+                    // 1.6.44 (Mike's Aura: four Home presses over Netflix's sign-in picker each found "no task" to close,
+                    // and the Space stayed behind it): Home always brings the Space back, whatever the close found.
+                    if (!reply.contains(" closed:") && !reply.contains(": removed")) {
+                        Log.i(MODE_TAG, "$how over $pkg: the close did not take ($reply); the Space comes back all the same")
+                        homeForced = pkg
+                    }
                     main.removeCallbacks(protectedCheck)
                     protectedCheck.run()
+                }
                 }
             }
         }
     }
+
+    /**
+     * 1.6.42 (Mike's Aura in 3D: Netflix full screen across both halves): [app] protects its video and the glasses show 3D,
+     * so they are asked for 2D first; [askForStereoMode] opens it once they show it ([SpaceSession.flatFor] survives the
+     * re-plug that the switch makes). UI thread.
+     */
+    fun flatForProtected(app: com.hayeco.flipspaces.core.AppEntry, why: String) {
+        SpaceSession.flatFor = SpaceSession.FlatFor(app, why, SystemClock.elapsedRealtime())
+        Log.i(MODE_TAG, "${app.label} protects its video and the glasses show 3D side by side, which would put a different half of it in each eye: the glasses are asked for 2D first, and it opens once they show it ($why)")
+        GlassesDisplayControl.userWantsStereo("${app.label} opens in 2D")
+        askForStereoMode()
+        // If the glasses never switch, it opens anyway after the wait, on whichever Space is up then.
+        main.postDelayed({ alive()?.recheckFlat() }, com.hayeco.flipspaces.core.spatial.ProtectedFlat.WAIT_MS + 200)
+    }
+
+    private fun recheckFlat() = askForStereoMode()
+
+    /** 1.6.42: the 2D held for a protected app, or null; let go when the app is gone (a Space started after it closed). */
+    private fun heldFlatFor(): SpaceSession.FlatFor? {
+        val p = SpaceSession.flatFor ?: return null
+        val opened = p.launchedMs ?: return p
+        if (SpaceSession.protectedOver == null && SystemClock.elapsedRealtime() - opened > com.hayeco.flipspaces.core.spatial.ProtectedFlat.GONE_MS) {
+            SpaceSession.flatFor = null
+            Log.i(MODE_TAG, "${p.app.label} is no longer over the Space: the 2D held for it is let go")
+            GlassesDisplayControl.userWantsStereo("${p.app.label} is gone: back to the view")
+            return null
+        }
+        return p
+    }
+
+    /** 1.6.42: the protected app the glasses went to 2D for closed: the view's own 2D / 3D is asked for again. */
+    private fun flatDone(pkg: String, why: String) {
+        val p = SpaceSession.flatFor?.takeIf { it.app.packageName == pkg } ?: return
+        SpaceSession.flatFor = null
+        Log.i(MODE_TAG, "$why: the 2D held for ${p.app.label} is let go, and the view's ${SpaceStore(this).view.label} is asked for again")
+        GlassesDisplayControl.userWantsStereo("$why: back to the view")
+        askForStereoMode()
+    }
+
+    /** 1.6.44: the protected app Home asked to close when the close took nothing: taken as gone at the next check. */
+    private var homeForced: String? = null
 
     private val protectedCheck = object : Runnable {
         override fun run() {
@@ -495,7 +548,17 @@ class SpaceActivity : Activity() {
             PanelHost.rootTasks(openedOn) { tasks ->
                 main.post {
                     if (protectedOver != pkg || isFinishing) return@post
-                    val open = tasks?.any { it.packageName == pkg }
+                    // 1.6.45: the tasks it was seen in stay its own, renamed or not ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]).
+                    tasks?.let { t ->
+                        val seen = com.hayeco.flipspaces.core.spatial.ProtectedTasks.seen(t, pkg)
+                        val known = SpaceSession.protectedTasks[pkg].orEmpty()
+                        if (!known.containsAll(seen)) {
+                            SpaceSession.protectedTasks[pkg] = known + seen
+                            Log.i(MODE_TAG, "$pkg seen in task ${seen.joinToString()} on display $openedOn: remembered as its own")
+                        }
+                    }
+                    val open = if (homeForced == pkg) false.also { homeForced = null }
+                    else tasks?.let { com.hayeco.flipspaces.core.spatial.ProtectedTasks.open(it, pkg, SpaceSession.protectedTasks[pkg].orEmpty()) }
                     val since = android.os.SystemClock.uptimeMillis() - protectedStartMs
                     if (!protectedSeen && open != false) Log.i(MODE_TAG, "$pkg on display $openedOn $since ms after its start: " + if (open == true) "its task is there" else "the panel service could not tell")
                     // 1.6.27: once seen, its DeX window made full screen, so DeX draws no title bar on it
@@ -507,6 +570,7 @@ class SpaceActivity : Activity() {
                         protectedOver = null
                         SpaceSession.protectedOver = null
                         SpaceSession.closeProtected = null
+                        flatDone(pkg, "$pkg closed")
                         com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
                         Log.i(MODE_TAG, "$pkg has no task left on display $openedOn: the Space is held in front again")
                         PanelHost.holdSpace(openedOn, true, "$pkg closed") { reply ->
@@ -1230,15 +1294,17 @@ class SpaceActivity : Activity() {
         }
         val store = SpaceStore(this)
         val triples = modes.map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
+        // 1.6.42: a protected app waiting for 2D, or open in it, holds the glasses in 2D; the remembered view is untouched.
+        val flat = heldFlatFor()
         // 1.6.29: the glasses' own 3D button (glasses Pocket XR cannot switch): the view follows it, remembered.
         // 1.6.42: on VITURE glasses through the bridge, not while a switch Pocket XR just asked for is still under way.
-        com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal && !(bridgeStereo(store) && GlassesBridgeStereo.askedRecently()))?.let { next ->
+        if (flat == null) com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal && !(bridgeStereo(store) && GlassesBridgeStereo.askedRecently()))?.let { next ->
             store.view = next
             Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
         }
         // 1.6.40 (Mike, 28 Nov 2026, XREAL Aura: he pressed the glasses' own 3D switch with the view in 2D, and Pocket XR sent
         // 2D back 0.1 s later): on glasses Pocket XR switches, 3D it did not ask for is the glasses' own switch, followed too.
-        if (store.model.isXreal) {
+        if (store.model.isXreal && flat == null) {
             com.hayeco.flipspaces.core.spatial.ViewModeChoice.followOwnSwitch(store.view, triples, GlassesDisplayControl.ownSwitchLikely())?.let { next ->
                 store.view = next
                 Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: Pocket XR did not ask for it; modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
@@ -1251,10 +1317,19 @@ class SpaceActivity : Activity() {
         // fastest refresh at that size unless the phone runs hot.
         // 1.2.8 (Discussion #24): what these glasses' wide mode is, and whether only their own menu switches them to 3D.
         val plan = com.hayeco.flipspaces.core.spatial.ViewModeChoice.plan(
-            store.view, triples, fastestAllowed = store.fastestRefresh && !thermalHot,
+            com.hayeco.flipspaces.core.spatial.ProtectedFlat.view(store.view, flat != null), triples, fastestAllowed = store.fastestRefresh && !thermalHot,
             wide = wideKind(store), glassesMenuOnly = glassesMenuOnly(store),
         )
         renderer.setViewPlan(plan)
+        // 1.6.42: the waiting protected app opens once the glasses show 2D (or the wait is over).
+        flat?.takeIf { it.launchedMs == null }?.let { p ->
+            val now = SystemClock.elapsedRealtime()
+            com.hayeco.flipspaces.core.spatial.ProtectedFlat.openNow(com.hayeco.flipspaces.core.spatial.ProtectedFlat.flatShown(plan), now - p.sinceMs)?.let { reason ->
+                SpaceSession.flatFor = p.copy(launchedMs = now)
+                Log.i(MODE_TAG, "${p.app.label} opens full screen on display ${d.displayId}: $reason")
+                renderer.openProtectedNow(p.app, "${p.why}; $reason")
+            }
+        }
         // 0.5.65 (Mike's go): the view needs the glasses' own 2D / 3D state changed: ask them over the
         // control link (the command seen in our own captures of the glasses' USB traffic); Android then offers the
         // wanted mode and this picks it.

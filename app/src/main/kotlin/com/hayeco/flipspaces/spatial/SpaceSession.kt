@@ -296,6 +296,21 @@ object SpaceSession {
      * pointer not turned on): a protected app full screen over the Space, while it is open. The Space then takes no
      * pointer: a mouse is not captured, so DeX's own arrow moves and clicks in the app, with or without the add-on.
      */
+    /**
+     * 1.6.42: a protected app the glasses are switched to 2D for ([com.hayeco.flipspaces.core.spatial.ProtectedFlat]):
+     * waiting for 2D, then open ([launchedMs] set), until it closes. Kept here, not in the Space, because the glasses'
+     * switch re-plugs their display and the Space starts again on the new one.
+     */
+    data class FlatFor(val app: AppEntry, val why: String, val sinceMs: Long, val launchedMs: Long? = null)
+
+    @Volatile var flatFor: FlatFor? = null
+
+    /**
+     * 1.6.45: the tasks each protected app was seen in on the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]),
+     * kept across Spaces, so an old one is closed before the app starts again.
+     */
+    val protectedTasks: MutableMap<String, Set<Int>> = java.util.concurrent.ConcurrentHashMap()
+
     @Volatile var protectedOver: String? = null
         internal set(value) {
             val changed = field != value
