@@ -2,6 +2,18 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.52: PC screens after a replug, and one host per PC screen
+
+- **No more grey PC screen window after a replug.** When the glasses' screen came back (plugged in again, or their
+  mode changed), a PC screen could show only a grey window with a display number, until Pocket XR was force closed
+  (MrPopkorn, XREAL One). Its start brought back its old copy where it was, not in the new window. Pocket XR now
+  closes the old copy first, so the PC screen opens in its window. Not yet tried with glasses.
+- **A second PC screen no longer shows the first one's picture.** Typing in the address of a PC another PC screen
+  already uses connected anyway, and Apollo, which gives each phone one virtual monitor, showed the same screen twice
+  (MrPopkorn). Pocket XR now says the host is taken and how to add more screens to the PC (Set up my PC).
+- The Screen choice's help says Mac too: Pocket XR for Mac 0.5.15 shows the Mac's own screens, external monitors
+  included, on PC screens set to "Its own".
+
 ## 1.6.51: a PC screen can show the computer's own screen
 
 - **Screen: A new one or Its own** (PC screens, Picture). A PC screen added a new screen to the computer, beside its
