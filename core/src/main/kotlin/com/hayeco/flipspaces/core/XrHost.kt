@@ -86,4 +86,12 @@ object XrHost {
      */
     fun endsOnDisplayRemoved(androidXr: Boolean, removedId: Int, glassesIds: Set<Int>): Boolean =
         androidXr && removedId != 0 && removedId in glassesIds
+
+    /**
+     * Mike, 29 Nov 2026: the glasses plugged into the puck fire USB_DEVICE_ATTACHED at Pocket XR (its manifest offers it
+     * for XREAL glasses, a phone's plug-in step), which opened the phone screen asking for glasses. On Android XR it
+     * opens nothing.
+     */
+    fun ignoresGlassesUsb(androidXr: Boolean, action: String?): Boolean =
+        androidXr && action == "android.hardware.usb.action.USB_DEVICE_ATTACHED"
 }

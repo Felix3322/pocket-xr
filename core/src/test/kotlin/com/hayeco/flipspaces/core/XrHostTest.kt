@@ -93,4 +93,15 @@ class XrHostTest {
         // A phone: the window leaving its panel's display handles it (onConfigurationChanged).
         assertFalse(XrHost.endsOnDisplayRemoved(androidXr = false, removedId = 2, glassesIds = setOf(2)))
     }
+
+    @Test
+    fun theGlassesUsbAttachOpensNothingOnAndroidXr() {
+        val attach = "android.hardware.usb.action.USB_DEVICE_ATTACHED"
+        assertTrue(XrHost.ignoresGlassesUsb(androidXr = true, action = attach))
+        // A phone: the plug-in step, as before.
+        assertFalse(XrHost.ignoresGlassesUsb(androidXr = false, action = attach))
+        // Settings and the icon still open on Android XR.
+        assertFalse(XrHost.ignoresGlassesUsb(androidXr = true, action = "com.hayeco.flipspaces.SETTINGS"))
+        assertFalse(XrHost.ignoresGlassesUsb(androidXr = true, action = "android.intent.action.MAIN"))
+    }
 }

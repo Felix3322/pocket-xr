@@ -75,6 +75,14 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        // Unreleased (Mike's Aura puck, 29 Nov 2026): plugging the glasses into the puck sent their USB attach here, and
+        // this phone screen opened saying "Plug in your glasses to begin" with Open trackpad. On Android XR the system
+        // owns the glasses: the attach opens nothing.
+        if (com.hayeco.flipspaces.core.XrHost.ignoresGlassesUsb(XrHomeActivity.isAndroidXr(this), intent?.action)) {
+            Log.i("FlipSpaces/Mode", "the glasses' USB attach on Android XR: nothing opened")
+            finish()
+            return
+        }
         AppExit.reopened(this)
         // 0.5.37 (Mike: reopening the app showed the old developer screen; "I'd rather have the Pocket XR trackpad always
         // appear when I open the app"): the app's icon opens the trackpad. The glasses' USB prompt still comes here.
@@ -241,6 +249,8 @@ class MainActivity : ComponentActivity() {
     /** 0.5.24: singleTop: a USB prompt's intent comes here; onResume reads it as before. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        // Unreleased (the Aura puck): the glasses' USB attach while this screen is open (Settings) changes nothing.
+        if (com.hayeco.flipspaces.core.XrHost.ignoresGlassesUsb(XrHomeActivity.isAndroidXr(this), intent.action)) return
         setIntent(intent)
         // 0.5.37: the icon again while this screen is on top: the trackpad.
         opensTrackpad(intent)
