@@ -181,6 +181,26 @@ class SpaceStore(context: Context) {
         return "head axes: the RayNeo's saved gyro biases forgotten (saved in older axes or with the GT's gyro unturned); learnt again when still"
     }
 
+    /**
+     * 1.6.50: an Air 4 Pro or Air 3S Pro ran on the GT's layout until now, so its saved gyro biases are in that layout's
+     * head axes: carried once to its own ([com.hayeco.flipspaces.core.spatial.RayNeoProtocol.defaultAxes]). Left alone when a
+     * layout was picked on the head tracking screen (the biases are in that one). Null when there was nothing to do.
+     */
+    fun carryRayNeoAirBiases1650(): String? {
+        if (model != com.hayeco.flipspaces.core.spatial.GlassesModel.RAYNEO || prefs.getBoolean(perModel(KEY_RAYNEO_AIR_1650), false)) return null
+        val vendor = RayNeoLink.find(appContext)?.vendorId ?: return null
+        prefs.edit().putBoolean(perModel(KEY_RAYNEO_AIR_1650), true).apply()
+        val own = com.hayeco.flipspaces.core.spatial.RayNeoProtocol.defaultAxes(vendor)
+        val old = AxisMap.XFRONT_YLEFT_ZUP
+        if (own == old || prefs.contains(perModel(KEY_AXES))) return null
+        if (staticGyroBias == null && wornGyroBias == null && gyroBias == null) return null
+        fun carry(v: com.hayeco.flipspaces.core.spatial.Vec3?) = v?.let { com.hayeco.flipspaces.core.spatial.GravityAxes.carry(it, old, own) }
+        staticGyroBias = carry(staticGyroBias)
+        wornGyroBias = carry(wornGyroBias)
+        gyroBias = carry(gyroBias)
+        return "head axes: the RayNeo's saved gyro biases carried from the GT's layout (${old.label}) to its own (${own.label})"
+    }
+
     fun axesFrom(): String {
         val gravity = prefs.getString(perModel(KEY_AXES_GRAVITY), null)
         return when {
@@ -193,6 +213,8 @@ class SpaceStore(context: Context) {
 
     private fun defaultAxes(): AxisMap {
         val m = model
+        // 1.6.50: RayNeo glasses' default by the vendor plugged in: the Air 4 Pro and Air 3S Pro lie unlike the GT.
+        if (m == com.hayeco.flipspaces.core.spatial.GlassesModel.RAYNEO) return com.hayeco.flipspaces.core.spatial.RayNeoProtocol.defaultAxes(RayNeoLink.find(appContext)?.vendorId)
         if (m != com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE) return m.defaultAxes
         return com.hayeco.flipspaces.core.spatial.VitureDevices.defaultAxes(VitureImuLink.find(appContext)?.productId)
     }
@@ -205,6 +227,7 @@ class SpaceStore(context: Context) {
 
     /** 0.5.91: [key] for the glasses' model: the Aura keeps the key it always had, every other model has its own. */
     private val KEY_RAYNEO_1631 = "rayneo_gyro_1631"
+    private val KEY_RAYNEO_AIR_1650 = "rayneo_air_axes_1650"
 
     private fun perModel(key: String): String {
         val m = model
