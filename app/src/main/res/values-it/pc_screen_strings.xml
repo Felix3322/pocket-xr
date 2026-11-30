@@ -105,7 +105,7 @@
     <string name="pc_screen_which">Schermo</string>
     <string name="pc_screen_which_new">Uno nuovo</string>
     <string name="pc_screen_which_own">Il suo</string>
-    <string name="pc_screen_which_help">Uno nuovo aggiunge uno schermo al computer, accanto al suo. Il suo mostra lo schermo principale del computer, così com\'è (Windows e Linux). Le modifiche valgono alla prossima connessione.</string>
+    <string name="pc_screen_which_help">Uno nuovo aggiunge uno schermo al computer, accanto al suo. Il suo mostra lo schermo principale del computer, così com\'è (Windows, Mac e Linux). Le modifiche valgono alla prossima connessione.</string>
     <string name="pc_screen_tile_4">Schermo PC 4</string>
     <string name="pc_screen_tile_5">Schermo PC 5</string>
     <string name="pc_screen_tile_6">Schermo PC 6</string>
