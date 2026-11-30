@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.49: the old add-on, on Google Play
+
+- **Google Play offers to remove the old add-on:** Pocket XR from Google Play has the pointer and the phone's
+  notifications built in, so a Pocket XR Add-on left over from the GitHub copy does nothing, and Accessibility shows
+  a second, greyed out Pocket XR pointer for it (Crr66). The phone screen now offers once to remove it: Remove opens
+  the add-on's App info, where Uninstall is one tap, and Not now never asks again. The GitHub copy, which still uses
+  the add-on, never shows it. Not yet tried on a phone.
+
 ## 1.6.48: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
 
 - **A home of its own on Android XR:** on an Android XR device itself, such as the Aura's puck, the system shows the
