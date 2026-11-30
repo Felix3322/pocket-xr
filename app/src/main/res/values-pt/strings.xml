@@ -1337,4 +1337,8 @@
     <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
     <string name="sys_addon_restricted">%1$s está em ecrã inteiro e o ponteiro do suplemento Pocket XR está desligado. O suplemento veio de um ficheiro, não de uma loja de apps, por isso o Android pergunta uma vez. Se disser que o acesso da app foi negado, toca em Informações da app, depois no menu ⋮, depois em Permitir definições restritas e depois em Configurar. O Pocket XR do Google Play não pergunta.</string>
     <string name="sys_addon_app_info">Informações da app</string>
+    <string name="home_old_addon_title">Pode remover o antigo Pocket XR Add-on</string>
+    <string name="home_old_addon_message">O Pocket XR do Google Play já inclui o ponteiro e as notificações do telemóvel, por isso a app separada Pocket XR Add-on já não é necessária. É também por isso que Acessibilidade mostra um segundo Ponteiro do Pocket XR a cinzento.\n\nRemover abre as informações da app. Toque em Desinstalar.</string>
+    <string name="home_old_addon_remove">Remover</string>
+    <string name="home_old_addon_not_now">Agora não</string>
 </resources>

@@ -226,6 +226,8 @@ class MainActivity : ComponentActivity() {
         GlassesAutoOpen.resumed(this)
         // 1.0.1: if the last run crashed, offer to send the report.
         CrashCatcher.offer(this)
+        // Unreleased (Crr66): the Play build offers once to remove the old add-on app, now built in.
+        com.hayeco.flipspaces.platform.OldAddonNotice.offer(this)
         // 0.5.97: a newer Pocket XR on GitHub Releases. 1.1.15: at most every 12 hours, also at app start and in the background.
         UpdateChecker.checkIfDue(this)
         // 0.4.4: always allowed from a screen in front, should the app start's try have been refused.

@@ -1317,4 +1317,8 @@
     <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
     <string name="sys_addon_restricted">%1$s 正在全屏播放，Pocket XR 附加组件的指针已关闭。附加组件来自文件而非应用商店，因此 Android 会询问一次。如果提示应用被拒绝访问，请依次点按“应用信息”、⋮ 菜单、“允许受限设置”，再点按“设置”。Google Play 版 Pocket XR 不会询问。</string>
     <string name="sys_addon_app_info">应用信息</string>
+    <string name="home_old_addon_title">可以移除旧的 Pocket XR Add-on</string>
+    <string name="home_old_addon_message">Google Play 版 Pocket XR 现已内置指针和手机通知，因此不再需要单独的 Pocket XR Add-on 应用。无障碍中出现第二个灰色的 Pocket XR 指针也是因为它。\n\n“移除”会打开它的应用信息，请在那里点按“卸载”。</string>
+    <string name="home_old_addon_remove">移除</string>
+    <string name="home_old_addon_not_now">以后再说</string>
 </resources>
