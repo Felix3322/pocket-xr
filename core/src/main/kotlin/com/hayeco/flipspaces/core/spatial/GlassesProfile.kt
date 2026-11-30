@@ -91,6 +91,8 @@ enum class GlassesModel(
     // and on x looking up. 1.6.31: the layout is 1.6.25's, and the pendulum was the gyro's signs ([RayNeoProtocol.parse]).
     // The layout counts as known ([layoutKnown]): the sensor sits about 20 degrees nose up, and a head looking down at
     // the phone as the Space starts must not turn it.
+    // 1.6.50: that is the GT's. The Air 4 Pro and Air 3S Pro (vendor 1BBB) are x right, y up, z back, picked by the vendor
+    // plugged in ([RayNeoProtocol.defaultAxes]); [defaultAxes] here is the GT's, used when none is plugged in.
     RAYNEO("RayNeo glasses", "rayneo", tested = false, camera = false, diagonalFovDeg = null, defaultAxes = AxisMap.XFRONT_YLEFT_ZUP),
     UNKNOWN("Unknown glasses", "unknown", tested = false, camera = false, diagonalFovDeg = null);
 
