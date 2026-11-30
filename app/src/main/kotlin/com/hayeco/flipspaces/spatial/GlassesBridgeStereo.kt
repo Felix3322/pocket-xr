@@ -41,11 +41,24 @@ object GlassesBridgeStereo {
      * An ask went out in the last [SETTLE_MS]: the glasses may still show the old mode, which must not turn the view
      * back (ViewModeChoice.followGlasses) before they have switched.
      */
-    fun askedRecently(): Boolean = lastAsk != null && SystemClock.elapsedRealtime() - lastAskMs < SETTLE_MS
+    fun askedRecently(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        return (lastAsk != null && now - lastAskMs < SETTLE_MS) || now - pressedMs < SETTLE_MS
+    }
+
+    /**
+     * 1.6.49.1-bridgetest2 (Crr66, 30 Nov 2026: "3D button doesn't switch neither on nor off"; his log has each press as
+     * "view switched to 3D side by side" and 2 ms later "view switched to 2D (the glasses' own 3D switch)", and no ask to
+     * the bridge): a press cleared [lastAsk], so [askedRecently] was false before the ask went out, and the glasses, still
+     * in 2D, turned the view straight back; with the view 2D again nothing needed asking. The press itself now counts as
+     * an ask under way.
+     */
+    @Volatile private var pressedMs = Long.MIN_VALUE / 2
 
     /** The user's own press: the next [request] is sent even if the same was asked a moment ago. */
     fun userAsked() {
         lastAsk = null
+        pressedMs = SystemClock.elapsedRealtime()
     }
 
     /**
@@ -66,6 +79,7 @@ object GlassesBridgeStereo {
             } else {
                 Log.w(TAG, "the bridge did not switch the glasses: $answer")
                 lastAsk = null
+                pressedMs = Long.MIN_VALUE / 2
                 Handler(Looper.getMainLooper()).post { refused(answer) }
             }
         }, "BridgeStereo").start()

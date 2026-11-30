@@ -74,8 +74,8 @@ class GlassesBridgeLink private constructor(
                     deviceId = 0L,
                     timestampNs = hostNs[i],
                     type = ImuReportType.IMU,
-                    gyro = a.apply(Vec3(values[o], values[o + 1], values[o + 2])),
-                    accel = a.apply(Vec3(values[o + 3], values[o + 4], values[o + 5])),
+                    gyro = a.apply(sdkToHead(values[o], values[o + 1], values[o + 2])),
+                    accel = a.apply(sdkToHead(values[o + 3], values[o + 4], values[o + 5]).let(::toMs2)),
                     mag = Vec3.ZERO,
                     temperatureC = 0f,
                 )
@@ -149,6 +149,27 @@ class GlassesBridgeLink private constructor(
 
     companion object {
         private const val TAG = "HeadTracker"
+
+        /**
+         * 1.6.49.1-bridgetest2 (Crr66's VITURE Luma XR through bridgetest1, 30 Nov 2026: the launcher "rotated by 45
+         * degree", turning the head rolled it and looking up or down moved it left and right): VITURE's SDK sends its raw
+         * samples as x front, y left, z up, not as Pocket XR's own reader's x right, y up, z back. Worn, the accelerometer
+         * read about (-0.26, 0.00, 0.97) g: gravity on z, the head's nod on x (negative looking down, so x is front), y still.
+         * Read unturned, a turn about the sensor's z (up) was taken as a roll and a nod about its y as a turn, as he saw.
+         * Gyro and accelerometer alike: right = -y, up = z, back = -x (a proper rotation). Tried on the Luma XR (gen1) only.
+         */
+        internal fun sdkToHead(x: Float, y: Float, z: Float): Vec3 = Vec3(-y, z, -x)
+
+        /**
+         * The same log: the SDK's accelerometer is in g (a mean of 1.00 where the fusion wants 9.81 m/s2), so the gravity
+         * start gate never passed and nothing levelled the picture. A reading near 1 is taken as g, near 9.8 as m/s2 already.
+         */
+        internal fun toMs2(v: Vec3): Vec3 {
+            val n = kotlin.math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+            return if (n in 0.3f..3f) Vec3(v.x * G, v.y * G, v.z * G) else v
+        }
+
+        private const val G = 9.80665f
         const val PACKAGE = "com.hayeco.pocketxr.bridge"
         private const val SERVICE = "com.hayeco.pocketxr.bridge.BridgeService"
 
