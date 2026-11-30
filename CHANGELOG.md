@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
+## 1.6.48: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
 
 - **A home of its own on Android XR:** on an Android XR device itself, such as the Aura's puck, the system shows the
   glasses and makes every app a window, so Pocket XR found no glasses and its tour kept asking for them to be plugged
@@ -38,8 +38,26 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, which finds his PC; one tap on it streams
 his desktop in a window of its own (AV1 at 120 Hz, decode 7 to 9 ms, network 6 to 15 ms, none dropped) with sound,
 mouse and keyboard; a resized window gets a fresh stream at its shape; unplugging the glasses ends the session on the
-PC and removes its virtual display; plugging them in opens nothing. Not yet tried: the puck's own trackpad and hands
-inside a PC screen, and a Mac as the computer.
+PC and removes its virtual display; plugging them in opens nothing. His Mac (Pocket XR for Mac 0.5.14) streamed to
+the puck too. Not yet tried: the puck's own trackpad and hands inside a PC screen.
+
+## Add-on 1.3.2: the Restricted settings note, when Android's record cannot be read
+
+- **The note shows even when the add-on cannot read Android's restriction record:** on Mike's Flip 7 (Android 17)
+  add-on 1.3.1 could not read it and took that as "not restricted", so the note stayed hidden while Android refused.
+  Now, when the record cannot be read, the note shows unless the add-on came from a store such as Google Play, and
+  the log says why the read failed.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
+## Add-on 1.3.1: the Restricted settings note shows when it should
+
+- **The add-on's note about Android's Restricted settings shows whenever Android still holds it back:** add-on 1.3
+  showed it only when Android recorded the add-on as installed from a file. On Mike's Flip 7 it had been reinstalled
+  another way, so the note stayed hidden while Android still refused. The add-on now asks Android's own restriction
+  record alone, which an app from a store never has set.
+
+Found by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
 
 ## 1.6.47: Help when Android says the add-on "was denied access"
 

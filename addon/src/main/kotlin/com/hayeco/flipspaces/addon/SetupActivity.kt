@@ -125,22 +125,33 @@ class SetupActivity : Activity() {
     }
 
     /**
-     * 1.3: whether Android's Restricted settings still hold this add-on back (Android 13 and later, installed from a file
-     * rather than a store, not yet allowed in App info). Read from the add-on's own ACCESS_RESTRICTED_SETTINGS app op; when
-     * that cannot be read, from how it was installed.
+     * 1.3: whether Android's Restricted settings still hold this add-on back (Android 13 and later, not yet allowed in App
+     * info), from the add-on's own ACCESS_RESTRICTED_SETTINGS app op. 1.3.1 (Mike's Flip 7: the op read "ignore", but the
+     * add-on, reinstalled over adb, was recorded as from "other", not a file, and 1.3 hid the note): the op alone decides;
+     * an app from a store has it allowed.
      */
     private fun restricted(): Boolean {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return false
-        val source = runCatching { packageManager.getInstallSourceInfo(packageName).packageSource }.getOrNull()
-        val fromFile = source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
-            source == android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
-        if (!fromFile) return false
-        val mode = runCatching {
+        val read = runCatching {
             getSystemService(android.app.AppOpsManager::class.java)
                 .unsafeCheckOpNoThrow("android:access_restricted_settings", android.os.Process.myUid(), packageName)
-        }.getOrNull()
-        return mode != android.app.AppOpsManager.MODE_ALLOWED
+        }
+        read.getOrNull()?.let { mode ->
+            Log.i(TAG, "restricted settings: app op mode $mode")
+            return mode != android.app.AppOpsManager.MODE_ALLOWED && mode != android.app.AppOpsManager.MODE_DEFAULT
+        }
+        // 1.3.2 (Mike's Flip 7, Android 17: 1.3.1 logged no mode, so the read failed and the note stayed hidden while
+        // Android refused): when the op cannot be read, the note shows unless the add-on came from a store.
+        val fromStore = fromStore()
+        Log.i(TAG, "restricted settings: the app op could not be read (${read.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" }}); from a store: $fromStore")
+        return !fromStore
     }
+
+    /** 1.3.2: whether a store installed the add-on (Google Play, or any installer that said it is a store). */
+    private fun fromStore(): Boolean = runCatching {
+        val info = packageManager.getInstallSourceInfo(packageName)
+        info.installingPackageName == "com.android.vending" || info.packageSource == android.content.pm.PackageInstaller.PACKAGE_SOURCE_STORE
+    }.getOrDefault(false)
 
     private fun openAppInfo() {
         runCatching {
