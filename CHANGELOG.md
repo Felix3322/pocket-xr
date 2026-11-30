@@ -41,6 +41,15 @@ mouse and keyboard; a resized window gets a fresh stream at its shape; unpluggin
 PC and removes its virtual display; plugging them in opens nothing. His Mac (Pocket XR for Mac 0.5.14) streamed to
 the puck too. Not yet tried: the puck's own trackpad and hands inside a PC screen.
 
+## Add-on 1.3.3: the next step is the highlighted button
+
+- **App info first, then Agree and turn on:** while Android's Restricted settings may still hold the add-on back,
+  App info is the highlighted button, because that is where you allow it. Once you have opened App info and come
+  back, Agree and turn on is highlighted instead. Android 17 does not tell the add-on whether it is allowed yet
+  (add-on 1.3.2's log: a SecurityException reading it), so opening App info counts as that step done.
+
+Asked for by Mike on his Galaxy Z Flip 7; not yet tried on the phone.
+
 ## Add-on 1.3.2: the Restricted settings note, when Android's record cannot be read
 
 - **The note shows even when the add-on cannot read Android's restriction record:** on Mike's Flip 7 (Android 17)
