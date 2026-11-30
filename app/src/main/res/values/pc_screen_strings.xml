@@ -106,7 +106,7 @@
     <string name="pc_screen_which">Screen</string>
     <string name="pc_screen_which_new">A new one</string>
     <string name="pc_screen_which_own">Its own</string>
-    <string name="pc_screen_which_help">A new one adds a screen to your computer, beside its own. Its own shows the computer\'s main screen, as it is (Windows and Linux). Changes apply when the screen next connects.</string>
+    <string name="pc_screen_which_help">A new one adds a screen to your computer, beside its own. Its own shows the computer\'s main screen, as it is (Windows, Mac and Linux). Changes apply when the screen next connects.</string>
     <string name="pc_screen_tile_4">PC screen 4</string>
     <string name="pc_screen_tile_5">PC screen 5</string>
     <string name="pc_screen_tile_6">PC screen 6</string>

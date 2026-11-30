@@ -105,7 +105,7 @@
     <string name="pc_screen_which">Pantalla</string>
     <string name="pc_screen_which_new">Una nueva</string>
     <string name="pc_screen_which_own">La suya</string>
-    <string name="pc_screen_which_help">Una nueva añade una pantalla a tu ordenador, junto a la suya. La suya muestra la pantalla principal del ordenador, tal como es (Windows y Linux). Los cambios se aplican en la próxima conexión.</string>
+    <string name="pc_screen_which_help">Una nueva añade una pantalla a tu ordenador, junto a la suya. La suya muestra la pantalla principal del ordenador, tal como es (Windows, Mac y Linux). Los cambios se aplican en la próxima conexión.</string>
     <string name="pc_screen_tile_4">Pantalla del PC 4</string>
     <string name="pc_screen_tile_5">Pantalla del PC 5</string>
     <string name="pc_screen_tile_6">Pantalla del PC 6</string>

@@ -105,7 +105,7 @@
     <string name="pc_screen_which">Экран</string>
     <string name="pc_screen_which_new">Новый</string>
     <string name="pc_screen_which_own">Его собственный</string>
-    <string name="pc_screen_which_help">Новый добавляет компьютеру экран рядом с его собственным. Собственный показывает главный экран компьютера как есть (Windows и Linux). Изменения вступят в силу при следующем подключении.</string>
+    <string name="pc_screen_which_help">Новый добавляет компьютеру экран рядом с его собственным. Собственный показывает главный экран компьютера как есть (Windows, Mac и Linux). Изменения вступят в силу при следующем подключении.</string>
     <string name="pc_screen_tile_4">Экран PC 4</string>
     <string name="pc_screen_tile_5">Экран PC 5</string>
     <string name="pc_screen_tile_6">Экран PC 6</string>

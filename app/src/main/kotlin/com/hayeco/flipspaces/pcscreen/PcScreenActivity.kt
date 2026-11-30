@@ -610,6 +610,11 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         val address = addressField.text.toString().trim()
         if (address.isEmpty()) return say(getString(R.string.pc_screen_address_needed))
         if (PcScreenAddress.parse(address) == null) return say(getString(R.string.pc_screen_address_bad))
+        // 1.6.52 (MrPopkorn, 30 Nov 2026: his second PC screen showed the first one's picture): an address another PC
+        // screen uses is refused here too, as a tapped PC is ([choose]). Typed in, it went on to a pairing Apollo
+        // already knew ([knownPairing]) and connected, and Apollo gave the same phone its one virtual screen again. The
+        // lower-numbered PC screen keeps the host.
+        sharedWith(address)?.takeIf { it < slot }?.let { return say(getString(R.string.pc_screen_host_taken, it + 1)) }
         store.address = address
         val pin = PairingManager.generatePinString()
         Thread({
@@ -659,7 +664,13 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
 
     private fun connect() {
         if (!store.paired) return say(getString(R.string.pc_screen_pair_first))
-        Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}${sharedWith(store.address)?.let { ", also PC screen ${it + 1}'s host" } ?: ""}")
+        // 1.6.52: a PC screen saved with another's host and port (by an older version, or paired before the other) does
+        // not connect: both would show one picture (MrPopkorn, 30 Nov 2026). The lower-numbered PC screen keeps the host.
+        sharedWith(store.address)?.takeIf { it < slot }?.let { other ->
+            Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address} is PC screen ${other + 1}'s too: not connected")
+            return say(getString(R.string.pc_screen_host_taken, other + 1))
+        }
+        Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}")
         wantStream = true
         main.removeCallbacks(reconnect)
         // The page stays up, saying what happens (connecting, waking the PC), until the picture starts
