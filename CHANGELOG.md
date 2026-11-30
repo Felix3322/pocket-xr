@@ -27,10 +27,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
   change; only one that left a Space panel does.
 
-Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, a PC screen opens as a window of its own
-beside it, pairs with his PC through the PC helper and streams his desktop (AV1 at 120 Hz, decode 7 to 8 ms, network 7
-to 15 ms, none dropped), and a resized window gets a fresh stream at its shape. Not yet tried: the puck's trackpad and
-hands inside a PC screen, sound, and the Mac as the computer.
+Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, which finds his PC; one tap on it streams
+his desktop in a window of its own (AV1 at 120 Hz, decode 7 to 9 ms, network 6 to 15 ms, none dropped) with sound,
+mouse and keyboard; a resized window gets a fresh stream at its shape; unplugging the glasses ends the session on the
+PC and removes its virtual display; plugging them in opens nothing. Not yet tried: the puck's own trackpad and hands
+inside a PC screen, and a Mac as the computer.
 
 ## 1.6.47: Help when Android says the add-on "was denied access"
 
