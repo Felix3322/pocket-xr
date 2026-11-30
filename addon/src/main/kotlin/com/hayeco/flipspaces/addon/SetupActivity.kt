@@ -93,11 +93,17 @@ class SetupActivity : Activity() {
             } else {
                 // 1.3 (Mike, Pocket XR's GitHub build: "App was denied access" on Yes): Android's Restricted settings. An
                 // add-on installed from a file may not turn on either service until the user allows it once in App info.
-                if (restricted()) {
+                // 1.3.3 (Mike: "it should highlight the App Info button first ... and then it should highlight the Agree
+                // and turn on button since thats the next step"): the step to take next is the filled button. Android 17
+                // will not tell the add-on whether it is allowed yet (1.3.2's log: SecurityException reading the op), so
+                // App info counts as done once it has been opened.
+                val restricted = restricted()
+                val appInfoNext = restricted && !appInfoOpened()
+                if (restricted) {
                     addView(text(getString(R.string.addon_restricted_note), 14f, Look.INK_2), gap(12))
-                    addView(button(getString(R.string.addon_app_info), filled = false) { openAppInfo() }, gap(8))
+                    addView(button(getString(R.string.addon_app_info), filled = appInfoNext) { openAppInfo() }, gap(8))
                 }
-                addView(button(Disclosure.AGREE, filled = true) { answer(kind, agreed = true) }, gap(14))
+                addView(button(Disclosure.AGREE, filled = !appInfoNext) { answer(kind, agreed = true) }, gap(14))
                 addView(button(Disclosure.DECLINE, filled = false) { answer(kind, agreed = false) }, gap(8))
             }
         }
@@ -154,10 +160,16 @@ class SetupActivity : Activity() {
     }.getOrDefault(false)
 
     private fun openAppInfo() {
+        // 1.3.3: remembered, so Agree and turn on is the highlighted step when the user comes back.
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_APP_INFO_OPENED, true).apply()
+        Log.i(TAG, "App info opened for Restricted settings; Agree and turn on is the next step")
         runCatching {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
         }.onFailure { Log.w(TAG, "no App info page: ${it.message}") }
     }
+
+    /** 1.3.3: whether App info was opened from here (Restricted settings' first step), so Agree and turn on is next. */
+    private fun appInfoOpened(): Boolean = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_APP_INFO_OPENED, false)
 
     private fun isOn(kind: Disclosure.Kind): Boolean = when (kind) {
         Disclosure.Kind.POINTER -> getSystemService(AccessibilityManager::class.java)
@@ -194,6 +206,8 @@ class SetupActivity : Activity() {
 
     companion object {
         private const val TAG = "PocketXRAddon"
+        private const val PREFS = "setup"
+        private const val KEY_APP_INFO_OPENED = "app_info_opened"
 
         /** Which disclosure to show: [KIND_POINTER] or [KIND_NOTES]; both when absent. */
         const val EXTRA_KIND = "kind"
