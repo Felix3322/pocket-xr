@@ -230,7 +230,9 @@ class TrackpadActivity : Activity(), PadHost {
         val tourPrefs = TourPrefs(this)
         // Opened by Settings for its Menu or the glasses check, the trackpad is there for that: the tour waits, as it does
         // when the trackpad opened by itself.
-        val forSomethingElse = intent.getBooleanExtra(EXTRA_AUTO, false) || intent.getBooleanExtra(EXTRA_MENU, false) || intent.getBooleanExtra(EXTRA_GLASSES_CHECK, false)
+        // Unreleased (Woodboah, an Aura puck): never by itself on an Android XR device, where its glasses steps cannot work.
+        val forSomethingElse = intent.getBooleanExtra(EXTRA_AUTO, false) || intent.getBooleanExtra(EXTRA_MENU, false) || intent.getBooleanExtra(EXTRA_GLASSES_CHECK, false) ||
+            !com.hayeco.flipspaces.core.XrHost.tourMayOpenByItself(XrHomeActivity.isAndroidXr(this))
         val opening = com.hayeco.flipspaces.core.tutorial.Tour.onTrackpadOpen(tourPrefs.memory, openedByItself = forSomethingElse, cover = cover)
         tourPrefs.memory = com.hayeco.flipspaces.core.tutorial.Tour.after(tourPrefs.memory, opening)
         Log.i(TAG, "tour at the trackpad's open: $opening")

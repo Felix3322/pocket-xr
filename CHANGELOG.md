@@ -2,6 +2,45 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.48: Pocket XR on the XREAL Aura's puck, and PC screens without glasses
+
+- **A home of its own on Android XR:** on an Android XR device itself, such as the Aura's puck, the system shows the
+  glasses and makes every app a window, so Pocket XR found no glasses and its tour kept asking for them to be plugged
+  into a phone. There the app's icon now opens a home with the PC screens: each one opens as its own window you can
+  move and size, "Open all PC screens" opens every paired one at once, and each shows the computer it is paired
+  with. The phone's glasses tour and trackpad are left out there: a tour of its own walks through installing Pocket XR on the
+  computer (Windows, Mac, or Linux and the Steam Deck), finding and pairing it, and using the windows.
+- **Plugging the glasses into the puck opens nothing:** the glasses' USB plug-in opened Pocket XR's phone screen,
+  which asked to plug in the glasses and offered the trackpad. On Android XR it is now ignored.
+- **Closing a PC screen's window ends its session at once:** on Android XR, closing a window kills its PC screen
+  within half a second, before it can tell the computer, so the computer kept the session and its extra screen (Pocket
+  XR for Mac for a minute). The Pocket XR home now notices a PC screen closed with its session open and ends that
+  session on the computer for it. Installed on Mike's puck; not yet seen working.
+- **A hidden PC screen carries on where it was:** a window sent to the back loses its picture surface, and coming
+  back started a fresh session, which ended the computer's extra screen and sent its windows to the main screen. It
+  now resumes the same session (back in 0.6 s on the puck).
+- **Computers nearby on the home:** the home lists the computers it finds on the Wi-Fi. Tapping one opens its PC
+  screen, or sets up the first free one with it, so pairing starts from the home.
+- **Unplugging the glasses ends the PC's session:** on the puck a PC screen's window stays on the puck's own display
+  when the glasses are unplugged, so the stream stopped but the computer's session and its extra screen stayed. Now
+  the glasses' display going ends the session and closes the PC screen, as on a phone.
+- **PC screens without glasses:** the phone screen's settings have a PC screens row, so a PC screen can be opened full
+  screen on the phone with no glasses plugged in. Before, PC screens opened only from the Space's launcher.
+- **Leaves the glasses' display to Android XR:** the puck lists the glasses as an ordinary display, and Pocket XR's
+  plug-in watcher took it for glasses plugged into a phone and was ready to open its Space there. On Android XR the
+  watcher and its "glasses ready" notification are now off, and the phone screen's Show on glasses is never offered.
+- **A new device's first PC screen connects at once:** pairing ended as soon as Apollo took the PIN, and the PC screen
+  connected before the PC helper had given the new device its rights, so it said "Apollo is blocking this phone" and
+  needed a second Connect. It now waits for the helper's answer first (at most 15 s).
+- A PC screen opened straight on the device's own display no longer closes itself when Android reports a display
+  change; only one that left a Space panel does.
+
+Tried on Mike's Aura puck (Android 14): the icon opens the PC screens home, which finds his PC; one tap on it streams
+his desktop in a window of its own (AV1 at 120 Hz, decode 7 to 9 ms, network 6 to 15 ms, none dropped) with sound,
+mouse and keyboard; a resized window gets a fresh stream at its shape; unplugging the glasses ends the session on the
+PC and removes its virtual display; plugging them in opens nothing. His Mac (Pocket XR for Mac 0.5.14) streamed to
+the puck too. Not yet tried: the puck's own trackpad and hands inside a PC screen.
+
 ## Add-on 1.3.3: the next step is the highlighted button
 
 - **App info first, then Agree and turn on:** while Android's Restricted settings may still hold the add-on back,
