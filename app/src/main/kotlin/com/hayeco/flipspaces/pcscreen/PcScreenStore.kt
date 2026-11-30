@@ -54,6 +54,16 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
         get() = prefs.getString(KEY_SCREEN_SIZE, "window")?.takeIf { it in PcScreenShape.SIZES } ?: "window"
         set(value) = prefs.edit().putString(KEY_SCREEN_SIZE, value).apply()
 
+    /**
+     * 1.6.51 (rayd108 on Reddit, 30 Nov 2026: "why it's showing a virtual screen not my current pc screens?"): this PC
+     * screen shows the computer's own main screen instead of a new one. The phone then asks for no virtual display, so
+     * Apollo and Pocket XR for Windows stream the main display, at 1920 x 1080 ([PcScreenLink.STREAM_W]); [screenSize]
+     * is not used.
+     */
+    var ownScreen: Boolean
+        get() = prefs.getBoolean(KEY_OWN_SCREEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_OWN_SCREEN, value).apply()
+
     /** Where the PC's sound plays: [SOUNDS] (the glasses, the PC's own speakers, or not at all for this screen). */
     var sound: String
         get() = prefs.getString(KEY_SOUND, "glasses")?.takeIf { it in SOUNDS } ?: "glasses"
@@ -179,6 +189,7 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
         private const val KEY_MAC = "mac"
         private const val KEY_FPS = "fps"
         private const val KEY_SCREEN_SIZE = "screen_size"
+        private const val KEY_OWN_SCREEN = "own_screen"
         private const val KEY_PC_NAME = "pc_name"
         private const val KEY_OPEN_SESSION = "open_session"
         private const val KEY_QUALITY = "quality"
