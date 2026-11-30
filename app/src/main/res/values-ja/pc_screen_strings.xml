@@ -102,6 +102,10 @@
     <string name="pc_screen_size">画面サイズ</string>
     <string name="pc_screen_size_window">ウィンドウ</string>
     <string name="pc_screen_size_help">コンピューターがこの画面を作るサイズです。ウィンドウはウィンドウの形に合わせます。コンピューターの Pocket XR か Apollo が必要です。変更は次の接続から反映されます。</string>
+    <string name="pc_screen_which">画面</string>
+    <string name="pc_screen_which_new">新しい画面</string>
+    <string name="pc_screen_which_own">本体の画面</string>
+    <string name="pc_screen_which_help">新しい画面はコンピューターに画面を1つ追加します。本体の画面はコンピューターのメイン画面をそのまま表示します（Windows と Linux）。変更は次の接続から反映されます。</string>
     <string name="pc_screen_tile_4">PC 画面 4</string>
     <string name="pc_screen_tile_5">PC 画面 5</string>
     <string name="pc_screen_tile_6">PC 画面 6</string>
