@@ -94,4 +94,11 @@ object XrHost {
      */
     fun ignoresGlassesUsb(androidXr: Boolean, action: String?): Boolean =
         androidXr && action == "android.hardware.usb.action.USB_DEVICE_ATTACHED"
+
+    /**
+     * Mike, 29 Nov 2026: Android XR kills a closed PC screen's process before it can end its session. The PC screens
+     * whose session is still open on a computer ([open]) but that have no window now ([live]): their sessions are ended
+     * for them.
+     */
+    fun closedSlots(open: Set<Int>, live: Set<Int>): Set<Int> = open - live
 }

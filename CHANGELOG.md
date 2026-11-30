@@ -12,6 +12,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   computer (Windows, Mac, or Linux and the Steam Deck), finding and pairing it, and using the windows.
 - **Plugging the glasses into the puck opens nothing:** the glasses' USB plug-in opened Pocket XR's phone screen,
   which asked to plug in the glasses and offered the trackpad. On Android XR it is now ignored.
+- **Closing a PC screen's window ends its session at once:** on Android XR, closing a window kills its PC screen
+  within half a second, before it can tell the computer, so the computer kept the session and its extra screen (Pocket
+  XR for Mac for a minute). The Pocket XR home now notices a PC screen closed with its session open and ends that
+  session on the computer for it. Installed on Mike's puck; not yet seen working.
 - **A hidden PC screen carries on where it was:** a window sent to the back loses its picture surface, and coming
   back started a fresh session, which ended the computer's extra screen and sent its windows to the main screen. It
   now resumes the same session (back in 0.6 s on the puck).

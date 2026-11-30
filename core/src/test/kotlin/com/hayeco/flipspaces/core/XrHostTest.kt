@@ -104,4 +104,15 @@ class XrHostTest {
         assertFalse(XrHost.ignoresGlassesUsb(androidXr = true, action = "com.hayeco.flipspaces.SETTINGS"))
         assertFalse(XrHost.ignoresGlassesUsb(androidXr = true, action = "android.intent.action.MAIN"))
     }
+
+    @Test
+    fun aClosedWindowWithItsSessionOpenIsEnded() {
+        assertEquals(setOf(1), XrHost.closedSlots(open = setOf(0, 1), live = setOf(0, 2)))
+    }
+
+    @Test
+    fun openWindowsAndEndedSessionsAreLeftAlone() {
+        assertEquals(emptySet<Int>(), XrHost.closedSlots(open = setOf(0), live = setOf(0)))
+        assertEquals(emptySet<Int>(), XrHost.closedSlots(open = emptySet(), live = emptySet()))
+    }
 }

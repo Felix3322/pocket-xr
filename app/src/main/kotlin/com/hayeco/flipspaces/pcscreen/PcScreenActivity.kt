@@ -907,6 +907,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         val wasStreaming = connection != null || sessionStarted
         stopStream()
         sessionStarted = false
+        store.noteOpenSession(null)
         if ((!wasStreaming && !force) || !store.paired) return
         val address = activeAddress ?: store.address
         val cert = store.serverCert ?: return
@@ -1328,6 +1329,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     override fun connectionStarted() {
         streaming = true
         sessionStarted = true
+        // Unreleased (the Aura puck): the session is open on the computer until this PC screen ends it ([PcScreenCloseWatch]).
+        Thread({ store.noteOpenSession(activeAddress ?: store.address) }, "PcScreen-note").start()
         main.post { startClipboard() }
         main.post {
             setup.visibility = View.GONE
