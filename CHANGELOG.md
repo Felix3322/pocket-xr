@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.50: RayNeo Air 4 Pro and Air 3S Pro level, and the version on Google Play
+
+- **RayNeo Air 4 Pro and Air 3S Pro no longer lie on their side:** their motion sensor sits another way up than the
+  RayNeo GT's, which Pocket XR's RayNeo layout was measured on, so the picture was turned about 90 degrees (a new
+  user's Send logs, Galaxy Z Fold 6). Pocket XR now picks the layout by the RayNeo plugged in: x right, y up, z back for
+  the Air 4 Pro and Air 3S Pro, the GT's own for the GT. Not yet tried on RayNeo glasses.
+- **The version on Google Play:** the Play copy showed its version nowhere (Crr66). The phone screen now says it where
+  the GitHub copy has Check for updates.
+
 ## 1.6.49: the old add-on, on Google Play
 
 - **Google Play offers to remove the old add-on:** Pocket XR from Google Play has the pointer and the phone's
