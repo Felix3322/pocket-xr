@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +85,8 @@ class XrHomeActivity : ComponentActivity() {
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { finder.start() }
                 LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { finder.stop() }
                 val computers = found.map { (name, instances) -> Computer(name, instances, pairedWith(instances)) }
+                // Mike, 29 Nov 2026: the Android XR tour, by itself the first time, else from the home's Tour row.
+                var touring by rememberSaveable { mutableStateOf(androidXr && com.hayeco.flipspaces.core.XrTour.opensByItself(tourSeen(this))) }
                 XrHomeScreen(
                     androidXr = androidXr,
                     slots = slots,
@@ -91,15 +94,31 @@ class XrHomeActivity : ComponentActivity() {
                     onComputer = { tapComputer(it, slots) },
                     onOpen = { openPcScreen(it) },
                     onOpenAll = { XrHost.openAll(slots).forEach { openPcScreen(it) } },
-                    onGetMac = { openUrl(MAC_URL) },
-                    onGetWindows = { openUrl(com.hayeco.flipspaces.pcvr.PcVrHelper.DOWNLOAD_URL) },
+                    onGetMac = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.MAC.url) },
+                    onGetWindows = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.WINDOWS.url) },
+                    onGetLinux = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.LINUX.url) },
                     onSendLogs = { SendLogs.send(this, this) },
+                    onTour = { touring = true },
                     onPhoneLayout = {
                         if (androidXr) choosePhoneLayout(this, true)
                         startActivity(Intent(this, TrackpadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                         if (androidXr) finish()
                     },
                 )
+                if (touring) {
+                    androidx.activity.compose.BackHandler { touring = false; setTourSeen(this) }
+                    XrTourScreen(
+                        computers = computers,
+                        slots = slots,
+                        onComputer = { tapComputer(it, slots) },
+                        onOpenLink = { openUrl(it) },
+                        onShareLink = { shareLink(it) },
+                        onClose = {
+                            touring = false
+                            setTourSeen(this)
+                        },
+                    )
+                }
             }
         }
     }
@@ -147,6 +166,23 @@ class XrHomeActivity : ComponentActivity() {
         }
     }
 
+    /** The computer app's link sent on (mail, messages, another device), to be opened on the computer. */
+    private fun shareLink(url: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        try {
+            startActivity(Intent.createChooser(send, null))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "XR home: nothing to send the link with")
+        }
+    }
+
+    private fun tourSeen(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(TOUR_SEEN, false)
+
+    private fun setTourSeen(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(TOUR_SEEN, true).apply()
+        Log.i(TAG, "XR tour closed")
+    }
+
     private fun openUrl(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -159,7 +195,7 @@ class XrHomeActivity : ComponentActivity() {
         private const val TAG = "FlipSpaces/XrHome"
         private const val PREFS = "xr_home"
         private const val PHONE_LAYOUT = "phone_layout"
-        const val MAC_URL = "https://github.com/pocket-xr/pocket-xr-mac/releases/latest"
+        private const val TOUR_SEEN = "tour_seen"
 
         /** Whether this is an Android XR device ([XrHost.isAndroidXr]), such as the Aura's puck. */
         fun isAndroidXr(context: Context): Boolean = XrHost.isAndroidXr { context.packageManager.hasSystemFeature(it) }
@@ -190,7 +226,9 @@ private fun XrHomeScreen(
     onOpenAll: () -> Unit,
     onGetMac: () -> Unit,
     onGetWindows: () -> Unit,
+    onGetLinux: () -> Unit,
     onSendLogs: () -> Unit,
+    onTour: () -> Unit,
     onPhoneLayout: () -> Unit,
 ) {
     Scaffold { padding ->
@@ -268,6 +306,7 @@ private fun XrHomeScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = onGetMac, shape = RoundedCornerShape(22.dp)) { Text(stringResource(R.string.xr_home_get_mac)) }
                             OutlinedButton(onClick = onGetWindows, shape = RoundedCornerShape(22.dp)) { Text(stringResource(R.string.xr_home_get_windows)) }
+                            OutlinedButton(onClick = onGetLinux, shape = RoundedCornerShape(22.dp)) { Text(stringResource(R.string.xr_home_get_linux)) }
                         }
                     }
                 }
@@ -275,13 +314,17 @@ private fun XrHomeScreen(
             item { XrSection(stringResource(R.string.xr_home_more)) }
             item {
                 XrCard {
+                    if (androidXr) {
+                        XrNavRow(stringResource(R.string.xr_home_tour), stringResource(R.string.xr_home_tour_detail), onTour)
+                        HorizontalDivider(color = Color(Look.RIM), modifier = Modifier.padding(horizontal = 16.dp))
+                    }
                     XrNavRow(com.hayeco.flipspaces.core.LogBundle.BUTTON, com.hayeco.flipspaces.core.LogBundle.WHAT_IS_SENT, onSendLogs)
-                    HorizontalDivider(color = Color(Look.RIM), modifier = Modifier.padding(horizontal = 16.dp))
-                    XrNavRow(
-                        stringResource(if (androidXr) R.string.xr_home_phone_layout else R.string.home_open_trackpad),
-                        stringResource(if (androidXr) R.string.xr_home_phone_layout_detail else R.string.xr_home_trackpad_detail),
-                        onPhoneLayout,
-                    )
+                    // Mike, 29 Nov 2026 (the puck): no Phone layout on Android XR, where the trackpad has no use; a phone
+                    // keeps its way back to the trackpad.
+                    if (!androidXr) {
+                        HorizontalDivider(color = Color(Look.RIM), modifier = Modifier.padding(horizontal = 16.dp))
+                        XrNavRow(stringResource(R.string.home_open_trackpad), stringResource(R.string.xr_home_trackpad_detail), onPhoneLayout)
+                    }
                 }
             }
         }

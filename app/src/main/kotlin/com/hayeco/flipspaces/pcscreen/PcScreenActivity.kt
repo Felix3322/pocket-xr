@@ -679,8 +679,20 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         // Pictures going into the Space's panel do not need this window's surface: the stream carries on (and is held
         // if the window itself goes, [park]). Only a stream drawing on this window stops with it.
         if (decoder?.isOn(holder.surface) == false) return
+        // Unreleased (Mike's Aura puck, 29 Nov 2026): a window sent to the back loses its surface (Android XR took it
+        // about a minute after the window went behind the launcher), and coming back started a fresh session, which
+        // ends the PC's virtual display and sends its windows to the PC's main screen. A stream stopped only because
+        // its window is hidden resumes its own session when the window is back, as a reconnect after a lost
+        // connection does.
+        if (connection != null && wantStream && !isFinishing) {
+            resumeOwnSession = true
+            Log.i(TAG, "the window was hidden while streaming: its session is resumed when the window is back")
+        }
         stopStream()
     }
+
+    /** The stream stopped only because the window was hidden: the next start resumes the PC's session ([surfaceDestroyed]). */
+    @Volatile private var resumeOwnSession = false
 
     /**
      * A stream is being set up (its connect thread has not made the connection yet). The phone test of PC screen 2
@@ -846,7 +858,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 // for now; several will each have their own host instance.
                 // A reconnect after the stream was lost resumes the session instead (NvConnection resumes a running
                 // session of the same app): its virtual display, and the PC's windows on it, stay as they were.
-                val resuming = lostAtMs > 0
+                val resuming = lostAtMs > 0 || resumeOwnSession
+                resumeOwnSession = false
                 val running = runCatching { http.getCurrentGame(http.getServerInfo(true)) }.getOrDefault(0)
                 if (running != 0 && !resuming) {
                     val quit = runCatching { http.quitApp() }

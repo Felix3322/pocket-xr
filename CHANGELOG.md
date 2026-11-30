@@ -8,9 +8,13 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   glasses and makes every app a window, so Pocket XR found no glasses and its tour kept asking for them to be plugged
   into a phone. There the app's icon now opens a home with the PC screens: each one opens as its own window you can
   move and size, "Open all PC screens" opens every paired one at once, and each shows the computer it is paired
-  with. The tour never opens by itself there. "Phone layout" opens the trackpad as on a phone.
+  with. The phone's glasses tour and trackpad are left out there: a tour of its own walks through installing Pocket XR on the
+  computer (Windows, Mac, or Linux and the Steam Deck), finding and pairing it, and using the windows.
 - **Plugging the glasses into the puck opens nothing:** the glasses' USB plug-in opened Pocket XR's phone screen,
   which asked to plug in the glasses and offered the trackpad. On Android XR it is now ignored.
+- **A hidden PC screen carries on where it was:** a window sent to the back loses its picture surface, and coming
+  back started a fresh session, which ended the computer's extra screen and sent its windows to the main screen. It
+  now resumes the same session (back in 0.6 s on the puck).
 - **Computers nearby on the home:** the home lists the computers it finds on the Wi-Fi. Tapping one opens its PC
   screen, or sets up the first free one with it, so pairing starts from the home.
 - **Unplugging the glasses ends the PC's session:** on the puck a PC screen's window stays on the puck's own display
