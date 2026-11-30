@@ -1327,4 +1327,8 @@
     <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
     <string name="sys_addon_restricted">%1$s läuft im Vollbild, und der Zeiger des Pocket XR Add-ons ist aus. Das Add-on stammt aus einer Datei, nicht aus einem App-Store, deshalb fragt Android einmal nach. Wenn der App der Zugriff verweigert wurde, tippe auf App-Info, dann auf das ⋮-Menü, dann auf Eingeschränkte Einstellungen zulassen, dann auf Einrichten. Pocket XR aus Google Play fragt nicht.</string>
     <string name="sys_addon_app_info">App-Info</string>
+    <string name="home_old_addon_title">Du kannst das alte Pocket XR Add-on entfernen</string>
+    <string name="home_old_addon_message">Pocket XR aus Google Play hat den Zeiger und die Handybenachrichtigungen jetzt eingebaut, die separate App Pocket XR Add-on brauchst du also nicht mehr. Deshalb zeigen die Bedienungshilfen auch einen zweiten, ausgegrauten Pocket XR-Zeiger.\n\nEntfernen öffnet ihre App-Info. Tippe dort auf Deinstallieren.</string>
+    <string name="home_old_addon_remove">Entfernen</string>
+    <string name="home_old_addon_not_now">Nicht jetzt</string>
 </resources>

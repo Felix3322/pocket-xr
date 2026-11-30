@@ -1317,4 +1317,8 @@
     <!-- 1.6.47: the add-on is there, its pointer is off, and Android's Restricted settings may block it; %1$s the app -->
     <string name="sys_addon_restricted">%1$s は全画面で表示中で、Pocket XR アドオンのポインターはオフです。アドオンはアプリストアではなくファイルから入れたため、Android が一度確認します。アプリのアクセスが拒否されたと表示されたら、「アプリ情報」、⋮ メニュー、「制限付き設定を許可」の順にタップし、「設定」をタップしてください。Google Play 版の Pocket XR ではこの確認はありません。</string>
     <string name="sys_addon_app_info">アプリ情報</string>
+    <string name="home_old_addon_title">古い Pocket XR Add-on は削除できます</string>
+    <string name="home_old_addon_message">Google Play 版の Pocket XR にはポインターとスマホの通知が組み込まれたため、別アプリの Pocket XR Add-on は不要になりました。ユーザー補助に 2 つ目のグレーの Pocket XR ポインターが表示されるのもそのためです。\n\n「削除」でアプリ情報が開きます。そこで「アンインストール」をタップしてください。</string>
+    <string name="home_old_addon_remove">削除</string>
+    <string name="home_old_addon_not_now">後で</string>
 </resources>
