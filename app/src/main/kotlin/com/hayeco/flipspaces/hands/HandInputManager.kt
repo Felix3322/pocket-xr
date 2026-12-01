@@ -146,6 +146,8 @@ object HandInputManager {
         refresh(context)
         return when (val s = GlassesCameraProvider.status.value) {
             ProviderStatus.Ready, is ProviderStatus.Failed -> {
+                // XREAL Eye: a tap of Start is the one start that may turn the Eye's camera on (Mike, 30 November 2026).
+                GlassesCameraProvider.tapStart = true
                 HandTrackingService.start(context)
                 // 0.5.0: from now on hands start by themselves with the glasses.
                 HandsPrefs(context).autoStart = true

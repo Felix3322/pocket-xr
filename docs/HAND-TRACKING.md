@@ -17,9 +17,22 @@ section 9.
 
 - **Which glasses.** Hands need a camera in the glasses. The XREAL Aura's camera turned out to be a standard USB Video
   Class (UVC) camera that the phone can read over USB, so the route in section 5a works on the Aura. Glasses without a
-  camera have no hand tracking yet. The XREAL One and One Pro can take the XREAL Eye camera add-on, so hand tracking
-  is possible there too, but the Eye does not stream as a standard camera (section 3), so it needs its own camera
-  route. That work is open for the community (help wanted); see `docs/GLASSES.md`.
+  camera have no hand tracking yet. The XREAL One and One Pro can take the XREAL Eye camera add-on; see the XREAL Eye
+  item below.
+- **XREAL Eye (untested in Pocket XR).** From cold a One with the Eye lists no camera on USB. The standalone Eye camera
+  test proved a route on MrPopkorn's One with the Eye (Galaxy S23 Ultra, eye-camera-test 0.5, 30 November 2026), and
+  Pocket XR now follows it (`XrealEyeControl`, core's `XrealEyeCamera` and `XrealHidControl`): SetUsbConfigAll (0xD3)
+  over the glasses' 1024 byte HID control interface, with ncm, ecm, hid_ctrl and uvc0 on and "enable" set (payload
+  45 10 01 00, as Aloim's XRCam sends it). Without "enable" the glasses answer "done" and change nothing. They then
+  leave USB and came back 3.2 s later with a UVC 1.0 camera (bulk endpoint 0x89, 512 B packets). Pocket XR asks for
+  USB access again, selects the streaming interface's alternate setting 0 before the probe and commit (selecting it
+  after the commit stopped the stream), streams HEVC 1920x1080 at 30 fps and decodes it with MediaCodec. In the test
+  that mode gave a first picture 0.7 s after reading started and 439 of 452 frames shown in 14 s. The camera is turned
+  on only when the user taps Start (Hands screen or the trackpad gesture button), never by the plug-in auto start, and
+  turned off again (uvc0 2 with "enable") when hands stop, only if Pocket XR turned it on. The set with "enable" is
+  never sent to the Aura (0x043A): it took Mike's Aura off USB until a replug. Hand tracking itself, the head
+  tracking link during the camera's USB drop, and the camera-off set have not been tried on a One: the project has
+  none.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
   (section 3 says why), the glasses camera is used when it is there, and the phone trackpad always works. All of them
   feed the same pointer, so hands and the trackpad can be used together.
@@ -74,7 +87,7 @@ Debug builds can replay scripted hands through the same pipeline on an emulator:
 | Glasses | Cameras | Hand tracking | Plugs into the Flip? |
 |---|---|---|---|
 | XREAL Air 2 Ultra | Two world-facing tracking cameras | Yes, through XREAL SDK (Unity) on Beam Pro or Galaxy S24+ class phones | Yes, DP alt mode |
-| XREAL One / One Pro | None built in; optional XREAL Eye (12 MP RGB) | No. SDK 3.1.0 added 6DoF with the Eye, not hands | Yes, DP alt mode |
+| XREAL One / One Pro | None built in; optional XREAL Eye (12 MP RGB) | Not in XREAL's SDK (3.1.0 added 6DoF with the Eye, not hands). Pocket XR reads the Eye as its hand camera; untested | Yes, DP alt mode |
 | ROG XREAL R1 | Display glasses | No | Yes, DP alt mode or Thunderbolt |
 | XREAL Aura | Three: one RGB in the bridge, two side sensors for hand tracking | Yes, by Android XR on the puck | Public material said no (glasses into the puck). In our tests, yes: display, USB network and a standard UVC camera |
 
