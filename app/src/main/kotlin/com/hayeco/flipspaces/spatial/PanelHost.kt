@@ -447,6 +447,9 @@ object PanelHost {
                 panelDisplayIds += id
                 reportedDisplayIds += id
                 Log.i(PANEL_TAG, "created display $id for $label ${width}x$height at $dpi dpi, $refreshRate Hz (try $attempt, generation $gen)")
+                // 1.6.52: a PC screen's old task (on a display the Space no longer has) goes first, else this start only
+                // brought it to the front there and the new window stayed grey ([com.hayeco.flipspaces.pcscreen.PcScreenOldTask]).
+                if (packageName == FlipSpacesApp.app.packageName) com.hayeco.flipspaces.pcscreen.PcScreenOldTask.clear(FlipSpacesApp.app, activityName)
                 // 0.5.37: a new instance when the Menu's switch is on.
                 val launchError = h.launchNew(id, packageName, activityName, newInstance)
                 Log.i(PANEL_TAG, "launch $label on display $id: ${launchError ?: "launched"}; ${h.describeDisplay(id)}")
@@ -629,6 +632,8 @@ object PanelHost {
             // task Android moved to the phone (often why its window shows App closed) was brought to the front there by a
             // plain NEW_TASK start, whatever display was asked for. Reopen starts it as a new instance on the window's display
             // (0.5.37's New instance, NEW_TASK | MULTIPLE_TASK): the window gets the app; a copy left on the phone stays there.
+            // 1.6.52: a PC screen is one task (singleTask, so a new instance is not made): its old one goes first.
+            if (packageName == FlipSpacesApp.app.packageName) com.hayeco.flipspaces.pcscreen.PcScreenOldTask.clear(FlipSpacesApp.app, activityName)
             val err = runCatching { h.launchNew(displayId, packageName, activityName, true) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
             Log.i(PANEL_TAG, "reopen $label on display $displayId (a new instance there): ${err ?: "launched"}")
             done(err)

@@ -262,6 +262,32 @@ class SpaceActivity : Activity() {
             lastVote = line
             Log.i(MODE_TAG, line)
         }
+        clearSizeOverride(d)
+    }
+
+    /** 1.6.53: the display a size override was cleared on, so it is tried once a plug-in. */
+    private var sizeClearedOn = -1
+
+    /**
+     * 1.6.53 (MrPopkorn, 3D Full SBS in DeX): DeX's own smaller size on the glasses' display hides the 3840 x 1080 mode from
+     * the Space ([com.hayeco.flipspaces.core.spatial.StereoLayout.sizeOverrideHidesSbs]); cleared through the shell
+     * (`wm size reset`), after which apps get the glasses' own 3840 x 1080.
+     */
+    private fun clearSizeOverride(d: android.view.Display) {
+        val real = android.graphics.Point()
+        @Suppress("DEPRECATION")
+        d.getRealSize(real)
+        val w = d.mode.physicalWidth
+        val h = d.mode.physicalHeight
+        if (!com.hayeco.flipspaces.core.spatial.StereoLayout.sizeOverrideHidesSbs(w, h, real.x, real.y)) return
+        val id = d.displayId
+        if (sizeClearedOn == id) return
+        sizeClearedOn = id
+        Log.i(MODE_TAG, "display $id: the glasses send ${w}x$h but apps are drawn at ${real.x}x${real.y}, a size set on the display (DeX does this without Good Lock's DeX high resolution); clearing it through the shell so 3D side by side gets the whole picture")
+        Thread {
+            val r = com.hayeco.flipspaces.platform.ShizukuBridge.shell(listOf("wm", "size", "reset", "-d", id.toString()))
+            Log.i(MODE_TAG, "size on display $id cleared through the shell: exit ${r.exitCode}, ${r.output.trim().ifEmpty { "no output" }}")
+        }.start()
     }
 
     // ---- 0.5.1: the Presentation fallback ----

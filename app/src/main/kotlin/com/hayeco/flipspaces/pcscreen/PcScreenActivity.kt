@@ -533,6 +533,13 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             store.screenSize = PcScreenShape.SIZES[it]; fillPicture(box)
         }))
         box.addView(kit.text(getString(R.string.pc_screen_size_help), com.hayeco.flipspaces.core.Look.TYPE_CAPTION, com.hayeco.flipspaces.core.Look.INK_2), fullWidth(4f))
+        // 1.6.51: a new screen on the computer, or the computer's own main screen.
+        box.addView(kit.setting(getString(R.string.pc_screen_which), kit.segmented(
+            listOf(getString(R.string.pc_screen_which_new), getString(R.string.pc_screen_which_own)), if (store.ownScreen) 1 else 0,
+        ) {
+            store.ownScreen = it == 1; fillPicture(box)
+        }))
+        box.addView(kit.text(getString(R.string.pc_screen_which_help), com.hayeco.flipspaces.core.Look.TYPE_CAPTION, com.hayeco.flipspaces.core.Look.INK_2), fullWidth(4f))
         box.addView(kit.setting(getString(R.string.pc_screen_smoothness), kit.segmented(listOf(auto, "60 Hz", "120 Hz"), PcScreenQuality.FPS.indexOf(store.fps)) {
             store.fps = PcScreenQuality.FPS[it]; fillPicture(box)
         }))
@@ -603,6 +610,11 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         val address = addressField.text.toString().trim()
         if (address.isEmpty()) return say(getString(R.string.pc_screen_address_needed))
         if (PcScreenAddress.parse(address) == null) return say(getString(R.string.pc_screen_address_bad))
+        // 1.6.52 (MrPopkorn, 30 Nov 2026: his second PC screen showed the first one's picture): an address another PC
+        // screen uses is refused here too, as a tapped PC is ([choose]). Typed in, it went on to a pairing Apollo
+        // already knew ([knownPairing]) and connected, and Apollo gave the same phone its one virtual screen again. The
+        // lower-numbered PC screen keeps the host.
+        sharedWith(address)?.takeIf { it < slot }?.let { return say(getString(R.string.pc_screen_host_taken, it + 1)) }
         store.address = address
         val pin = PairingManager.generatePinString()
         Thread({
@@ -652,7 +664,13 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
 
     private fun connect() {
         if (!store.paired) return say(getString(R.string.pc_screen_pair_first))
-        Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}${sharedWith(store.address)?.let { ", also PC screen ${it + 1}'s host" } ?: ""}")
+        // 1.6.52: a PC screen saved with another's host and port (by an older version, or paired before the other) does
+        // not connect: both would show one picture (MrPopkorn, 30 Nov 2026). The lower-numbered PC screen keeps the host.
+        sharedWith(store.address)?.takeIf { it < slot }?.let { other ->
+            Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address} is PC screen ${other + 1}'s too: not connected")
+            return say(getString(R.string.pc_screen_host_taken, other + 1))
+        }
+        Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}")
         wantStream = true
         main.removeCallbacks(reconnect)
         // The page stays up, saying what happens (connecting, waking the PC), until the picture starts
@@ -818,8 +836,10 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                         return@Thread
                     }
                 }
-                val vd = (xml(info, "VirtualDisplayCapable") == "true" && xml(info, "VirtualDisplayDriverReady") != "false") ||
-                    helperSays?.second == true
+                // 1.6.51: "Its own" (Screen) asks for no virtual display, so the computer streams its main screen.
+                val own = store.ownScreen
+                val vd = !own && ((xml(info, "VirtualDisplayCapable") == "true" && xml(info, "VirtualDisplayDriverReady") != "false") ||
+                    helperSays?.second == true)
                 // 1.6.14: Screen size, the window's shape or a fixed size, where the computer makes the screen.
                 val (w, h) = if (vd) PcScreenShape.forChoice(store.screenSize, windowW, windowH) else (STREAM_W to STREAM_H)
                 shapedToWindow = vd && store.screenSize == "window"
@@ -846,7 +866,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                     .setAudioConfiguration(MoonBridge.AUDIO_CONFIGURATION_STEREO)
                     // Moonlight's default colours, said to the host and to the decoder alike (PcScreenDecoder).
                     // Apollo: a virtual display of this size on the PC, so the PC screen works with the monitors off.
-                    .setVirtualDisplay(true)
+                    // 1.6.51: not when this PC screen shows the computer's own screen ([PcScreenStore.ownScreen]).
+                    .setVirtualDisplay(!own)
                     .setColorSpace(MoonBridge.COLORSPACE_REC_709)
                     .setColorRange(if (store.quality == "sharp") MoonBridge.COLOR_RANGE_FULL else MoonBridge.COLOR_RANGE_LIMITED)
                     // Sound: the PC's own speakers keep playing ("pc"); else the PC goes quiet while it streams.
@@ -873,7 +894,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                     val ready = runCatching { helperHere.first.screenPrepare(helperHere.second, port, w, h, fps) }.getOrDefault(false)
                     Log.i(TAG, "screen-prepare ${w}x$h@$fps on port $port: ${if (ready) "ready" else "not ready"} after ${android.os.SystemClock.uptimeMillis() - t0} ms")
                 }
-                Log.i(TAG, "connecting to $address, app ${app.appName}, ${w}x$h@$fps (${store.fps}), ${kbps / 1000} Mbps (${store.quality}), $others other PC screens streaming, window ${windowW}x$windowH, virtual display $vd, codec ${store.codec}, formats 0x${Integer.toHexString(formats)}${if (resuming) ", resuming after a drop (try $attempt)" else ""}")
+                Log.i(TAG, "connecting to $address, app ${app.appName}, ${w}x$h@$fps (${store.fps}), ${kbps / 1000} Mbps (${store.quality}), $others other PC screens streaming, window ${windowW}x$windowH, virtual display $vd, own screen $own, codec ${store.codec}, formats 0x${Integer.toHexString(formats)}${if (resuming) ", resuming after a drop (try $attempt)" else ""}")
                 if (gen != generation) {
                     Log.i(TAG, "connect: stopped before it connected; not connecting")
                     return@Thread

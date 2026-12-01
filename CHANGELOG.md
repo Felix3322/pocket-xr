@@ -2,6 +2,61 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.55: Send logs includes your PC screens
+
+- **Send logs to Mike now carries what each PC screen did.** Every PC screen runs on its own, and none of them kept
+  a log, so when a PC screen kept connecting and disconnecting (Frank, on the XREAL Aura's puck) the logs had nothing
+  from it. Each PC screen now keeps its own log (pcscreen.log, pcscreen2.log and so on), and Send logs puts them in
+  the zip.
+
+## 1.6.54: every PC screen on a Windows PC is found
+
+- **PC screens 2 and 3 find your Windows PC's other screens.** With Set up my PC done, a PC running several Apollos
+  ("Mike", "MIKE screen 2", "MIKE screen 3") could still show only its main one, so PC screen 2 or 3 said all 1 PC
+  screens were in use (Mike's puck). The network search missed the others, and Windows and Mac PCs answer Pocket XR
+  without naming them. Pocket XR now asks each PC screen's usual port as well, so every screen the PC offers, and
+  Pocket XR for Windows' own host, is listed.
+
+## 1.6.53: 3D Full SBS in Samsung DeX, and the launcher over close windows
+
+- **3D Full SBS works in DeX.** Samsung DeX without Good Lock MultiStar's DeX high resolution gives apps on the
+  glasses a smaller screen (1920x1080) even while the glasses are in their 3840x1080 3D mode, so the Space drew one
+  picture and each eye got a squarish half of it (MrPopkorn, XREAL One). Pocket XR now clears that smaller size
+  through Shizuku when the glasses are in 3D, so the Space gets their whole width. Tried by hand on a Flip 7 with the
+  Aura; not yet tried on a One.
+- **The launcher stays in front of close windows.** With the launcher open, a window closer than the launcher now
+  fades out instead of showing in front of the apps in 3D, and the cursor dot stays on the app under it instead of
+  floating toward you.
+
+## 1.6.52: PC screens after a replug, and one host per PC screen
+
+- **No more grey PC screen window after a replug.** When the glasses' screen came back (plugged in again, or their
+  mode changed), a PC screen could show only a grey window with a display number, until Pocket XR was force closed
+  (MrPopkorn, XREAL One). Its start brought back its old copy where it was, not in the new window. Pocket XR now
+  closes the old copy first, so the PC screen opens in its window. Not yet tried with glasses.
+- **A second PC screen no longer shows the first one's picture.** Typing in the address of a PC another PC screen
+  already uses connected anyway, and Apollo, which gives each phone one virtual monitor, showed the same screen twice
+  (MrPopkorn). Pocket XR now says the host is taken and how to add more screens to the PC (Set up my PC).
+- The Screen choice's help says Mac too: Pocket XR for Mac 0.5.15 shows the Mac's own screens, external monitors
+  included, on PC screens set to "Its own".
+
+## 1.6.51: a PC screen can show the computer's own screen
+
+- **Screen: A new one or Its own** (PC screens, Picture). A PC screen added a new screen to the computer, beside its
+  own, and some people wanted the screen they already use (rayd108 on Reddit). Pick "Its own" and that PC screen shows
+  the computer's main screen as it is, letterboxed if its shape differs. Each PC screen keeps its own choice, and it
+  applies the next time the screen connects. Works with Apollo and Pocket XR for Windows on Windows, and with Pocket XR
+  for Steam Deck 0.7.23 on Linux (KDE Plasma). Tried with a Steam Deck and with Apollo on Windows.
+
+## 1.6.50: RayNeo Air 4 Pro and Air 3S Pro level, and the version on Google Play
+
+- **RayNeo Air 4 Pro and Air 3S Pro no longer lie on their side:** their motion sensor sits another way up than the
+  RayNeo GT's, which Pocket XR's RayNeo layout was measured on, so the picture was turned about 90 degrees (a new
+  user's Send logs, Galaxy Z Fold 6). Pocket XR now picks the layout by the RayNeo plugged in: x right, y up, z back for
+  the Air 4 Pro and Air 3S Pro, the GT's own for the GT. Not yet tried on RayNeo glasses.
+- **The version on Google Play:** the Play copy showed its version nowhere (Crr66). The phone screen now says it where
+  the GitHub copy has Check for updates.
+
 ## 1.6.49: the old add-on, on Google Play
 
 - **Google Play offers to remove the old add-on:** Pocket XR from Google Play has the pointer and the phone's

@@ -192,6 +192,17 @@ fun PhoneScreen(
                         }
                     }
                 }
+            } else {
+                // 1.6.50 (Crr66, 30 Nov 2026: "Playstore says its 48 but in the app I can't see a version number"): a copy
+                // whose updates come from its store still says its version, without the update switch.
+                item {
+                    Text(
+                        stringResource(R.string.home_version_line, com.hayeco.flipspaces.UpdateChecker.installed, "").trim(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
             banner?.let { b -> item { FlatBannerCard(b, onFix) } }
             item { GlassesCard(glasses, hosting) }
