@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.54: every PC screen on a Windows PC is found
+
+- **PC screens 2 and 3 find your Windows PC's other screens.** With Set up my PC done, a PC running several Apollos
+  ("Mike", "MIKE screen 2", "MIKE screen 3") could still show only its main one, so PC screen 2 or 3 said all 1 PC
+  screens were in use (Mike's puck). The network search missed the others, and Windows and Mac PCs answer Pocket XR
+  without naming them. Pocket XR now asks each PC screen's usual port as well, so every screen the PC offers, and
+  Pocket XR for Windows' own host, is listed.
+
 ## 1.6.53: 3D Full SBS in Samsung DeX, and the launcher over close windows
 
 - **3D Full SBS works in DeX.** Samsung DeX without Good Lock MultiStar's DeX high resolution gives apps on the
