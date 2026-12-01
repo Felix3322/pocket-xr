@@ -55,7 +55,10 @@ object CursorDepth {
         val dir = p * (1f / seen)
         var d = seen
         // Seen from the eyes: in front of the nearest window on the line of sight.
-        PanelHitTester.nearest(Ray(Vec3.ZERO, dir), panels)?.let { hit -> if (hit.distance - IN_FRONT_M < d) d = hit.distance - IN_FRONT_M }
+        // 1.6.53 (Mike: over the open launcher "the cursor dot hovers way in front" of the item under it): not while a
+        // launcher or menu is open. It is drawn over the windows (they ghost, and one nearer than it fades out), so a
+        // close window no longer pulls the dot off the launcher toward the eyes.
+        if (openM == null) PanelHitTester.nearest(Ray(Vec3.ZERO, dir), panels)?.let { hit -> if (hit.distance - IN_FRONT_M < d) d = hit.distance - IN_FRONT_M }
         // In front of the open launcher or menu.
         if (openM != null && openM - IN_FRONT_M < d) d = openM - IN_FRONT_M
         d = d.coerceAtLeast(0.1f)
