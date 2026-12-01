@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased: PC VR on the XREAL Aura's puck
+## 1.6.56: PC VR on the XREAL Aura's puck
 
 - **PC VR on Android XR.** On the Aura's puck, Pocket XR's home has a PC VR row. It opens SteamVR from your PC in the
   full space: the Pocket XR PC helper finds your PC and starts SteamVR as on a phone, and the device's own tracking
