@@ -1333,14 +1333,17 @@ class SpaceActivity : Activity() {
         // 0.5.65 (Mike's go): the view needs the glasses' own 2D / 3D state changed: ask them over the
         // control link (the command seen in our own captures of the glasses' USB traffic); Android then offers the
         // wanted mode and this picks it.
-        if (plan.needsGlasses != null && store.autoGlassesView) {
-            val sbs = plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D
-            // 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge (VITURE's SDK); XREAL's over their control link.
-            if (bridgeStereo(store)) {
-                GlassesBridgeStereo.request(this, sbs, "the Space's view needs it") { why -> renderer.say(why, DEPTH_NOTICE_MS) }
-            } else {
-                GlassesDisplayControl.requestStereo(this, sbs)
+        // Bridge test 3 (Crr66, 1 Dec 2026: 3D turned on but not off): VITURE glasses through the Pocket XR Glasses Bridge
+        // are asked from what they offer ([ViewModeChoice.bridgeAsk]), not from [plan]'s text, which reads a 2D view on
+        // their 3D mode as one wide canvas and asks nothing.
+        if (bridgeStereo(store)) {
+            val ask = com.hayeco.flipspaces.core.spatial.ViewModeChoice.bridgeAsk(plan.wanted, triples)
+            if (ask != null && store.autoGlassesView) {
+                GlassesBridgeStereo.request(this, ask, "the Space's view is ${plan.wanted.label}, the glasses show ${if (ask) "2D" else "3D"}") { why -> renderer.say(why, DEPTH_NOTICE_MS) }
             }
+        } else if (plan.needsGlasses != null && store.autoGlassesView) {
+            // XREAL's over their control link.
+            GlassesDisplayControl.requestStereo(this, plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D)
         }
         val refreshLine = com.hayeco.flipspaces.core.spatial.RefreshChoice.line(triples, currentIndex, plan.modeIndex?.takeIf { modes[it].modeId != d.mode.modeId })
         if (refreshLine != loggedRefresh) {
