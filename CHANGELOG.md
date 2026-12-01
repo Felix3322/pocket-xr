@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased: PC VR on the XREAL Aura's puck
+
+- **PC VR on Android XR.** On the Aura's puck, Pocket XR's home has a PC VR row. It opens SteamVR from your PC in the
+  full space: the Pocket XR PC helper finds your PC and starts SteamVR as on a phone, and the device's own tracking
+  moves you in 6DoF. Your hands are SteamVR controllers, a pinch is the trigger. Tried on Mike's puck with Windows:
+  SteamVR at 72 frames a second, walking around, and Beat Saber with hand tracking. Android XR asks once to track your
+  head, hands and room. Phones are unchanged.
+
 ## 1.6.55: Send logs includes your PC screens
 
 - **Send logs to Mike now carries what each PC screen did.** Every PC screen runs on its own, and none of them kept
