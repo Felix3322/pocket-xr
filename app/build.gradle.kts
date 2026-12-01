@@ -19,8 +19,8 @@ android {
         resValue("string", "app_label", if (findProperty("pocketxr.dev") == "true") "Pocket XR Test" else "Pocket XR")
         minSdk = 30
         targetSdk = 36
-        versionCode = 241
-        versionName = "1.6.54"
+        versionCode = 244
+        versionName = "1.6.57"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB
@@ -178,6 +178,9 @@ dependencies {
 
     // OpenXR: the Java side of Monado, built from the pocket-xr branch of our Monado fork (docs/OPENXR.md).
     implementation(files("libs/monado/monado-ipc.aar", "libs/monado/monado-auxiliary.aar"))
+    // PC VR on an Android XR device (pcvr/PcVrXrActivity): the Khronos OpenXR loader, opened only by that activity's
+    // native code (src/main/cpp/pocketxr_pcvr_xr.cpp), to reach the device's own OpenXR runtime.
+    implementation("org.khronos.openxr:openxr_loader_for_android:1.1.49")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

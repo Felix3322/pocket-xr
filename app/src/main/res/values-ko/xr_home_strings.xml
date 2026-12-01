@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">PC 화면을 닫거나 글래스를 뽑으면 컴퓨터의 세션도 함께 끝나요.</string>
     <string name="xr_tour_done_title">모두 준비됐어요</string>
     <string name="xr_tour_done_body">이 투어는 언제든 홈의 ‘Pocket XR 둘러보기’에서 다시 열 수 있어요.</string>
+    <string name="xr_home_pcvr_detail">PC의 SteamVR 게임을 전체 공간에서 플레이하세요.</string>
+    <string name="pcvr_xr_unavailable">이 Pocket XR 빌드에는 PC VR이 없습니다.</string>
+    <string name="pcvr_xr_failed">PC VR을 시작할 수 없습니다: %1$s</string>
 </resources>
