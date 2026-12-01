@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.55: Send logs includes your PC screens
+
+- **Send logs to Mike now carries what each PC screen did.** Every PC screen runs on its own, and none of them kept
+  a log, so when a PC screen kept connecting and disconnecting (Frank, on the XREAL Aura's puck) the logs had nothing
+  from it. Each PC screen now keeps its own log (pcscreen.log, pcscreen2.log and so on), and Send logs puts them in
+  the zip.
+
 ## 1.6.54: every PC screen on a Windows PC is found
 
 - **PC screens 2 and 3 find your Windows PC's other screens.** With Set up my PC done, a PC running several Apollos
