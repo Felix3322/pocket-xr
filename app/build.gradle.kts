@@ -19,11 +19,11 @@ android {
         resValue("string", "app_label", if (findProperty("pocketxr.dev") == "true") "Pocket XR Test" else "Pocket XR")
         minSdk = 30
         targetSdk = 36
-        // A test build for the Pocket XR Glasses Bridge (VITURE), not a release: 1.6.55.1 sits above 1.6.55 and below 1.6.56 for
-        // the update check (core/UpdateCheck.numbers), so the real 1.6.56 is still offered to whoever has this. Its versionCode is
-        // 1.6.55's, so it installs over 1.6.55 from Google Play and Play's next release replaces it.
-        versionCode = 242
-        versionName = "1.6.55.1-bridgetest3"
+        // A test build for the Pocket XR Glasses Bridge (VITURE), not a release: 1.6.57.1 sits above 1.6.57 and below 1.6.58 for
+        // the update check (core/UpdateCheck.numbers), so the real 1.6.58 is still offered to whoever has this. Its versionCode is
+        // 1.6.57's, so it installs over 1.6.57 from Google Play and Play's next release replaces it.
+        versionCode = 244
+        versionName = "1.6.57.1-bridgetest4"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB
@@ -181,6 +181,9 @@ dependencies {
 
     // OpenXR: the Java side of Monado, built from the pocket-xr branch of our Monado fork (docs/OPENXR.md).
     implementation(files("libs/monado/monado-ipc.aar", "libs/monado/monado-auxiliary.aar"))
+    // PC VR on an Android XR device (pcvr/PcVrXrActivity): the Khronos OpenXR loader, opened only by that activity's
+    // native code (src/main/cpp/pocketxr_pcvr_xr.cpp), to reach the device's own OpenXR runtime.
+    implementation("org.khronos.openxr:openxr_loader_for_android:1.1.49")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
