@@ -92,4 +92,26 @@ object XrealEyeCamera {
      */
     fun shouldTurnOff(turnedOnByUs: Boolean, vendorId: Int, productId: Int): Boolean =
         turnedOnByUs && mayEnable(vendorId, productId)
+
+    /** A stream that ended with fewer frames than this counts as short (MrPopkorn's stalled Eye: 3 frames a try). */
+    const val SHORT_STREAM_FRAMES = 30
+
+    /** Short streams in a row before the camera is turned off and on again. */
+    const val SHORT_STREAMS_BEFORE_RESTART = 3
+
+    /** Camera restarts a hands session may make. */
+    const val MAX_RESTARTS = 2
+
+    /**
+     * Whether to turn the Eye's camera off and on again (XREAL Eye test build, MrPopkorn's One, 1 December 2026: after
+     * 5.7 minutes and 17,506 frames the Eye stopped, and every reconnect after that got 3 frames of 322 bytes and
+     * stalled, 2.4 s a try, until hands were stopped). Only in a session the user tapped, which may turn it on again,
+     * after [SHORT_STREAMS_BEFORE_RESTART] short streams in a row, at most [MAX_RESTARTS] times. Whether a restart
+     * brings the picture back is untested.
+     */
+    fun shouldRestartCamera(tapped: Boolean, vendorId: Int, productId: Int, shortStreamsInARow: Int, restartsSoFar: Int): Boolean =
+        tapped && mayEnable(vendorId, productId) && shortStreamsInARow >= SHORT_STREAMS_BEFORE_RESTART && restartsSoFar < MAX_RESTARTS
+
+    /** Counts short streams in a row: [frames] from the stream that just ended, [before] the count so far. */
+    fun shortStreams(before: Int, frames: Long): Int = if (frames < SHORT_STREAM_FRAMES) before + 1 else 0
 }

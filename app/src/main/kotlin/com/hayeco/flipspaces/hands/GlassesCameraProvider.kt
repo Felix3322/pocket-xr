@@ -193,10 +193,20 @@ object GlassesCameraProvider {
 
     private class PreviewFrame(val bitmap: Bitmap, val capturedAtMs: Long)
 
-    /** A frame waiting for detection: still compressed, or already decoded (H.264 and HEVC). */
-    private class Captured(val frame: UvcVideoFrame?, val decoded: Bitmap?, val capturedAtMs: Long, val decodeMs: Long) {
+    /**
+     * A frame waiting for detection: still compressed, or already decoded (H.264 and HEVC). XREAL Eye test build: a
+     * decoded picture goes back to its decoder ([release]) once used or skipped, so the next frame reuses it.
+     */
+    private class Captured(
+        val frame: UvcVideoFrame?,
+        val decoded: Bitmap?,
+        val capturedAtMs: Long,
+        val decodeMs: Long,
+        val release: ((Bitmap) -> Unit)? = null,
+    ) {
         fun recycle() {
             frame?.let { pool.recycle(it.data) }
+            decoded?.let { b -> release?.invoke(b) }
         }
     }
 
@@ -213,6 +223,14 @@ object GlassesCameraProvider {
 
     /** How often this session sent the Eye camera-on set ([XrealEyeCamera.MAX_TURN_ONS]). */
     private var eyeTurnOns = 0
+
+    /** Short Eye streams in a row, and camera restarts this session ([XrealEyeCamera.shouldRestartCamera]). */
+    private var eyeShortStreams = 0
+    private var eyeRestarts = 0
+
+    /** Frames the stream now (or the last one) delivered. */
+    @Volatile
+    private var streamFrames = 0L
 
     /** Pocket XR sent the camera-on set to glasses that listed no camera, so it turns the camera off when hands stop. */
     @Volatile
@@ -275,6 +293,8 @@ object GlassesCameraProvider {
         lastFailure = null
         stopRequested = false
         eyeTurnOns = 0
+        eyeShortStreams = 0
+        eyeRestarts = 0
         events.clear()
         _status.value = ProviderStatus.Running(context.getString(R.string.hands_starting_camera))
         thread = Thread({ supervise(app) }, "FlipSpacesHands").also { it.start() }
@@ -412,6 +432,13 @@ object GlassesCameraProvider {
                         else -> link.error(reason, at)
                     }
                     Log.i(TAG, "Camera link: ${link.message}")
+                    // XREAL Eye test build: a stalled Eye (3 frames a try) is turned off and on again.
+                    if (XrealEyeCamera.isOneSeries(device.vendorId, device.productId)) {
+                        eyeShortStreams = XrealEyeCamera.shortStreams(eyeShortStreams, streamFrames)
+                        if (XrealEyeCamera.shouldRestartCamera(tapStart, device.vendorId, device.productId, eyeShortStreams, eyeRestarts)) {
+                            runCatching { restartEye(context, usb, device, link) }.onFailure { Log.w(TAG, "XREAL Eye camera restart failed", it) }
+                        }
+                    }
                 } finally {
                     HandFeed.reset()
                     synchronized(cycle) { cycle.reset() }
@@ -455,11 +482,33 @@ object GlassesCameraProvider {
         val now = SystemClock.uptimeMillis()
         if (back != null) {
             Log.i(TAG, "XREAL Eye camera on USB after ${now - at} ms: ${GlassesUsbAccess.label(back)}\n${GlassesUsbAccess.interfaces(back)}")
+            // Pocket XR's own replug: no plug-in prompt to wait for (eyetest1: the 12 s wait let a USB camera app take it).
+            UsbPrompt.ownReplug(back.deviceName)
             link.detached(now)
             link.attached(now)
         } else if (!stopRequested) {
             link.error(context.getString(R.string.hands_eye_no_camera_came, XrealEyeCamera.REENUMERATE_TIMEOUT_MS / 1000), now)
         }
+    }
+
+    /**
+     * XREAL Eye test build: the camera off ([XrealEyeControl]), and once the glasses are back without it, the loop turns
+     * it on again as after a tap. Untested whether this brings a stalled Eye back.
+     */
+    private fun restartEye(context: Context, usb: UsbManager, device: UsbDevice, link: CameraLink) {
+        eyeRestarts++
+        eyeShortStreams = 0
+        Log.i(TAG, "XREAL Eye camera stalled (${XrealEyeCamera.SHORT_STREAMS_BEFORE_RESTART} short streams in a row): turning it off and on again (restart $eyeRestarts of at most ${XrealEyeCamera.MAX_RESTARTS})")
+        _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_restarting))
+        val result = XrealEyeControl.set(usb, device, on = false)
+        if (!result.sent) return
+        val back = XrealEyeControl.awaitCamera(usb, XrealEyeCamera.REENUMERATE_TIMEOUT_MS, wantVideo = false) { stopRequested }
+        val now = SystemClock.uptimeMillis()
+        Log.i(TAG, if (back != null) "XREAL Eye camera off; turning it on again" else "XREAL Eye camera off set sent, but the glasses did not come back without the camera in ${XrealEyeCamera.REENUMERATE_TIMEOUT_MS / 1000} s")
+        // Room for the turn-on that follows, whatever this session used before.
+        eyeTurnOns = minOf(eyeTurnOns, XrealEyeCamera.MAX_TURN_ONS - 1)
+        link.detached(now)
+        link.attached(now)
     }
 
     /** XREAL Eye: the camera-off set, to the One series glasses still on USB, when Pocket XR had turned it on. */
@@ -484,6 +533,7 @@ object GlassesCameraProvider {
         // XREAL Eye: alternate setting 0 before the probe, or it streams nothing (eye-camera-test 0.5).
         val s = UvcCameraSession(usb, device, altZeroBeforeProbe = XrealEyeCamera.selectsAltBeforeProbe(device.vendorId, device.productId))
         session = s
+        streamFrames = 0L
         if (stopRequested) return
         var decoder: FrameDecoder? = null
         var mailbox: LatestFrameMailbox<Captured>? = null
@@ -549,6 +599,7 @@ object GlassesCameraProvider {
                         }
                     }
                     tracking.captured(at)
+                    streamFrames++
                     if (first) {
                         first = false
                         val wasLost = link.reconnects
@@ -561,12 +612,16 @@ object GlassesCameraProvider {
                     if (frameDecoder.needsEveryFrame) {
                         // H.264 and HEVC frames depend on the ones before: decode all of them here, skip only decoded ones.
                         val t0 = SystemClock.uptimeMillis()
+                        // XREAL Eye test build: a picture only when the detector has none this fresh waiting (ReuseShelf).
+                        var heldAgeMs: Long? = null
+                        box.holds { heldAgeMs = at - it.capturedAtMs; true }
+                        val picture = com.hayeco.flipspaces.core.uvc.ReuseShelf.wantsPicture(heldAgeMs)
                         val bitmap = try {
-                            frameDecoder.decode(frame)
+                            frameDecoder.decode(frame, picture)
                         } finally {
                             pool.recycle(frame.data)
                         }
-                        if (bitmap != null) box.offer(Captured(null, bitmap, at, SystemClock.uptimeMillis() - t0))
+                        if (bitmap != null) box.offer(Captured(null, bitmap, at, SystemClock.uptimeMillis() - t0, release = frameDecoder::recycle))
                     } else {
                         box.offer(Captured(frame, null, at, 0))
                     }
@@ -718,6 +773,9 @@ object GlassesCameraProvider {
                 preparedImage = square.image
                 preparedWindow = window
                 preparedDecodeMs = decodeMs
+                // XREAL Eye test build: a decoded picture is copied into the square by now (and into the preview), so it
+                // goes back to its decoder; unless the square is that picture itself.
+                if (item.decoded != null && square.image !== item.decoded) item.recycle()
             } catch (e: Exception) {
                 Log.w(TAG, "Frame skipped", e)
                 continue

@@ -67,9 +67,10 @@ object XrealEyeControl {
 
     /**
      * Waits up to [timeoutMs] for XREAL glasses with a camera on USB after the camera-on set (they leave and come
-     * back; 3.2 s on MrPopkorn's One). Returns the new device, or null on time out or when [stop] says so.
+     * back; 3.2 s on MrPopkorn's One), or, with [wantVideo] false, without one after the camera-off set. Returns the
+     * device, or null on time out or when [stop] says so.
      */
-    fun awaitCamera(usb: UsbManager, timeoutMs: Long, stop: () -> Boolean): UsbDevice? {
+    fun awaitCamera(usb: UsbManager, timeoutMs: Long, wantVideo: Boolean = true, stop: () -> Boolean): UsbDevice? {
         val start = SystemClock.uptimeMillis()
         var last = ""
         while (!stop() && SystemClock.uptimeMillis() - start < timeoutMs) {
@@ -79,7 +80,7 @@ object XrealEyeControl {
                 Log.i(TAG, "%.1f s after the Eye camera set: %s".format((SystemClock.uptimeMillis() - start) / 1000.0, now))
                 last = now
             }
-            glasses.firstOrNull { hasVideo(it) }?.let { return it }
+            glasses.firstOrNull { hasVideo(it) == wantVideo }?.let { return it }
             SystemClock.sleep(POLL_MS)
         }
         return null

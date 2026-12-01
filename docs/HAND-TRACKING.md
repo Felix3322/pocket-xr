@@ -30,9 +30,27 @@ section 9.
   that mode gave a first picture 0.7 s after reading started and 439 of 452 frames shown in 14 s. The camera is turned
   on only when the user taps Start (Hands screen or the trackpad gesture button), never by the plug-in auto start, and
   turned off again (uvc0 2 with "enable") when hands stop, only if Pocket XR turned it on. The set with "enable" is
-  never sent to the Aura (0x043A): it took Mike's Aura off USB until a replug. Hand tracking itself, the head
-  tracking link during the camera's USB drop, and the camera-off set have not been tried on a One: the project has
-  none.
+  never sent to the Aura (0x043A): it took Mike's Aura off USB until a replug.
+- **XREAL Eye, first test build (1.6.52.1-eyetest1, MrPopkorn's One with the Eye and Galaxy S23 Ultra, 1 December
+  2026).** Seen in his log: the camera-on set worked twice (the glasses came back with the camera in 3.3 s and 2.0 s),
+  hands tracked from the Eye's picture for 5.7 minutes (17,506 frames, about 50 a second although 30 were agreed),
+  and head tracking came back after each USB drop. Problems in the same log, and what changed after it:
+  - The Space's Hands button only named the missing camera permission and USB access. A tapped start now asks for
+    both (Android's prompts on the phone) and starts hands once they are given.
+  - After the camera-on set Pocket XR waited 12 s for Android's plug-in prompt before asking for USB access, and a USB
+    camera app Android opened took the camera: Pocket XR's reads then hung for 34 s. It now asks at once after its own
+    replug, and a watchdog gives up on reads that stop returning for 8 s and says another app may have the camera.
+  - The view came back tilted about 54 degrees off gravity after the USB drop (the head moved while the link was down)
+    and stayed so until head tracking restarted. A gap in the sensor stream now re-aligns roll and pitch from gravity,
+    as at a start (core's HeadFusion). The 45 degree tilt he linked to the pointer service is this.
+  - Decoding the HEVC picture allocated 230 to 390 MB a second (about 2 s of every 10 in garbage collection) and took
+    37 to 57 ms a frame on the USB thread; and MediaPipe moved to the CPU to make room for an NPU the S23 Ultra does not
+    have. Pictures are now reused, made only when the detector has no fresh one waiting, and MediaPipe stays on the GPU
+    on phones without that NPU. His pointer tracked 7 to 22 hands a second, 100 to 250 ms behind; that is the shake.
+  - After 5.7 minutes the Eye stopped sending; every reconnect got 3 frames of 322 bytes and stalled. Three such short
+    streams in a row now turn the camera off and on again, at most twice a session. Why it stopped is not known.
+  None of these changes has been tried on a One yet. The Eye's own field of view and position are not known to Pocket
+  XR, which still aims with the Aura camera's numbers.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
   (section 3 says why), the glasses camera is used when it is there, and the phone trackpad always works. All of them
   feed the same pointer, so hands and the trackpad can be used together.

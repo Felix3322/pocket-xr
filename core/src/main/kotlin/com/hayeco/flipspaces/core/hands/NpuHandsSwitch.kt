@@ -40,11 +40,15 @@ object NpuHandsSwitch {
      * What the feeding thread does between two frames. [wanted] is the setting now, [npuActive] the NPU running the
      * frames, [built] models waiting to be swapped in, [building] a build still running, [failed] the NPU could not be
      * built since it was last switched on (not this phone, or its models failed), [mediaPipeOnGpu] where MediaPipe runs.
+     * [phoneHasNpu] false (a phone the models are not compiled for): nothing to switch to, so MediaPipe stays where it is
+     * (XREAL Eye test build, MrPopkorn's S23 Ultra, 1 December 2026: MediaPipe went to the CPU to make room for an NPU
+     * the phone does not have, and stayed there, 50 to 80 ms a hand frame).
      */
-    fun step(wanted: Boolean, npuActive: Boolean, built: Boolean, building: Boolean, failed: Boolean, mediaPipeOnGpu: Boolean): Step = when {
+    fun step(wanted: Boolean, npuActive: Boolean, built: Boolean, building: Boolean, failed: Boolean, mediaPipeOnGpu: Boolean, phoneHasNpu: Boolean = true): Step = when {
         !wanted && npuActive -> Step.DROP
         !wanted && built -> Step.DISCARD
         !wanted -> Step.KEEP
+        !phoneHasNpu && !npuActive && !built -> Step.KEEP
         npuActive -> Step.KEEP
         built -> Step.INSTALL
         building || failed -> Step.KEEP

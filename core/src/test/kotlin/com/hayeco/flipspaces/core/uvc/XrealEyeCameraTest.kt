@@ -158,5 +158,26 @@ class XrealEyeCameraTest {
         assertNull(XrealHidControl.parse(b, b.size))
     }
 
+    // ---- A stalled camera (MrPopkorn's eyetest1 log: 3 frames a try after 5.7 minutes) ----
+
+    @Test fun shortStreamsAreCountedAndALongOneClearsThem() {
+        var n = 0
+        repeat(3) { n = XrealEyeCamera.shortStreams(n, 3) }
+        assertEquals(3, n)
+        assertEquals(0, XrealEyeCamera.shortStreams(n, 17_506))
+    }
+
+    @Test fun threeShortStreamsRestartTheCameraAtMostTwice() {
+        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 2, restartsSoFar = 0))
+        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 0))
+        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 1))
+        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 2))
+    }
+
+    @Test fun noRestartWithoutATapOrOnTheAura() {
+        assertFalse(XrealEyeCamera.shouldRestartCamera(false, xreal, one, 5, 0))
+        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, aura, 5, 0))
+    }
+
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 }
