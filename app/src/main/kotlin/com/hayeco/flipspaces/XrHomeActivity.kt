@@ -94,6 +94,7 @@ class XrHomeActivity : ComponentActivity() {
                     onComputer = { tapComputer(it, slots) },
                     onOpen = { openPcScreen(it) },
                     onOpenAll = { XrHost.openAll(slots).forEach { openPcScreen(it) } },
+                    onPcVr = { openPcVr() },
                     onGetMac = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.MAC.url) },
                     onGetWindows = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.WINDOWS.url) },
                     onGetLinux = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.LINUX.url) },
@@ -167,6 +168,12 @@ class XrHomeActivity : ComponentActivity() {
     }
 
     /** The computer app's link sent on (mail, messages, another device), to be opened on the computer. */
+    /** PC VR in the full space (Android XR only): its own task, so the home stays as it was behind it. */
+    private fun openPcVr() {
+        Log.i(TAG, "XR home: PC VR")
+        startActivity(Intent(this, com.hayeco.flipspaces.pcvr.PcVrXrActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     private fun shareLink(url: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
         try {
@@ -224,6 +231,7 @@ private fun XrHomeScreen(
     onComputer: (Computer) -> Unit,
     onOpen: (Int) -> Unit,
     onOpenAll: () -> Unit,
+    onPcVr: () -> Unit,
     onGetMac: () -> Unit,
     onGetWindows: () -> Unit,
     onGetLinux: () -> Unit,
@@ -264,6 +272,10 @@ private fun XrHomeScreen(
                 ) {
                     Text(stringResource(if (slots.any { it is XrHost.Slot.Ready }) R.string.xr_home_open_all else R.string.xr_home_set_up_first))
                 }
+            }
+            // Unreleased (1 Dec 2026): PC VR, SteamVR from the PC in the full space, on Android XR only.
+            if (androidXr) item {
+                XrCard { XrNavRow(stringResource(R.string.sys_pcvr_name), stringResource(R.string.xr_home_pcvr_detail), onPcVr) }
             }
             item { XrSection(stringResource(R.string.xr_home_nearby)) }
             item {

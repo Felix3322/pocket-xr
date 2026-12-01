@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">關閉電腦螢幕或拔下眼鏡，電腦上的工作階段也會隨之結束。</string>
     <string name="xr_tour_done_title">一切就緒</string>
     <string name="xr_tour_done_body">隨時可以從主畫面的「Pocket XR 導覽」再次開啟此導覽。</string>
+    <string name="xr_home_pcvr_detail">在全空間中玩電腦上的 SteamVR 遊戲。</string>
+    <string name="pcvr_xr_unavailable">此版本的 Pocket XR 不包含 PC VR。</string>
+    <string name="pcvr_xr_failed">PC VR 無法啟動：%1$s</string>
 </resources>

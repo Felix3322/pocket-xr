@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">Si cierras una pantalla del PC o desconectas las gafas, la sesión del ordenador termina con ella.</string>
     <string name="xr_tour_done_title">Todo listo</string>
     <string name="xr_tour_done_body">Vuelve a abrir este recorrido cuando quieras desde «Recorrido por Pocket XR» en el inicio.</string>
+    <string name="xr_home_pcvr_detail">Juega a juegos de SteamVR de tu PC en el espacio completo.</string>
+    <string name="pcvr_xr_unavailable">PC VR no está en esta versión de Pocket XR.</string>
+    <string name="pcvr_xr_failed">PC VR no pudo iniciarse: %1$s</string>
 </resources>
