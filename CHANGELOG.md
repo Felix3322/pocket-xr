@@ -2,6 +2,17 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.53: 3D Full SBS in Samsung DeX, and the launcher over close windows
+
+- **3D Full SBS works in DeX.** Samsung DeX without Good Lock MultiStar's DeX high resolution gives apps on the
+  glasses a smaller screen (1920x1080) even while the glasses are in their 3840x1080 3D mode, so the Space drew one
+  picture and each eye got a squarish half of it (MrPopkorn, XREAL One). Pocket XR now clears that smaller size
+  through Shizuku when the glasses are in 3D, so the Space gets their whole width. Tried by hand on a Flip 7 with the
+  Aura; not yet tried on a One.
+- **The launcher stays in front of close windows.** With the launcher open, a window closer than the launcher now
+  fades out instead of showing in front of the apps in 3D, and the cursor dot stays on the app under it instead of
+  floating toward you.
+
 ## 1.6.52: PC screens after a replug, and one host per PC screen
 
 - **No more grey PC screen window after a replug.** When the glasses' screen came back (plugged in again, or their
