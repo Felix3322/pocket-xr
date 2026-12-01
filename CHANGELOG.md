@@ -2,6 +2,12 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.57: Pocket XR stays available on every device
+
+- 1.6.56's PC VR for the XREAL Aura's puck runs in landscape, which made Google Play treat a landscape screen as
+  required and drop a few devices (some car systems and one tablet). Pocket XR now says landscape is not required.
+  Nothing else changes.
+
 ## 1.6.56: PC VR on the XREAL Aura's puck
 
 - **PC VR on Android XR.** On the Aura's puck, Pocket XR's home has a PC VR row. It opens SteamVR from your PC in the

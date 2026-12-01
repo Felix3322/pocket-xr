@@ -59,6 +59,9 @@
 
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- 1.6.57 (Play, 1 Dec 2026: 1.6.56 would have dropped 1 tablet and 7 cars): PC VR on the puck runs in landscape
+         (pcvr/PcVrXrActivity), which makes Android ask for a landscape screen on every device. Not needed for the rest. -->
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
 
     <!-- Lets the launcher query see every app with a home screen icon (package visibility, API 30+). -->
     <queries>
