@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">Закройте экран PC или отключите очки, и сеанс на компьютере тоже завершится.</string>
     <string name="xr_tour_done_title">Всё готово</string>
     <string name="xr_tour_done_body">Этот тур можно открыть снова в любое время через «Тур по Pocket XR» на главной.</string>
+    <string name="xr_home_pcvr_detail">Играйте в игры SteamVR с вашего ПК в полном пространстве.</string>
+    <string name="pcvr_xr_unavailable">В этой сборке Pocket XR нет PC VR.</string>
+    <string name="pcvr_xr_failed">Не удалось запустить PC VR: %1$s</string>
 </resources>

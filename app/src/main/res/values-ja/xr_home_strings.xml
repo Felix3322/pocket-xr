@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">PC 画面を閉じるかグラスを外すと、コンピューターのセッションも終わります。</string>
     <string name="xr_tour_done_title">準備完了</string>
     <string name="xr_tour_done_body">このツアーは、ホームの「Pocket XR のツアー」からいつでも開けます。</string>
+    <string name="xr_home_pcvr_detail">PCのSteamVRゲームをフルスペースでプレイします。</string>
+    <string name="pcvr_xr_unavailable">このPocket XRのビルドにはPC VRが含まれていません。</string>
+    <string name="pcvr_xr_failed">PC VRを開始できませんでした: %1$s</string>
 </resources>

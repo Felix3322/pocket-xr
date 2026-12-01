@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">Schließt du einen PC-Bildschirm oder steckst die Brille ab, endet auch die Sitzung auf dem Computer.</string>
     <string name="xr_tour_done_title">Alles bereit</string>
     <string name="xr_tour_done_body">Du kannst diese Tour jederzeit über „Tour durch Pocket XR“ auf der Startseite erneut öffnen.</string>
+    <string name="xr_home_pcvr_detail">SteamVR-Spiele von deinem PC im vollen Raum spielen.</string>
+    <string name="pcvr_xr_unavailable">PC VR ist in dieser Version von Pocket XR nicht enthalten.</string>
+    <string name="pcvr_xr_failed">PC VR konnte nicht starten: %1$s</string>
 </resources>
