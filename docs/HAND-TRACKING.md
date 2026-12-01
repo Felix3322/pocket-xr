@@ -49,6 +49,15 @@ section 9.
     on phones without that NPU. His pointer tracked 7 to 22 hands a second, 100 to 250 ms behind; that is the shake.
   - After 5.7 minutes the Eye stopped sending; every reconnect got 3 frames of 322 bytes and stalled. Three such short
     streams in a row now turn the camera off and on again, at most twice a session. Why it stopped is not known.
+- **XREAL Eye, second test build (1.6.52.2-eyetest2, the same One and phone, 1 December 2026).** Seen in his log: the
+  Hands button asked for USB access and started hands; the camera came on in 2.6 s and USB access was asked for at once;
+  hands streamed for 1 minute 48 s (5,739 frames); then the same stall (3 frames a try), and the restart turned the camera
+  off and on (2.4 s and 1.6 s), after which the USB access prompt was not answered. He saw Android open a USB camera app
+  each time the camera came on; it streamed for a few seconds and froze, so the two apps took the camera from each other.
+  The One series was not in Pocket XR's plug-in device filter, so Android offered only that app. It is now, only while
+  the Eye's camera is on USB (video class): Android offers Pocket XR, and "Always" gives it the camera with no prompt at
+  each turn on. A USB camera app set to open by default still opens; clearing its default (Android's Settings, Apps,
+  that app, Set as default) stops it.
   None of these changes has been tried on a One yet. The Eye's own field of view and position are not known to Pocket
   XR, which still aims with the Aura camera's numbers.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
