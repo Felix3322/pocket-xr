@@ -536,6 +536,7 @@ class SpaceActivity : Activity() {
         SpaceSession.flatFor = SpaceSession.FlatFor(app, why, SystemClock.elapsedRealtime())
         Log.i(MODE_TAG, "${app.label} protects its video and the glasses show 3D side by side, which would put a different half of it in each eye: the glasses are asked for 2D first, and it opens once they show it ($why)")
         GlassesDisplayControl.userWantsStereo("${app.label} opens in 2D")
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
         // If the glasses never switch, it opens anyway after the wait, on whichever Space is up then.
         main.postDelayed({ alive()?.recheckFlat() }, com.hayeco.flipspaces.core.spatial.ProtectedFlat.WAIT_MS + 200)
@@ -551,6 +552,7 @@ class SpaceActivity : Activity() {
             SpaceSession.flatFor = null
             Log.i(MODE_TAG, "${p.app.label} is no longer over the Space: the 2D held for it is let go")
             GlassesDisplayControl.userWantsStereo("${p.app.label} is gone: back to the view")
+            GlassesBridgeStereo.userAsked()
             return null
         }
         return p
@@ -562,6 +564,7 @@ class SpaceActivity : Activity() {
         SpaceSession.flatFor = null
         Log.i(MODE_TAG, "$why: the 2D held for ${p.app.label} is let go, and the view's ${SpaceStore(this).view.label} is asked for again")
         GlassesDisplayControl.userWantsStereo("$why: back to the view")
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 

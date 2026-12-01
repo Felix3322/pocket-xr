@@ -998,6 +998,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun screenHint(screen: com.hayeco.flipspaces.core.spatial.GlassesScreen, sbs: Boolean) {
         // Not over the view's own hint (the glasses' 3D button), which comes first. Nothing about 3D in Ultrawide.
         if (viewPlan?.met == false || ultrawide) return
+        // Bridge test 4 (Crr66, VITURE Luma XR: "Volle Ansicht: 3D-Modus" in 2D, and which 3D is meant): the hint is about
+        // XREAL's own menu (their 2D screen is smaller than their 3D one, Display size); other glasses have neither.
+        if (!store.model.isXreal) return
         // 0.5.27: in 2D, once, how to get the full view (their 3D mode at 100 %); in 3D, the
         // size to set on them while it is under 100 % or only the phone's default ([com.hayeco.flipspaces.core.spatial.FullViewHint]).
         val text = com.hayeco.flipspaces.core.spatial.FullViewHint.hint(sbs, screen, store.screenSet(sbs)) ?: return
@@ -3978,7 +3981,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.6.42 (Mike's Aura in 3D: Netflix across the whole 3840x1080, a different half in each eye): 2D first.
         if (!flatChecked) {
             val sideBySide = viewPlan?.draws == com.hayeco.flipspaces.core.spatial.StereoMode.SIDE_BY_SIDE
-            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, store.model.isXreal && store.autoGlassesView)) {
+            // Bridge test 4 (Crr66: Netflix opened across both halves of his Luma XR in 3D): VITURE glasses through the Pocket XR
+            // Glasses Bridge are switched to 2D too.
+            val switchable = (store.model.isXreal || GlassesBridgeStereo.available(context, store.model)) && store.autoGlassesView
+            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, switchable)) {
                 com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.SWITCH_TO_2D_FIRST -> {
                     activity.runOnUiThread { activity.flatForProtected(app, why) }
                     return

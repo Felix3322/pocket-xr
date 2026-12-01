@@ -101,7 +101,15 @@ class GlassesBridgeLink private constructor(
 
     override fun read(out: ArrayList<ImuReport>): Int {
         out.clear()
-        val first = queue.poll(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+        // Bridge test 4 (Crr66's log, 1 Dec 2026: after "no user for 15 s; stopping the stream" the head thread went on and
+        // later fought a new one for the glasses): poll's InterruptedException clears the thread's interrupt, so the head
+        // loop read a lost stream, not a stop, and carried on. The interrupt is put back and the stream ends.
+        val first = try {
+            queue.poll(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return -1
+        }
         if (first != null) out.addAll(first)
         while (true) out.addAll(queue.poll() ?: break)
         if (out.isEmpty() && (ended != null || connection.lost)) return -1
@@ -144,7 +152,13 @@ class GlassesBridgeLink private constructor(
             ready.countDown()
         }
 
-        fun await(ms: Long): IGlassesBridge? = if (ready.await(ms, TimeUnit.MILLISECONDS)) bridge else null
+        /** Null when the bind took longer than [ms], or the thread was interrupted (its interrupt is kept, so it stops). */
+        fun await(ms: Long): IGlassesBridge? = try {
+            if (ready.await(ms, TimeUnit.MILLISECONDS)) bridge else null
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        }
     }
 
     companion object {

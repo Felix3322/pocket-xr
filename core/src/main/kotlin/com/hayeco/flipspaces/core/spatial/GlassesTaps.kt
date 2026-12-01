@@ -106,15 +106,7 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
 
     private fun judge(j: Jolt, lasted: Double) {
         val gap = if (taps.isEmpty()) null else j.start - taps.last()
-        val why = when {
-            j.peak < tapG -> "too soft (under %.2f g)".format(java.util.Locale.ROOT, tapG)
-            j.jerk < jerkG -> "not sharp (a tap jumps %.2f g within 3 ms)".format(java.util.Locale.ROOT, jerkG)
-            lasted > SPIKE_MAX_S -> "too long (a tap is under ${(SPIKE_MAX_S * 1000).toInt()} ms)"
-            j.quiet < QUIET_BEFORE_S -> "too soon after other movement"
-            j.turn >= TURN_MAX -> "the head was turning"
-            gap != null && gap < TAP_GAP_MIN_S -> "too soon after the last tap"
-            else -> null
-        }
+        val why = whyNot(j.peak, j.jerk, lasted, j.quiet, j.turn, gap)
         val verdict = if (why == null) {
             if (gap != null && gap > TAP_GAP_MAX_S) taps.clear()
             taps += j.start
@@ -127,6 +119,28 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
             gap?.let { "%.0f ms".format(java.util.Locale.ROOT, it * 1000) } ?: "none", verdict,
         ))
     }
+
+    /**
+     * Why a jolt that peaked at [peak] g, jumped [jerk] g within 3 ms, lasted [lasted] s, came [quiet] s after the last
+     * jolt with the head turning [turn] rad/s and [gap] s after the last tap (null for none) is not a tap; null when it is.
+     */
+    internal fun whyNot(peak: Double, jerk: Double, lasted: Double, quiet: Double, turn: Double, gap: Double?): String? = when {
+        peak < tapG -> "too soft (under %.2f g)".format(java.util.Locale.ROOT, tapG)
+        jerk < jerkG -> "not sharp (a tap jumps %.2f g within 3 ms)".format(java.util.Locale.ROOT, jerkG)
+        lasted > spikeMax(jerk) -> "too long (a tap is under ${(spikeMax(jerk) * 1000).toInt()} ms)"
+        quiet < QUIET_BEFORE_S -> "too soon after other movement"
+        turn >= TURN_MAX -> "the head was turning"
+        gap != null && gap < TAP_GAP_MIN_S -> "too soon after the last tap"
+        else -> null
+    }
+
+    /**
+     * Bridge test 4 (Crr66, VITURE Luma XR through the Glasses Bridge, 1 Dec 2026: "tapping very rarely works"): his firm
+     * taps jumped 0.85 to 2.98 g within 3 ms but the frame swung for 170 to 300 ms, so [SPIKE_MAX_S] turned them all down
+     * as "too long". A jump that sharp is never head movement (that stays under 0.10 g), so such a jolt may last up to
+     * [SHARP_SPIKE_MAX_S].
+     */
+    private fun spikeMax(jerk: Double): Double = if (jerk >= SHARP_JERK_G) SHARP_SPIKE_MAX_S else SPIKE_MAX_S
 
     private fun log(t: Double, line: String) {
         val l = onLog ?: return
@@ -149,6 +163,8 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
         const val JERK_S = 0.003
         const val SETTLE_S = 0.008
         const val SPIKE_MAX_S = 0.15
+        const val SHARP_JERK_G = 0.5
+        const val SHARP_SPIKE_MAX_S = 0.25
         const val QUIET_BEFORE_S = 0.06
         val TURN_MAX = Math.toRadians(60.0)
         const val TAP_GAP_MIN_S = 0.2
