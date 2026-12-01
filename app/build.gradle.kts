@@ -178,6 +178,9 @@ dependencies {
 
     // OpenXR: the Java side of Monado, built from the pocket-xr branch of our Monado fork (docs/OPENXR.md).
     implementation(files("libs/monado/monado-ipc.aar", "libs/monado/monado-auxiliary.aar"))
+    // PC VR on an Android XR device (pcvr/PcVrXrActivity): the Khronos OpenXR loader, opened only by that activity's
+    // native code (src/main/cpp/pocketxr_pcvr_xr.cpp), to reach the device's own OpenXR runtime.
+    implementation("org.khronos.openxr:openxr_loader_for_android:1.1.49")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
