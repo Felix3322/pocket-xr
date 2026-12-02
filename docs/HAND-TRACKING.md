@@ -79,6 +79,12 @@ section 9.
   7). Pocket XR now rests 13 s after a stop before streaming again (XrealEyeCamera.settleFromMs), turns the camera off
   and on after two short streams rather than three, and if the glasses do not come back after the off set it stops
   hands and asks for a re-plug. Whether the rest brings the picture back is untested.
+  Also in that log: on the GPU the hand model tracked 22 to 28 fps about 50 ms behind; the Space's guard moved it to the
+  CPU (the Space missed 20 % of its frames) and it never came back, tracking 10 to 20 fps, 140 to 270 ms behind, which
+  he saw as a shaking pointer. The way back to the GPU waits while "Hands on the NPU" is wanted, and that setting was on
+  although his S23 Ultra has no NPU for the models. Now the setting counts only on a phone with the NPU
+  (NpuHandsSwitch.inPlay). He also asked for a sign in the glasses while hands start: the glasses now count down the
+  settle wait and say when hand tracking is ready (GlassesNotice). Neither is tried on a One yet.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
   (section 3 says why), the glasses camera is used when it is there, and the phone trackpad always works. All of them
   feed the same pointer, so hands and the trackpad can be used together.

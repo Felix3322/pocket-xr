@@ -207,4 +207,12 @@ class XrealEyeCameraTest {
         assertEquals(13_000L, XrealEyeCamera.settleWaitMs(XrealEyeCamera.settleFromMs(1_000L, 90_000L), 90_000L))
         assertEquals(0L, XrealEyeCamera.settleWaitMs(XrealEyeCamera.settleFromMs(1_000L, 90_000L), 103_000L))
     }
+
+    @Test fun theGlassesCountdownRoundsUpToWholeSeconds() {
+        assertEquals(0, XrealEyeCamera.secondsLeft(0L))
+        assertEquals(1, XrealEyeCamera.secondsLeft(1L))
+        assertEquals(1, XrealEyeCamera.secondsLeft(1_000L))
+        assertEquals(13, XrealEyeCamera.secondsLeft(12_597L))
+        assertEquals(13, XrealEyeCamera.secondsLeft(XrealEyeCamera.SETTLE_MS))
+    }
 }

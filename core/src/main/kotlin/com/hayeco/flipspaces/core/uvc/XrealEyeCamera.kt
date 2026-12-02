@@ -111,6 +111,13 @@ object XrealEyeCamera {
      * stalled (15 of 15), as streams started right after the camera appeared did. So the settle wait also counts from
      * the last stop: the later of the two. Untested whether a rest brings the picture back.
      */
+    /**
+     * XREAL Eye test 6 (MrPopkorn: "when we toggle on the hand tracking ... we could see through the glasses a small
+     * loading bar until the hand tracking is ready"): the whole seconds left of a settle wait of [waitMs], for the line
+     * said on the glasses; at least 1 while any wait is left.
+     */
+    fun secondsLeft(waitMs: Long): Int = if (waitMs <= 0L) 0 else ((waitMs + 999L) / 1000L).toInt()
+
     fun settleFromMs(cameraUpAtMs: Long?, stoppedAtMs: Long?): Long? = when {
         cameraUpAtMs == null -> stoppedAtMs
         stoppedAtMs == null -> cameraUpAtMs

@@ -82,6 +82,9 @@ object GlassesCameraProvider {
     @Volatile
     var npuHandsWanted: Boolean = true
 
+    /** Eye test 6: the NPU setting holds MediaPipe back only on a phone that has the NPU ([NpuHandsSwitch.inPlay]). */
+    private fun npuInPlay(): Boolean = com.hayeco.flipspaces.core.hands.NpuHandsSwitch.inPlay(npuHandsWanted, NpuHandEngine.phoneHasNpu)
+
     /** Largest square bitmap handed to MediaPipe (core's DetectionWindow.maxOutputSide). */
     private const val MAX_INPUT_SIDE = 640
 
@@ -231,6 +234,14 @@ object GlassesCameraProvider {
     /** XREAL Eye test 4: the USB device name of the Eye camera Pocket XR last turned on, and when it appeared. */
     @Volatile
     private var eyeCameraUp: Pair<String, Long>? = null
+
+    /** Eye test 6: say "hand tracking ready" on the glasses once the stream after a settle wait has run a second. */
+    @Volatile private var announceReady = false
+
+    /** Eye test 6: a line on the glasses (the Space shows it on its next frame), and in the log. */
+    private fun sayOnGlasses(text: String, ms: Long) {
+        com.hayeco.flipspaces.spatial.GlassesNotice.post(text, ms)
+    }
 
     /** Eye test 6: when the Eye last stopped sending pictures (device name, uptime ms); the next stream rests first. */
     private var eyeStopped: Pair<String, Long>? = null
@@ -484,6 +495,7 @@ object GlassesCameraProvider {
         eyeTurnOns++
         _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_turning_on))
         Log.i(TAG, "Turning on the XREAL Eye camera on ${GlassesUsbAccess.label(eye)} (set $eyeTurnOns of at most ${XrealEyeCamera.MAX_TURN_ONS} this session)")
+        sayOnGlasses(context.getString(R.string.hands_glasses_eye_on), 5_000L)
         val result = XrealEyeControl.set(usb, eye, on = true)
         val at = SystemClock.uptimeMillis()
         if (!result.sent) {
@@ -557,7 +569,15 @@ object GlassesCameraProvider {
                 val what = if (up == stopped) "stopped" else "on USB"
                 Log.i(TAG, "XREAL Eye camera $what ${SystemClock.uptimeMillis() - up!!} ms ago: letting it settle $wait ms before streaming")
                 _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_settling))
+                announceReady = true
+                var said = -1
                 while (wait > 0 && !stopRequested) {
+                    // Eye test 6: a countdown on the glasses, once a second, so the wait is seen there.
+                    val left = XrealEyeCamera.secondsLeft(wait)
+                    if (left != said) {
+                        said = left
+                        sayOnGlasses(context.getString(R.string.hands_glasses_starting, left), 1_500L)
+                    }
                     SystemClock.sleep(minOf(wait, 200L))
                     wait = XrealEyeCamera.settleWaitMs(up, SystemClock.uptimeMillis())
                 }
@@ -634,6 +654,10 @@ object GlassesCameraProvider {
                     }
                     tracking.captured(at)
                     streamFrames++
+                    if (announceReady && streamFrames == XrealEyeCamera.SHORT_STREAM_FRAMES.toLong()) {
+                        announceReady = false
+                        sayOnGlasses(context.getString(R.string.hands_glasses_ready), 3_000L)
+                    }
                     if (first) {
                         first = false
                         val wasLost = link.reconnects
@@ -877,7 +901,7 @@ object GlassesCameraProvider {
             // 0.5.31: not while the phone is severe or hotter with the Space drawing.
             val handUp = synchronized(cycle) { cycle.hasHand }
             // 1.1.15: not while the NPU is wanted (MediaPipe waits on the CPU behind it).
-            if (SpaceSession.handsOffGpu && runner.delegate == "CPU" && switchTo == null && !npuHandsWanted && gpuReturn.shouldReturn(item.capturedAtMs, true, handUp, heatStatus, SpaceSession.active)) {
+            if (SpaceSession.handsOffGpu && runner.delegate == "CPU" && switchTo == null && !npuInPlay() && gpuReturn.shouldReturn(item.capturedAtMs, true, handUp, heatStatus, SpaceSession.active)) {
                 SpaceSession.handsOffGpu = false
                 switchTo = true
                 Log.i(TAG, gpuReturn.line())
@@ -937,7 +961,7 @@ object GlassesCameraProvider {
         }
         // 0.5.24: the idle search's CPU frames are not the runner's delegate, so they do not feed the delegate choice.
         // 1.1.15: nor the NPU's frames (1.1.14 timed them as MediaPipe on the CPU), nor any while the NPU is wanted.
-        if (!r.idleSearch && !r.ranOnNpu && !npuHandsWanted) synchronized(delegates) {
+        if (!r.idleSearch && !r.ranOnNpu && !npuInPlay()) synchronized(delegates) {
             val was = delegates.line
             // 0.5.3: the trial waits for a steady Space (no graph rebuild at plug-in).
             val trial = SpaceSession.steady && !SpaceSession.stalled

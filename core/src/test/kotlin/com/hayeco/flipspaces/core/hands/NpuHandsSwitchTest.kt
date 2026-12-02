@@ -138,4 +138,11 @@ class NpuHandsSwitchTest {
         val npu = List(30) { FrameSample(20, 8, 6, true, 0.98f, ranOn = TrackingStats.NPU) }
         assertEquals("NPU", TrackingStats.delegateLabel(npu, TrackingStats.CPU))
     }
+
+    // Eye test 6: on a phone without the NPU, the setting holds nothing back.
+    @Test fun theSettingIsInPlayOnlyOnAPhoneWithTheNpu() {
+        assertTrue(NpuHandsSwitch.inPlay(wanted = true, phoneHasNpu = true))
+        assertEquals(false, NpuHandsSwitch.inPlay(wanted = true, phoneHasNpu = false))
+        assertEquals(false, NpuHandsSwitch.inPlay(wanted = false, phoneHasNpu = true))
+    }
 }
