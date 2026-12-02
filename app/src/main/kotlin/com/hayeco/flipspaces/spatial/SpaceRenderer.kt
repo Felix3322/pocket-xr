@@ -3878,7 +3878,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * 1.1.15 (John Davis: Gmail's and Outlook's Compose opened on the phone, not in the window): while a window was pressed
      * in the last [com.hayeco.flipspaces.core.spatial.LaunchDisplay.WINDOW_MS], the phone's tasks are read every
      * [com.hayeco.flipspaces.core.spatial.LaunchDisplay.CHECK_MS], and a new task of that window's app is moved onto its
-     * display ([com.hayeco.flipspaces.core.spatial.StrayTaskWatch]).
+     * display ([com.hayeco.flipspaces.core.spatial.StrayTaskWatch]). 1.6.59 (John again: Outlook took the phone after
+     * Send): also a task of that app moved back before, or one that left the phone for the window, once per press.
      */
     private fun keepAppsOnWindows() {
         val now = SystemClock.uptimeMillis()
