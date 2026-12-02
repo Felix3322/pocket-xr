@@ -4,6 +4,16 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **An app that sends itself back to the phone goes back to its window.** Reported by tester John Davis with
+  Outlook: after writing an email in a window and pressing Send, Outlook took the phone's screen, and Pocket XR's
+  trackpad with it, until he brought Pocket XR to the front again. Since 1.1.15 Pocket XR moves an app's new screen
+  that lands on the phone back to its window, but it did so only once per task, and never for a task that was open on
+  the phone before the app was opened in a window. When a task in a window is started again from outside the window
+  (seen on a Galaxy Z Flip7 with a Pocket XR screen in a window), Android moves that whole task to the phone. Now, for 6 seconds after each press in a window, a task of that app that turns up on the phone goes back
+  to the window, even if it was moved before or started on the phone, once per press, so Pocket XR still never fights
+  Android without you pressing. Apps you have open only on the phone are still left alone. Found by reading the code
+  and checked with unit tests; untested with Outlook on a phone.
+
 - **A tip for laggy PC screens away from home.** Tailscale sends the picture through its relay servers when it can't
   link the phone and the PC directly, and the picture lags (reported by a tester reaching a Mac over a phone's
   hotspot). The PC screen page now says so under Away from home, with the usual fix: turn on UPnP or NAT-PMP on the
