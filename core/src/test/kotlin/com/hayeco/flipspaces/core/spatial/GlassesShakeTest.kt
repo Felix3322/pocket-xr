@@ -33,6 +33,33 @@ class GlassesShakeTest {
         assertEquals(1, shakes(3.0, gyroAt = turning(5.0, 3.0, 1.0, 1.0)))
     }
 
+    @Test fun crr66sShakeWithTheAccelerometerSwingingCounts() {
+        // Bridge test 6: his shakes peaked at 3 to 4 rad/s, about 3.5 a second, while the accelerometer swung 200 to 330 %
+        // (here 2 g sideways and back with each swing). Bridge test 5 missed these.
+        val sway: (Double) -> Vec3 = { t ->
+            val side = if (t in 1.0..2.0) 2.0 * 9.81 * cos(2 * PI * 3.5 * (t - 1.0)) else 0.0
+            Vec3(side.toFloat(), 9.81f, 0f)
+        }
+        assertEquals(1, shakes(3.0, accelAt = sway, gyroAt = turning(3.3, 3.5, 1.0, 1.0)))
+    }
+
+    @Test fun tapsAreHeldOffDuringAndJustAfterAShake() {
+        val shake = GlassesShake()
+        val gyro = turning(3.3, 3.5, 1.0, 1.0)
+        var busyMid = false
+        var busyLater = true
+        var i = 0
+        while (i < 3.0 * 250) {
+            val t = i / 250.0
+            shake.feed(t, gyro(t), gravity)
+            if (kotlin.math.abs(t - 1.5) < 0.002) busyMid = shake.busy(t)
+            if (kotlin.math.abs(t - 2.9) < 0.002) busyLater = shake.busy(t)
+            i++
+        }
+        assertEquals(true, busyMid)
+        assertEquals(false, busyLater)
+    }
+
     @Test fun aSlowNoDoesNot() {
         // A plain "no": about 115 deg/s, twice a second.
         assertEquals(0, shakes(3.0, gyroAt = turning(2.0, 2.0, 1.0, 1.5)))

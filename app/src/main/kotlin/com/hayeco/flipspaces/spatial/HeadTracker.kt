@@ -1499,10 +1499,16 @@ object HeadTracker {
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
-                        val n = taps.feed(r.timestampNs / 1e9, r.gyro, r.accel)
-                        if (n != 0) tapped(n)
+                        val t = r.timestampNs / 1e9
                         // Bridge test 5: a fast head shake recenters, as two taps do.
-                        if (shake.feed(r.timestampNs / 1e9, r.gyro, r.accel)) tapped(2)
+                        if (shake.feed(t, r.gyro, r.accel)) tapped(2)
+                        // Bridge test 6: a shake's own jolts are not taps, so the tap run is dropped while it lasts.
+                        if (shake.busy(t)) {
+                            taps.reset()
+                        } else {
+                            val n = taps.feed(t, r.gyro, r.accel)
+                            if (n != 0) tapped(n)
+                        }
                     }
                 }
                 val imu = fused.size

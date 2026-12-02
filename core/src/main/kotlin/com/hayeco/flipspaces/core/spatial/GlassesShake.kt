@@ -23,6 +23,14 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
     private var swingOff = 0.0
     private val swings = ArrayDeque<Pair<Double, Int>>()
     private var restUntil = -1.0
+    private var lastFastT = -1e9
+
+    /**
+     * Bridge test 6 (Crr66: "when it works, then some seconds after shaking when I didn't expect it"): the shake's own
+     * jolts passed as taps, and the tap run recentered once it ended. While the head turns this fast, or did within
+     * [BUSY_S], taps are not taken ([GlassesTaps.reset]).
+     */
+    fun busy(t: Double): Boolean = t - lastFastT < BUSY_S
 
     fun reset() {
         haveUp = false
@@ -30,6 +38,7 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         swingSign = 0
         swings.clear()
         restUntil = -1.0
+        lastFastT = -1e9
     }
 
     /** One report: [t] seconds, [gyro] rad/s, [accel] in any unit. True when a shake just ended. */
@@ -43,16 +52,22 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
             return false
         }
         lastT = t
-        val k = 1.0 - exp(-dt / UP_AVG_S)
-        up[0] += (accel.x - up[0]) * k
-        up[1] += (accel.y - up[1]) * k
-        up[2] += (accel.z - up[2]) * k
+        // Bridge test 6 (Crr66's log: a shake swings the accelerometer by 200 to 330 %): up is learned only while the
+        // head is nearly still, so a shake does not drag it round.
+        val rate = sqrt((gyro.x * gyro.x + gyro.y * gyro.y + gyro.z * gyro.z).toDouble())
+        if (rate < UP_STILL_RAD_S) {
+            val k = 1.0 - exp(-dt / UP_AVG_S)
+            up[0] += (accel.x - up[0]) * k
+            up[1] += (accel.y - up[1]) * k
+            up[2] += (accel.z - up[2]) * k
+        }
         val n = sqrt(up[0] * up[0] + up[1] * up[1] + up[2] * up[2])
         if (!haveUp || n < 1e-6) return false
         val ux = up[0] / n; val uy = up[1] / n; val uz = up[2] / n
         val w = gyro.x * ux + gyro.y * uy + gyro.z * uz
         val ox = gyro.x - w * ux; val oy = gyro.y - w * uy; val oz = gyro.z - w * uz
         val off = sqrt(ox * ox + oy * oy + oz * oz)
+        if (abs(w) > SWING_RAD_S * BUSY_SHARE) lastFastT = t
         if (t < restUntil) return false
 
         val sign = if (w > SWING_RAD_S) 1 else if (w < -SWING_RAD_S) -1 else 0
@@ -94,12 +109,20 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
     }
 
     companion object {
-        /** About 172 deg/s: a deliberate shake; a "no" or looking around stays well under it. */
-        const val SWING_RAD_S = 3.0
+        /**
+         * About 137 deg/s. Bridge test 6: Crr66's shakes peaked at 3 to 4 rad/s and 3.0 (bridge test 5) missed most;
+         * a plain "no" (about 115 deg/s) or looking around stays under it.
+         */
+        const val SWING_RAD_S = 2.4
         const val SWINGS = 4
         const val WINDOW_S = 1.2
         const val REST_S = 1.5
         const val OFF_AXIS_SHARE = 0.7
         const val UP_AVG_S = 0.5
+        /** Up is learned only while the head turns slower than this. */
+        const val UP_STILL_RAD_S = 0.6
+        /** Taps are held off while the head turns past this share of [SWING_RAD_S], and for [BUSY_S] after. */
+        const val BUSY_SHARE = 0.75
+        const val BUSY_S = 0.8
     }
 }
