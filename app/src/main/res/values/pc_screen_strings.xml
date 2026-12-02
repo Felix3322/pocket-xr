@@ -57,6 +57,7 @@
     <string name="pc_screen_away_install">Away from home? Install Tailscale on this phone and sign in with the same account as the PC. On the PC, run Set up PC screens and say yes to using it away from home.</string>
     <string name="pc_screen_away_turn_on">Away from home? Turn on Tailscale on this phone (tap Away from home below), then tap Connect.</string>
     <string name="pc_screen_away_check_pc">Tailscale is on. Check the PC is awake and signed in to Tailscale with the same account.</string>
+    <string name="pc_screen_away_slow">Laggy away from home? Tailscale may be sending the picture through its relay servers. Turning on UPnP or NAT-PMP on your home router usually gives a direct link.</string>
     <string name="pc_screen_auto">Auto</string>
     <string name="pc_screen_fps">Smoothness: %1$s</string>
     <string name="pc_screen_quality">Quality: %1$s</string>
