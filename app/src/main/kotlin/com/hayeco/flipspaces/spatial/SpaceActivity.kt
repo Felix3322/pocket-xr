@@ -317,6 +317,15 @@ class SpaceActivity : Activity() {
      */
     private fun checkSurface(why: String) {
         if (isFinishing || isDestroyed || presentation != null) return
+        // Bridge test 6 (Crr66's VITURE Luma XR, 2 Dec 2026: "In 3D netflix still starts a black screen with white circle
+        // cursor"): the 2D switch gave the glasses a new display while Netflix opened, and the Space, still starting
+        // there, opened a Presentation, which covers its whole display and so Netflix too. Not while the protected app
+        // Pocket XR opened is in front; once it closes the Space looks again ([protectedCheck]).
+        if (protectedOver != null) {
+            if (!presentationHeldForProtected) Log.i(MODE_TAG, "no Presentation on display $openedOn ($why): $protectedOver, which Pocket XR opened, is in front and a Presentation would cover it; looked at again once it closes")
+            presentationHeldForProtected = true
+            return
+        }
         val freeform = DesktopWindow.isFreeform(this)
         val flags = display?.flags ?: 0
         val takes = DisplayFlags.takesPresentation(flags)
@@ -355,6 +364,9 @@ class SpaceActivity : Activity() {
             }
         }
     }
+
+    /** Bridge test 6: a Presentation was held back while a protected app was in front ([checkSurface]). */
+    private var presentationHeldForProtected = false
 
     private fun enterPresentation(why: String, freeform: Boolean) {
         // 0.5.19: the display looked up again now (DeX's display change may have
@@ -609,7 +621,9 @@ class SpaceActivity : Activity() {
                         }
                         // 1.6.29 (Crr66: swiping Netflix away brought the white bar back over the Space): it left its
                         // Presentation for the app's window ([leavePresentation]); with the app gone it may go back.
-                        if (presentation == null && presentationTried.remove(openedOn)) {
+                        val held = presentationHeldForProtected
+                        presentationHeldForProtected = false
+                        if (presentation == null && (presentationTried.remove(openedOn) || held)) {
                             surfaceLogged = false
                             checkSurface("$pkg closed: the Space may take its Presentation again, with no DeX title bar over it")
                         }
@@ -924,7 +938,8 @@ class SpaceActivity : Activity() {
         // Nothing of the Space covers the glasses while it is not in front.
         presentation?.let { runCatching { it.hide() } }
         runCatching { getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermal) }
-        dexPointerBack("the Space stopped")
+        // Bridge test 6: stopped because the protected app Pocket XR opened came over it; that app keeps the pointer.
+        if (protectedOver == null) dexPointerBack("the Space stopped")
         SpaceSession.active = false
         SpaceSession.aim = null
         // 0.5.21: Pocket XR in the background: scene mode 0 back to the glasses if it was changed.
