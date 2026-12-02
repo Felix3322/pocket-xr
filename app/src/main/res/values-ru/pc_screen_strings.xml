@@ -56,6 +56,7 @@
     <string name="pc_screen_away_install">Вне дома? Установите Tailscale на этот телефон и войдите в тот же аккаунт, что и на PC. На PC запустите «Настроить экраны PC» и согласитесь на использование вне дома.</string>
     <string name="pc_screen_away_turn_on">Вне дома? Включите Tailscale на этом телефоне (нажмите «Вне дома» ниже), затем нажмите «Подключить».</string>
     <string name="pc_screen_away_check_pc">Tailscale включён. Проверьте, что PC не спит и вошёл в Tailscale с тем же аккаунтом.</string>
+    <string name="pc_screen_away_slow">Тормозит вне дома? Возможно, Tailscale передаёт картинку через свои серверы-ретрансляторы. Включите UPnP или NAT-PMP на домашнем роутере, обычно это даёт прямое соединение.</string>
     <string name="pc_screen_auto">Авто</string>
     <string name="pc_screen_fps">Плавность: %1$s</string>
     <string name="pc_screen_quality">Качество: %1$s</string>

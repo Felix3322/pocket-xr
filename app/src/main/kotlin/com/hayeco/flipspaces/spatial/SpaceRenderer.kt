@@ -5356,7 +5356,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         }
         val launcherAlpha = xr.alpha(nowMs)
-        if (launcherAlpha > 0f) alpha *= 1f - (1f - com.hayeco.flipspaces.core.spatial.XrLauncher.GHOST_ALPHA) * launcherAlpha
+        // 1.6.53: one nearer than the launcher fades out completely ([com.hayeco.flipspaces.core.spatial.XrLauncher.windowAlphaUnder]).
+        if (launcherAlpha > 0f) alpha *= com.hayeco.flipspaces.core.spatial.XrLauncher.windowAlphaUnder(launcherAlpha, panel.distanceM, xr.placement.distanceM)
         // 0.5.37: the others fading into the distance while one window is Immersive.
         alpha *= immersive.alpha(panel.id, nowMs)
         // 0.5.73 (the 0.5.72 snapshot: the windows' text showed through the Control Center card): while it is open every
@@ -5662,7 +5663,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         // 0.5.45: just off a window (its bar, its buttons, the gaps between) the dot keeps to that window's depth.
         val outM = if (hoverM == null && claim == null) com.hayeco.flipspaces.core.spatial.CursorDepth.nearM(ray, layout.panels) ?: defaultM else defaultM
-        return com.hayeco.flipspaces.core.spatial.CursorDepth.point(ray, hoverM, claim, if (menuOpen) launcherM else null, layout.panels, outM)
+        // Crr66 (VITURE Luma XR, 1 Dec 2026: in 3D the dot floated well in front of the launcher's buttons): the launcher
+        // opens where it fits the view (1.57 m on the Luma), so over it the dot goes to its own flat panel, not 1 m out.
+        val flat = if (launcher.isOpen && xr.isOpen) com.hayeco.flipspaces.core.spatial.CursorDepth.launcherFlat(xr.placement, launcherLift) else null
+        return com.hayeco.flipspaces.core.spatial.CursorDepth.point(ray, hoverM, claim, if (menuOpen) launcherM else null, layout.panels, outM, flat)
     }
 
     /**
