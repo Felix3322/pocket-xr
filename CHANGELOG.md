@@ -2,7 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.6.59: Apps stay in their windows, and VITURE roll
+
+- **Rolling your head turns the picture the right way on first generation VITURE glasses.** A user with a VITURE Pro
+  XR said that when they rolled their head, the picture turned the same way and faster. These glasses send three
+  angles (roll, pitch and heading), and Pocket XR put them together in the wrong order. That only came out right while
+  facing the way the glasses started. Turned away, a roll leaked into a nod, and facing the other way it came out
+  inverted at twice the rate. Pocket XR now puts them together heading first, then pitch, then roll. Facing the way the
+  glasses started, nothing changes. This affects the Pro XR, Pro, Luma, Luma Pro and Luma XR. Checked with unit tests;
+  not yet tried on glasses.
 
 - **An app that sends itself back to the phone goes back to its window.** Reported by tester John Davis with
   Outlook: after writing an email in a window and pressing Send, Outlook took the phone's screen, and Pocket XR's
