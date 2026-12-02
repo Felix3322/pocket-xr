@@ -168,10 +168,10 @@ class XrealEyeCameraTest {
     }
 
     @Test fun threeShortStreamsRestartTheCameraAtMostTwice() {
-        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 2, restartsSoFar = 0))
-        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 0))
-        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 1))
-        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 3, restartsSoFar = 2))
+        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 1, restartsSoFar = 0))
+        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 2, restartsSoFar = 0))
+        assertTrue(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 2, restartsSoFar = 1))
+        assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, one, shortStreamsInARow = 2, restartsSoFar = 2))
     }
 
     @Test fun noRestartWithoutATapOrOnTheAura() {
@@ -197,4 +197,14 @@ class XrealEyeCameraTest {
     }
 
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+
+    // Eye test 6: after the Eye stops, the next stream waits as after it appeared.
+    @Test fun theSettleCountsFromTheLaterOfAppearingAndStopping() {
+        assertNull(XrealEyeCamera.settleFromMs(null, null))
+        assertEquals(1_000L, XrealEyeCamera.settleFromMs(1_000L, null))
+        assertEquals(90_000L, XrealEyeCamera.settleFromMs(null, 90_000L))
+        assertEquals(90_000L, XrealEyeCamera.settleFromMs(1_000L, 90_000L))
+        assertEquals(13_000L, XrealEyeCamera.settleWaitMs(XrealEyeCamera.settleFromMs(1_000L, 90_000L), 90_000L))
+        assertEquals(0L, XrealEyeCamera.settleWaitMs(XrealEyeCamera.settleFromMs(1_000L, 90_000L), 103_000L))
+    }
 }

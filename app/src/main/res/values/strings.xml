@@ -686,6 +686,7 @@
     <string name="hands_eye_not_turned_on">The XREAL Eye camera could not be turned on (%1$s)</string>
     <string name="hands_eye_settling">The XREAL Eye camera is on. Letting it settle for a few seconds before hand tracking starts.</string>
     <string name="hands_eye_restarting">The XREAL Eye camera stopped sending pictures. If a USB camera app is open, close it. Turning the camera off and on again; the glasses leave USB for a few seconds.</string>
+    <string name="hands_eye_replug">The XREAL Eye camera stopped, and the glasses did not come back on USB after it was turned off. Unplug the glasses, plug them in again, then start hands.</string>
     <string name="hands_eye_no_camera_came">The XREAL Eye camera did not appear within %1$d s after it was turned on</string>
     <string name="hands_needs_camera_permission">Camera permission (Android requires it before granting a USB camera)</string>
     <!-- %1$s: the USB camera's name and id -->

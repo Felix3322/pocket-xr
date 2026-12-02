@@ -69,6 +69,16 @@ section 9.
   Eye, which Pocket XR's hands hold while they run.
   None of these changes has been tried on a One yet. The Eye's own field of view and position are not known to Pocket
   XR, which still aims with the Aura camera's numbers.
+- **XREAL Eye, sixth test build (1.6.58.3-eyetest6, the same One and phone, 2 December 2026).** Seen in his log: the
+  13 s settle worked. All three hands starts streamed (MediaPipe on the GPU, pinches and gestures read), for 1.7 min,
+  2.3 min and more than 4 min (still running when he sent the log). Twice the Eye then stopped sending pictures by
+  itself. Pocket XR sent nothing to the glasses at those moments; the first stop came 1.7 s after he pressed Steady,
+  and the second has no cause in the log. In all five such stops in his logs, every stream started 250 ms later got 3
+  frames and stalled (15 of 15). The camera-off set that followed left the glasses off USB until he plugged them in
+  again, in 3 of the 4 times it was sent after such a stop (off sets after a start stall came back every time, 7 of
+  7). Pocket XR now rests 13 s after a stop before streaming again (XrealEyeCamera.settleFromMs), turns the camera off
+  and on after two short streams rather than three, and if the glasses do not come back after the off set it stops
+  hands and asks for a re-plug. Whether the rest brings the picture back is untested.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
   (section 3 says why), the glasses camera is used when it is there, and the phone trackpad always works. All of them
   feed the same pointer, so hands and the trackpad can be used together.

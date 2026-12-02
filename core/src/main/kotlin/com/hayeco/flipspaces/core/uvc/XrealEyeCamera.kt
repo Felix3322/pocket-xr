@@ -105,11 +105,26 @@ object XrealEyeCamera {
     fun settleWaitMs(cameraUpAtMs: Long?, nowMs: Long): Long =
         if (cameraUpAtMs == null) 0L else (cameraUpAtMs + SETTLE_MS - nowMs).coerceIn(0L, SETTLE_MS)
 
+    /**
+     * XREAL Eye test 6 (MrPopkorn's log, 2 December 2026): the Eye stopped sending pictures after streams of 1.7 and
+     * 2.3 minutes, and in every log so far (5 stops) each new stream started 250 ms after a stop got 3 frames and
+     * stalled (15 of 15), as streams started right after the camera appeared did. So the settle wait also counts from
+     * the last stop: the later of the two. Untested whether a rest brings the picture back.
+     */
+    fun settleFromMs(cameraUpAtMs: Long?, stoppedAtMs: Long?): Long? = when {
+        cameraUpAtMs == null -> stoppedAtMs
+        stoppedAtMs == null -> cameraUpAtMs
+        else -> maxOf(cameraUpAtMs, stoppedAtMs)
+    }
+
     /** A stream that ended with fewer frames than this counts as short (MrPopkorn's stalled Eye: 3 frames a try). */
     const val SHORT_STREAM_FRAMES = 30
 
-    /** Short streams in a row before the camera is turned off and on again. */
-    const val SHORT_STREAMS_BEFORE_RESTART = 3
+    /**
+     * Short streams in a row before the camera is turned off and on again. 2 from Eye test 7: each try now waits
+     * [SETTLE_MS] first, so two short ones are about half a minute.
+     */
+    const val SHORT_STREAMS_BEFORE_RESTART = 2
 
     /** Camera restarts a hands session may make. */
     const val MAX_RESTARTS = 2

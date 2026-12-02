@@ -232,6 +232,9 @@ object GlassesCameraProvider {
     @Volatile
     private var eyeCameraUp: Pair<String, Long>? = null
 
+    /** Eye test 6: when the Eye last stopped sending pictures (device name, uptime ms); the next stream rests first. */
+    private var eyeStopped: Pair<String, Long>? = null
+
     /** Frames the stream now (or the last one) delivered. */
     @Volatile
     private var streamFrames = 0L
@@ -299,6 +302,7 @@ object GlassesCameraProvider {
         eyeTurnOns = 0
         eyeShortStreams = 0
         eyeRestarts = 0
+        eyeStopped = null
         events.clear()
         _status.value = ProviderStatus.Running(context.getString(R.string.hands_starting_camera))
         thread = Thread({ supervise(app) }, "FlipSpacesHands").also { it.start() }
@@ -439,8 +443,14 @@ object GlassesCameraProvider {
                     // XREAL Eye test build: a stalled Eye (3 frames a try) is turned off and on again.
                     if (XrealEyeCamera.isOneSeries(device.vendorId, device.productId)) {
                         eyeShortStreams = XrealEyeCamera.shortStreams(eyeShortStreams, streamFrames)
+                        // Eye test 6: a stream started 250 ms after a stop always stalled; the next one rests first.
+                        eyeStopped = device.deviceName to at
                         if (XrealEyeCamera.shouldRestartCamera(tapStart, device.vendorId, device.productId, eyeShortStreams, eyeRestarts)) {
-                            runCatching { restartEye(context, usb, device, link) }.onFailure { Log.w(TAG, "XREAL Eye camera restart failed", it) }
+                            val back = runCatching { restartEye(context, usb, device, link) }
+                                .onFailure { Log.w(TAG, "XREAL Eye camera restart failed", it) }.getOrDefault(true)
+                            // Eye test 6: 3 of the 4 off sets after the Eye stopped by itself left the glasses off USB
+                            // until they were plugged in again. Say so, rather than wait minutes for them.
+                            if (!back) return fail(context, context.getString(R.string.hands_eye_replug))
                         }
                     }
                 } finally {
@@ -500,13 +510,13 @@ object GlassesCameraProvider {
      * XREAL Eye test build: the camera off ([XrealEyeControl]), and once the glasses are back without it, the loop turns
      * it on again as after a tap. Untested whether this brings a stalled Eye back.
      */
-    private fun restartEye(context: Context, usb: UsbManager, device: UsbDevice, link: CameraLink) {
+    private fun restartEye(context: Context, usb: UsbManager, device: UsbDevice, link: CameraLink): Boolean {
         eyeRestarts++
         eyeShortStreams = 0
         Log.i(TAG, "XREAL Eye camera stalled (${XrealEyeCamera.SHORT_STREAMS_BEFORE_RESTART} short streams in a row): turning it off and on again (restart $eyeRestarts of at most ${XrealEyeCamera.MAX_RESTARTS})")
         _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_restarting))
         val result = XrealEyeControl.set(usb, device, on = false)
-        if (!result.sent) return
+        if (!result.sent) return true
         val back = XrealEyeControl.awaitCamera(usb, XrealEyeCamera.REENUMERATE_TIMEOUT_MS, wantVideo = false) { stopRequested }
         val now = SystemClock.uptimeMillis()
         Log.i(TAG, if (back != null) "XREAL Eye camera off; turning it on again" else "XREAL Eye camera off set sent, but the glasses did not come back without the camera in ${XrealEyeCamera.REENUMERATE_TIMEOUT_MS / 1000} s")
@@ -514,6 +524,7 @@ object GlassesCameraProvider {
         eyeTurnOns = minOf(eyeTurnOns, XrealEyeCamera.MAX_TURN_ONS - 1)
         link.detached(now)
         link.attached(now)
+        return back != null || stopRequested
     }
 
     /** XREAL Eye: the camera-off set, to the One series glasses still on USB, when Pocket XR had turned it on. */
@@ -538,10 +549,13 @@ object GlassesCameraProvider {
         // XREAL Eye test 4 (MrPopkorn's log): a stream started within about 2 s of the Eye appearing got 3 frames and
         // stalled; one started 13 s or more after ran. The camera is left to settle first (XrealEyeCamera.SETTLE_MS).
         if (XrealEyeCamera.isOneSeries(device.vendorId, device.productId)) {
-            val up = eyeCameraUp?.takeIf { it.first == device.deviceName }?.second
+            val cameraUp = eyeCameraUp?.takeIf { it.first == device.deviceName }?.second
+            val stopped = eyeStopped?.takeIf { it.first == device.deviceName }?.second
+            val up = XrealEyeCamera.settleFromMs(cameraUp, stopped)
             var wait = XrealEyeCamera.settleWaitMs(up, SystemClock.uptimeMillis())
             if (wait > 0) {
-                Log.i(TAG, "XREAL Eye camera on USB ${SystemClock.uptimeMillis() - up!!} ms ago: letting it settle $wait ms before streaming")
+                val what = if (up == stopped) "stopped" else "on USB"
+                Log.i(TAG, "XREAL Eye camera $what ${SystemClock.uptimeMillis() - up!!} ms ago: letting it settle $wait ms before streaming")
                 _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_settling))
                 while (wait > 0 && !stopRequested) {
                     SystemClock.sleep(minOf(wait, 200L))
