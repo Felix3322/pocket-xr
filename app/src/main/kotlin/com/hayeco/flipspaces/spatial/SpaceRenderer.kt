@@ -5677,7 +5677,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         // 0.5.45: just off a window (its bar, its buttons, the gaps between) the dot keeps to that window's depth.
         val outM = if (hoverM == null && claim == null) com.hayeco.flipspaces.core.spatial.CursorDepth.nearM(ray, layout.panels) ?: defaultM else defaultM
-        return com.hayeco.flipspaces.core.spatial.CursorDepth.point(ray, hoverM, claim, if (menuOpen) launcherM else null, layout.panels, outM)
+        // Crr66 (VITURE Luma XR, 1 Dec 2026: in 3D the dot floated well in front of the launcher's buttons): the launcher
+        // opens where it fits the view (1.57 m on the Luma), so over it the dot goes to its own flat panel, not 1 m out.
+        val flat = if (launcher.isOpen && xr.isOpen) com.hayeco.flipspaces.core.spatial.CursorDepth.launcherFlat(xr.placement, launcherLift) else null
+        return com.hayeco.flipspaces.core.spatial.CursorDepth.point(ray, hoverM, claim, if (menuOpen) launcherM else null, layout.panels, outM, flat)
     }
 
     /**

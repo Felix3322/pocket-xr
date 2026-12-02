@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.58: The cursor sits on the launcher's buttons in 3D
+
+- In side by side 3D the cursor over the app launcher floated well in front of its buttons (reported on the VITURE
+  Luma XR). Since 1.6.34 the launcher opens farther away so it fits each glasses' view (1.57 m on the Luma, about
+  1.24 m on the XREAL Aura), but the cursor stayed 1 m out. It now sits on the launcher where it points, from the
+  trackpad and from a hand. Over windows nothing changes. Checked with a geometry test; not yet tried on glasses.
+
 ## 1.6.57: Pocket XR stays available on every device
 
 - 1.6.56's PC VR for the XREAL Aura's puck runs in landscape, which made Google Play treat a landscape screen as
