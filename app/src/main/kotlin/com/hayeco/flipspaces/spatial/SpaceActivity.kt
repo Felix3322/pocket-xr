@@ -504,7 +504,9 @@ class SpaceActivity : Activity() {
     fun closeProtectedApp(how: String) {
         main.post {
             val pkg = protectedOver ?: return@post
-            Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
+            Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back, with its launcher open")
+            // Bridge test 5: Home means the launcher, so the Space opens it once it is back ([SpaceSession.launcherAfterHomeMs]).
+            SpaceSession.launcherAfterHomeMs = SystemClock.elapsedRealtime()
             PanelHost.closeApp(openedOn, pkg, how) { closed ->
                 // 1.6.45: and the tasks it was seen in, which Android may have renamed (its sign-in picker in Netflix's).
                 val known = SpaceSession.protectedTasks[pkg].orEmpty()
@@ -847,6 +849,8 @@ class SpaceActivity : Activity() {
             val how = coverPending ?: return@post
             coverPending = null
             if (isFinishing || isDestroyed || coverRestart) return@post
+            // Bridge test 5: as in [covered], not over the protected app Pocket XR opened.
+            if (protectedOver != null) return@post
             val there = getSystemService(DisplayManager::class.java)?.getDisplay(openedOn) != null
             when (val s = coverWatch.lostTop(coverPendingMs, there, isFinishing)) {
                 is com.hayeco.flipspaces.core.spatial.SpaceCoverWatch.Step.HoldAgain -> {
@@ -874,6 +878,14 @@ class SpaceActivity : Activity() {
     private fun covered(how: String) {
         // One hold at a time.
         if (!openedOffPhone || isFinishing || coverRestart) return
+        // Bridge test 5 (Crr66's VITURE Luma XR, 2 Dec 2026: Netflix in 3D showed for half a second, then black): the
+        // switch to 2D gave the glasses a new display, Netflix opened 0.3 s after the Space started on it, and this watch
+        // took Netflix for DeX's launcher and held the Space over it; Netflix closed and the Space was left empty. A stop
+        // by the protected app Pocket XR itself opened over the Space is expected, so the Space stays behind it.
+        protectedOver?.let { pkg ->
+            Log.i(MODE_TAG, "the Space $how on display $openedOn: $pkg, which Pocket XR opened over it, is in front, so the Space stays behind it")
+            return
+        }
         // 0.5.19 (stopped 0.6 s after the start, the service ready 1.3 s later,
         // and the watch had returned at once): remembered, and held the moment the service is ready if
         // that is still within the watch's 3 s.

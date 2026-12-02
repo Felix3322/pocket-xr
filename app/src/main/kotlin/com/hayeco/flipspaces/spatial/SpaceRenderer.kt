@@ -3001,6 +3001,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 logLauncher(line)
             }
         }
+        // Bridge test 5: Home closed a protected app; the launcher opens once the Space is back and nothing covers it.
+        val homeMs = SpaceSession.launcherAfterHomeMs
+        if (homeMs != 0L && SpaceSession.protectedOver == null) {
+            SpaceSession.launcherAfterHomeMs = 0L
+            if (SystemClock.elapsedRealtime() - homeMs <= SpaceSession.LAUNCHER_AFTER_HOME_MS && !xr.isOpen) {
+                setLauncherOpen(true, "Home over the protected app")
+            }
+        }
         SpaceSession.launcherOpenAtEnd = xr.isOpen
     }
 
