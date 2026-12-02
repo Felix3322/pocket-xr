@@ -58,6 +58,15 @@ section 9.
   the Eye's camera is on USB (video class): Android offers Pocket XR, and "Always" gives it the camera with no prompt at
   each turn on. A USB camera app set to open by default still opens; clearing its default (Android's Settings, Apps,
   that app, Set as default) stops it.
+- **XREAL Eye, fourth test build (1.6.58.1-eyetest4, the same One and phone, 1 December 2026).** Seen in his log: with
+  Pocket XR in the device filter, the Eye camera's attach opened Pocket XR and gave it the camera at once (no prompt, no
+  USB camera app). But every stream started 0.4 to 2.2 s after the camera appeared got 3 frames of 322 bytes and
+  stalled, the two restarts too, while every stream started 13 s or more after (in all four logs) ran. The stall at
+  the start had been hidden before by the permission prompt's delay. Pocket XR now waits until the camera has been on
+  USB for 13 s before its first stream (core's XrealEyeCamera.SETTLE_MS); a shorter wait is untested. Also in the
+  log: Shizuku was not running when Pocket XR first opened, so it showed the flat DeX home, stretched across the
+  glasses' Full SBS picture, until Shizuku was back and the Space opened. The glasses' own Lab hand gestures need the
+  Eye, which Pocket XR's hands hold while they run.
   None of these changes has been tried on a One yet. The Eye's own field of view and position are not known to Pocket
   XR, which still aims with the Aura camera's numbers.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable

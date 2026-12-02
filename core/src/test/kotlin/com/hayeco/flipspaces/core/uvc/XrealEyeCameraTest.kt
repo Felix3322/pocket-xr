@@ -179,5 +179,22 @@ class XrealEyeCameraTest {
         assertFalse(XrealEyeCamera.shouldRestartCamera(true, xreal, aura, 5, 0))
     }
 
+    // ---- The camera's settling time (eyetest4 log: early streams stalled at 3 frames) ----
+
+    @Test fun aFreshCameraIsLeftToSettle() {
+        assertEquals(XrealEyeCamera.SETTLE_MS, XrealEyeCamera.settleWaitMs(cameraUpAtMs = 1_000L, nowMs = 1_000L))
+        assertEquals(XrealEyeCamera.SETTLE_MS - 400, XrealEyeCamera.settleWaitMs(1_000L, 1_400L))
+    }
+
+    @Test fun aSettledOrUnknownCameraStreamsAtOnce() {
+        assertEquals(0L, XrealEyeCamera.settleWaitMs(1_000L, 1_000L + XrealEyeCamera.SETTLE_MS))
+        assertEquals(0L, XrealEyeCamera.settleWaitMs(1_000L, 60_000L))
+        assertEquals(0L, XrealEyeCamera.settleWaitMs(null, 5_000L))
+    }
+
+    @Test fun theWaitNeverExceedsTheSettleTime() {
+        assertEquals(XrealEyeCamera.SETTLE_MS, XrealEyeCamera.settleWaitMs(cameraUpAtMs = 9_000L, nowMs = 1_000L))
+    }
+
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 }

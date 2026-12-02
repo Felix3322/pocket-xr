@@ -228,6 +228,10 @@ object GlassesCameraProvider {
     private var eyeShortStreams = 0
     private var eyeRestarts = 0
 
+    /** XREAL Eye test 4: the USB device name of the Eye camera Pocket XR last turned on, and when it appeared. */
+    @Volatile
+    private var eyeCameraUp: Pair<String, Long>? = null
+
     /** Frames the stream now (or the last one) delivered. */
     @Volatile
     private var streamFrames = 0L
@@ -484,6 +488,7 @@ object GlassesCameraProvider {
             Log.i(TAG, "XREAL Eye camera on USB after ${now - at} ms: ${GlassesUsbAccess.label(back)}\n${GlassesUsbAccess.interfaces(back)}")
             // Pocket XR's own replug: no plug-in prompt to wait for (eyetest1: the 12 s wait let a USB camera app take it).
             UsbPrompt.ownReplug(back.deviceName)
+            eyeCameraUp = back.deviceName to now
             link.detached(now)
             link.attached(now)
         } else if (!stopRequested) {
@@ -530,6 +535,21 @@ object GlassesCameraProvider {
         link: CameraLink,
         runner: HandLandmarkerRunner,
     ) {
+        // XREAL Eye test 4 (MrPopkorn's log): a stream started within about 2 s of the Eye appearing got 3 frames and
+        // stalled; one started 13 s or more after ran. The camera is left to settle first (XrealEyeCamera.SETTLE_MS).
+        if (XrealEyeCamera.isOneSeries(device.vendorId, device.productId)) {
+            val up = eyeCameraUp?.takeIf { it.first == device.deviceName }?.second
+            var wait = XrealEyeCamera.settleWaitMs(up, SystemClock.uptimeMillis())
+            if (wait > 0) {
+                Log.i(TAG, "XREAL Eye camera on USB ${SystemClock.uptimeMillis() - up!!} ms ago: letting it settle $wait ms before streaming")
+                _status.value = ProviderStatus.Running(context.getString(R.string.hands_eye_settling))
+                while (wait > 0 && !stopRequested) {
+                    SystemClock.sleep(minOf(wait, 200L))
+                    wait = XrealEyeCamera.settleWaitMs(up, SystemClock.uptimeMillis())
+                }
+                if (stopRequested) return
+            }
+        }
         // XREAL Eye: alternate setting 0 before the probe, or it streams nothing (eye-camera-test 0.5).
         val s = UvcCameraSession(usb, device, altZeroBeforeProbe = XrealEyeCamera.selectsAltBeforeProbe(device.vendorId, device.productId))
         session = s

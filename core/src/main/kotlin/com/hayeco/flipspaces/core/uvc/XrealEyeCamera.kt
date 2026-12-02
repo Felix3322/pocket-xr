@@ -93,6 +93,18 @@ object XrealEyeCamera {
     fun shouldTurnOff(turnedOnByUs: Boolean, vendorId: Int, productId: Int): Boolean =
         turnedOnByUs && mayEnable(vendorId, productId)
 
+    /**
+     * How long the Eye's camera needs on USB before its stream is started (XREAL Eye test 4, MrPopkorn's One, 1 December
+     * 2026). Every stream started 0.4 to 2.2 s after the camera appeared gave 3 frames of 322 bytes and stalled, and the
+     * camera stayed that way until it was turned off; every stream started 13 s or more after it appeared ran (13, 13.4,
+     * 16 and 19 s in his logs). 13 s is the shortest wait seen to work; a shorter one is untested.
+     */
+    const val SETTLE_MS = 13_000L
+
+    /** How long to wait now before the first stream, the camera having appeared on USB at [cameraUpAtMs] (null: unknown). */
+    fun settleWaitMs(cameraUpAtMs: Long?, nowMs: Long): Long =
+        if (cameraUpAtMs == null) 0L else (cameraUpAtMs + SETTLE_MS - nowMs).coerceIn(0L, SETTLE_MS)
+
     /** A stream that ended with fewer frames than this counts as short (MrPopkorn's stalled Eye: 3 frames a try). */
     const val SHORT_STREAM_FRAMES = 30
 
