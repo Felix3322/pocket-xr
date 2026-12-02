@@ -1,0 +1,63 @@
+package com.hayeco.flipspaces.core.spatial
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Bridge test 5: a fast left-right head shake recenters ([GlassesShake]); ordinary head movement does not. */
+class GlassesShakeTest {
+    private val gravity = Vec3(0f, 9.81f, 0f)
+
+    /** How many shakes [shake] finds in [seconds] at [hz] reports a second, with [gyroAt] in rad/s and [accelAt]. */
+    private fun shakes(seconds: Double, hz: Double = 250.0, accelAt: (Double) -> Vec3 = { gravity }, gyroAt: (Double) -> Vec3): Int {
+        val shake = GlassesShake()
+        var found = 0
+        var i = 0
+        while (i < seconds * hz) {
+            val t = i / hz
+            if (shake.feed(t, gyroAt(t), accelAt(t))) found++
+            i++
+        }
+        return found
+    }
+
+    /** A turn about up (y here) at [peak] rad/s, [freq] times a second, from [from] for [dur] seconds. */
+    private fun turning(peak: Double, freq: Double, from: Double, dur: Double): (Double) -> Vec3 = { t ->
+        if (t < from || t > from + dur) Vec3.ZERO else Vec3(0f, (peak * sin(2 * PI * freq * (t - from))).toFloat(), 0f)
+    }
+
+    @Test fun aFastShakeRecentersOnce() {
+        // About 290 deg/s, three times a second, for a second: four or more swings, one recenter.
+        assertEquals(1, shakes(3.0, gyroAt = turning(5.0, 3.0, 1.0, 1.0)))
+    }
+
+    @Test fun aSlowNoDoesNot() {
+        // A plain "no": about 115 deg/s, twice a second.
+        assertEquals(0, shakes(3.0, gyroAt = turning(2.0, 2.0, 1.0, 1.5)))
+    }
+
+    @Test fun aFastNodDoesNot() {
+        // The same speed, but nodding about x (left-right axis), not turning about up.
+        val nod: (Double) -> Vec3 = { t -> if (t in 1.0..2.0) Vec3((5.0 * sin(2 * PI * 3.0 * (t - 1.0))).toFloat(), 0f, 0f) else Vec3.ZERO }
+        assertEquals(0, shakes(3.0, gyroAt = nod))
+    }
+
+    @Test fun oneQuickLookAsideDoesNot() {
+        // Looking left fast and back once: two swings, not four.
+        assertEquals(0, shakes(3.0, gyroAt = turning(5.0, 1.5, 1.0, 0.66)))
+    }
+
+    @Test fun anyAxisLayoutWorks() {
+        // Glasses whose sensor has up along z, tilted: the turn is read about the accelerometer's up.
+        val tilt = 0.3
+        val upDir = Vec3(0f, sin(tilt).toFloat(), cos(tilt).toFloat())
+        val accel: (Double) -> Vec3 = { Vec3(0f, upDir.y * 9.81f, upDir.z * 9.81f) }
+        val gyro: (Double) -> Vec3 = { t ->
+            val w = if (t in 1.0..2.0) 5.0 * sin(2 * PI * 3.0 * (t - 1.0)) else 0.0
+            Vec3(0f, (w * upDir.y).toFloat(), (w * upDir.z).toFloat())
+        }
+        assertEquals(1, shakes(3.0, accelAt = accel, gyroAt = gyro))
+    }
+}

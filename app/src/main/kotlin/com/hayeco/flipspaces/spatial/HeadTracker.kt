@@ -546,6 +546,8 @@ object HeadTracker {
     @Volatile var glassesTaps = false
     // 1.6.17: every jolt logged, with why it did or didn't count.
     private val taps = com.hayeco.flipspaces.core.spatial.GlassesTaps { Log.i(TAG, it) }
+    // Bridge test 5 (Crr66): a fast left-right head shake recenters too, while taps are on.
+    private val shake = com.hayeco.flipspaces.core.spatial.GlassesShake { Log.i(TAG, it) }
 
     /** 1.6.17: Tap sensitivity, percent (25 to 300); 100 is the Deck's tuned values. */
     fun setTapSensitivity(context: Context, percent: Int) {
@@ -1499,6 +1501,8 @@ object HeadTracker {
                     if (tapsOn) {
                         val n = taps.feed(r.timestampNs / 1e9, r.gyro, r.accel)
                         if (n != 0) tapped(n)
+                        // Bridge test 5: a fast head shake recenters, as two taps do.
+                        if (shake.feed(r.timestampNs / 1e9, r.gyro, r.accel)) tapped(2)
                     }
                 }
                 val imu = fused.size
