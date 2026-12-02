@@ -1267,6 +1267,18 @@ class XrLauncher {
         /** App windows ghost to about 15 % while the launcher is open. */
         const val GHOST_ALPHA = 0.15f
 
+        /**
+         * 1.6.53 (Mike: with the launcher open a window close to him "appears in front of the app launcher items"): a
+         * window's alpha while the launcher shows at [launcherAlpha] (0 to 1). One nearer than the launcher ([launcherM])
+         * fades out completely, since a ghost there still sits in front of the icons in 3D; the others ghost to
+         * [GHOST_ALPHA] as before.
+         */
+        fun windowAlphaUnder(launcherAlpha: Float, windowM: Float, launcherM: Float = DISTANCE_M): Float {
+            val a = launcherAlpha.coerceIn(0f, 1f)
+            val floor = if (windowM < launcherM) 0f else GHOST_ALPHA
+            return 1f - (1f - floor) * a
+        }
+
         /** The label, or the package name when it is blank. */
         fun labelOf(app: AppEntry): String = app.label.ifBlank { app.packageName }
 
