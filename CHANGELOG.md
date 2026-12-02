@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **A tip for laggy PC screens away from home.** Tailscale sends the picture through its relay servers when it can't
+  link the phone and the PC directly, and the picture lags (reported by a tester reaching a Mac over a phone's
+  hotspot). The PC screen page now says so under Away from home, with the usual fix: turn on UPnP or NAT-PMP on the
+  home router. The PC helper's away from home setup says the same, and how to check with `tailscale ping`.
+
 ## 1.6.58: The cursor sits on the launcher's buttons in 3D
 
 - In side by side 3D the cursor over the app launcher floated well in front of its buttons (reported on the VITURE
