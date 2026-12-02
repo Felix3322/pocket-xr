@@ -466,6 +466,10 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             addView(kit.section(getString(R.string.pc_screen_section_setup)))
             addView(kit.secondary(getString(R.string.pc_screen_setup_button)) { setUpPc() }, fullWidth())
             addView(kit.secondary(getString(R.string.pc_screen_away_button)) { PcScreenRemote.openTailscale(context) }, fullWidth(top = 10f))
+            // Away and laggy: Tailscale falls back to its relay servers when it can't link the two ends directly.
+            addView(kit.text(getString(R.string.pc_screen_away_slow), com.hayeco.flipspaces.core.Look.TYPE_BODY, com.hayeco.flipspaces.core.Look.INK_2).apply {
+                setPadding(kit.dp(4f), kit.dp(8f), kit.dp(4f), 0)
+            })
             // Picture settings, folded away.
             val picture = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL

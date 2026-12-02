@@ -56,6 +56,7 @@
     <string name="pc_screen_away_install">Fora de casa? Instale o Tailscale neste celular e entre com a mesma conta do PC. No PC, execute “Configurar telas do PC” e diga sim para usar fora de casa.</string>
     <string name="pc_screen_away_turn_on">Fora de casa? Ative o Tailscale neste celular (toque em “Fora de casa” abaixo) e depois toque em “Conectar”.</string>
     <string name="pc_screen_away_check_pc">O Tailscale está ativado. Verifique se o PC está ligado e conectado ao Tailscale com a mesma conta.</string>
+    <string name="pc_screen_away_slow">Lento fora de casa? O Tailscale pode estar a enviar a imagem pelos seus servidores de retransmissão. Ativar UPnP ou NAT-PMP no router de casa costuma dar uma ligação direta.</string>
     <string name="pc_screen_auto">Auto</string>
     <string name="pc_screen_fps">Fluidez: %1$s</string>
     <string name="pc_screen_quality">Qualidade: %1$s</string>
