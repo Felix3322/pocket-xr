@@ -56,6 +56,7 @@
     <string name="pc_screen_away_install">不在家？请在这台手机上安装 Tailscale，并用与电脑相同的账户登录。在电脑上运行“设置电脑屏幕”，并同意在外使用。</string>
     <string name="pc_screen_away_turn_on">不在家？请在这台手机上开启 Tailscale（点按下方的“外出时”），然后点按“连接”。</string>
     <string name="pc_screen_away_check_pc">Tailscale 已开启。请确认电脑已唤醒，并用同一个账户登录了 Tailscale。</string>
+    <string name="pc_screen_away_slow">在外面卡顿？Tailscale 可能正通过它的中继服务器传送画面。在家里的路由器上打开 UPnP 或 NAT-PMP，通常就能直连。</string>
     <string name="pc_screen_auto">自动</string>
     <string name="pc_screen_fps">流畅度：%1$s</string>
     <string name="pc_screen_quality">画质：%1$s</string>

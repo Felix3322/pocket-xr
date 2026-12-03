@@ -56,6 +56,7 @@
     <string name="pc_screen_away_install">Unterwegs? Installiere Tailscale auf diesem Handy und melde dich mit demselben Konto an wie auf dem PC. Führe auf dem PC „PC-Bildschirme einrichten“ aus und sag Ja zur Nutzung von unterwegs.</string>
     <string name="pc_screen_away_turn_on">Unterwegs? Schalte Tailscale auf diesem Handy ein (unten auf „Unterwegs“ tippen) und tippe dann auf „Verbinden“.</string>
     <string name="pc_screen_away_check_pc">Tailscale ist an. Prüfe, ob der PC wach ist und mit demselben Konto bei Tailscale angemeldet ist.</string>
+    <string name="pc_screen_away_slow">Ruckelt es unterwegs? Tailscale schickt das Bild vielleicht über seine Relay-Server. Schalte UPnP oder NAT-PMP an deinem Router zu Hause ein, dann klappt meist eine direkte Verbindung.</string>
     <string name="pc_screen_auto">Auto</string>
     <string name="pc_screen_fps">Flüssigkeit: %1$s</string>
     <string name="pc_screen_quality">Qualität: %1$s</string>
