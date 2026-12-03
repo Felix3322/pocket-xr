@@ -254,6 +254,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s, quindi non può funzionare)</string>
     <string name="pad_new_windows_curve_flat">Curvatura nuove finestre: piatta</string>
     <string name="pad_new_windows_curve_percent">Curvatura nuove finestre: %1$d %%</string>
+    <string name="pad_new_windows_size">Dimensione delle nuove finestre: %1$d %%</string>
+    <string name="pad_new_windows_distance">Distanza delle nuove finestre: %1$s m</string>
+    <string name="pad_smaller">Più piccole</string>
+    <string name="pad_bigger">Più grandi</string>
     <string name="pad_curve_flat">Piatta</string>
     <string name="pad_curve_strong">Forte</string>
     <string name="pad_slow">Lenta</string>

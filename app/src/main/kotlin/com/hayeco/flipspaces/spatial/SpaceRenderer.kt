@@ -2477,6 +2477,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 // 0.5.19: the curved windows' share of the eye passes, for the draw cost on the glasses.
                 curvedLine(),
         )
+        // 1.6.61: read before the clear below; read after it, it was 0 ([com.hayeco.flipspaces.core.spatial.SpaceGpuGuard.waitP90Ms]).
+        val gpuP50Ms = gpuTimes.totalP50Ms
         gpuTimes.clear()
         // 0.5.18: the draw against the thermal status, for the next test.
         if (lateNow) Log.i(tag, com.hayeco.flipspaces.core.spatial.ThermalGuard.drawLine(thermalStatus, late.budget.p50Ms, late.budget.p99Ms, late.budget.missShare, ThermalGuard.panelFps(thermalStatus, false)))
@@ -2486,10 +2488,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         Log.i(tag, "render thread: priority %d; %s".format(java.util.Locale.ROOT, android.os.Process.getThreadPriority(android.os.Process.myTid()), boost?.takeReportLine() ?: "no hint session before Android 12"))
         // 0.5.26: the hand model leaves the GPU when the Space waits behind it ([com.hayeco.flipspaces.core.spatial.SpaceGpuGuard]).
         if (lateNow) {
-            val waitP90 = (late.budget.p90Ms - gpuTimes.totalP50Ms).coerceAtLeast(0.0)
-            spaceGpuGuard.window(late.budget.missShare, waitP90, SpaceSession.handModelOnGpu)?.let {
-                Log.i(tag, it)
-                SpaceSession.handsOffGpu = true
+            val waitP90 = com.hayeco.flipspaces.core.spatial.SpaceGpuGuard.waitP90Ms(late.budget.p90Ms, gpuP50Ms)
+            // 1.6.61: with the windows open now, so a window's own misses are not blamed on the hand model.
+            spaceGpuGuard.check(late.budget.missShare, waitP90, SpaceSession.handModelOnGpu, layout.panels.size)?.let {
+                Log.i(tag, it.line)
+                when (it.act) {
+                    com.hayeco.flipspaces.core.spatial.SpaceGpuGuard.Act.MOVE -> SpaceSession.handsOffGpu = true
+                    com.hayeco.flipspaces.core.spatial.SpaceGpuGuard.Act.RETURN -> SpaceSession.handsBackToGpu = true
+                }
             }
         }
         compositionProbe.maybeRun(stereo == StereoMode.SIDE_BY_SIDE)
@@ -4450,10 +4456,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val curve = SpaceSession.curveDefault
         val added = if (inFrontOfGaze) {
             val (yaw, pitch) = at ?: gaze()
-            layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve)
+            layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve, SpaceSession.newWindowSize, SpaceSession.newWindowDistance)
         } else {
             val yaw = HeadTracker.renderPose(record = false)?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
-            layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve)
+            layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve, sizePercent = SpaceSession.newWindowSize, distanceM = SpaceSession.newWindowDistance)
         }
         if (added == null) {
             windowOpenMs.remove(-1)

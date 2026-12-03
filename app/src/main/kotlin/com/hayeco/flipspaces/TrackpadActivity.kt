@@ -187,6 +187,11 @@ class TrackpadActivity : Activity(), PadHost {
         addContentView(pcVrCard, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
         pcVrCard.show(com.hayeco.flipspaces.pcvr.PcVrSession.isOpen)
         com.hayeco.flipspaces.pcvr.PcVrSession.changed += pcVrChanged
+        // Unreleased (Crr66: Netflix full screen on the glasses, the phone showed only the trackpad): the pointer's Set up
+        // card at the top, under PC VR's card.
+        addContentView(pointerCard, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP))
+        pcVrCard.bringToFront()
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.listeners += pointerNeedChanged
         // The phone's own keyboard opens over the trackpad: say where typing goes. 0.5.96 (open source audit): our own words.
         screen.setOnApplyWindowInsetsListener { v, insets ->
             val ime = insets.isVisible(WindowInsets.Type.ime())
@@ -451,6 +456,7 @@ class TrackpadActivity : Activity(), PadHost {
     override fun onResume() {
         super.onResume()
         resumed = true
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.trackpadInFront = true
         // 0.5.67: the cover and the open phone share one pad choice; a change made on the other screen is taken up here.
         val saved = prefs.settings.mode.let { if (it == PadMode.SPATIAL_MOUSE && rotation == null) PadMode.VERTICAL else it }
         if (saved != settings.mode) {
@@ -478,6 +484,7 @@ class TrackpadActivity : Activity(), PadHost {
             Log.i(TAG, "opened from the update notification (banner for ${UpdateChecker.banner.value?.version ?: "nothing newer now"})")
         }
         refreshUpdate()
+        pointerCard.refresh()
         // 0.5.55: each show logs its `trackpad buffer:` line once (relayout's refresh, or the first size).
         frame.forgetReport()
         // 0.5.17 cover screen: back in front (a move, or Samsung resuming it after a fold): the layout for this screen.
@@ -525,6 +532,7 @@ class TrackpadActivity : Activity(), PadHost {
 
     override fun onPause() {
         resumed = false
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.trackpadInFront = false
         // 1.2.3 (issue 59): the Game controller lets go too (touches lifted, the gamepad centred), via releaseGameKeys.
         // 1.2.3 (issue 59): a game key held as the trackpad goes is let go, so the game is not left holding it.
         screen.releaseGameKeys()
@@ -548,6 +556,7 @@ class TrackpadActivity : Activity(), PadHost {
 
     override fun onDestroy() {
         com.hayeco.flipspaces.pcvr.PcVrSession.changed -= pcVrChanged
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.listeners -= pointerNeedChanged
         keySink.hide()
         CoverTrackpad.destroyed(this)
         runCatching { unregisterReceiver(screenOff) }
@@ -589,6 +598,11 @@ class TrackpadActivity : Activity(), PadHost {
     /** A mouse's clicks and drags on the phone go to the Space's pointer while the Space is up, never to the pad as a finger. */
     private val pcVrCard by lazy { com.hayeco.flipspaces.pcvr.PcVrPhoneCard(this) }
     private val pcVrChanged: (Boolean) -> Unit = { open -> pcVrCard.show(open) }
+
+    /** Unreleased (Crr66): the pointer's Set up card ([com.hayeco.flipspaces.pointer.PointerSetupCardView]). */
+    private val pointerCard by lazy { com.hayeco.flipspaces.pointer.PointerSetupCardView(this) { cover } }
+    private val pointerNeedChanged: () -> Unit = { main.post { if (!isDestroyed) pointerCard.refresh() } }
+    private var pointerCardCheckedMs = 0L
 
     // While PC VR is on the glasses its card takes every touch, so nothing moves the Space's pointer underneath.
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
@@ -865,6 +879,11 @@ class TrackpadActivity : Activity(), PadHost {
             }
             screen.refreshGesture()
             status()
+            // The pointer coming on or going off is read once a second (Settings is not read every 30 ms tick).
+            if (now - pointerCardCheckedMs >= 1_000L) {
+                pointerCardCheckedMs = now
+                pointerCard.refresh()
+            }
             checkGlassesSetup(now)
         }
     }
@@ -1173,6 +1192,8 @@ class TrackpadActivity : Activity(), PadHost {
         com.hayeco.flipspaces.SpacesState.setNewInstance(store.newInstance)
         applyKeepScreenOn()
         prefs.curveDefault = 0f
+        prefs.newWindowSize = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
+        prefs.newWindowDistance = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
         prefs.applyCurve()
         followChosen(FollowMode.BODY_ANCHOR)
         Log.i(TAG, "trackpad settings reset to Pocket XR's defaults (the Menu)")
@@ -1648,6 +1669,22 @@ class TrackpadActivity : Activity(), PadHost {
         prefs.curveDefault = curve
         prefs.applyCurve()
         Log.i(TAG, "new windows open with curve %d %%".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.PanelCurve.percent(curve)))
+    }
+
+    override fun currentNewWindowSize(): Int = prefs.newWindowSize
+
+    override fun newWindowSizeChosen(percent: Int) {
+        prefs.newWindowSize = percent
+        prefs.applyCurve()
+        Log.i(TAG, "new windows open at %d %% of the built-in size".format(java.util.Locale.ROOT, prefs.newWindowSize))
+    }
+
+    override fun currentNewWindowDistance(): Float = prefs.newWindowDistance
+
+    override fun newWindowDistanceChosen(metres: Float) {
+        prefs.newWindowDistance = metres
+        prefs.applyCurve()
+        Log.i(TAG, "new windows open %s m away".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceText(prefs.newWindowDistance)))
     }
 
     override fun currentWrap(): Boolean = prefs.wrap
