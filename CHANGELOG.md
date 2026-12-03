@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **A Teams meeting opens in its window, not on the phone.** Reported by tester John Davis on a Galaxy S20 FE with
+  Android 11: joining a Teams meeting from Teams in a window put the meeting on the phone's screen. Pocket XR moves an
+  app's new screen that lands on the phone back to its window, but only within 6 seconds of a press in that window and
+  only when the app's own screen was on top. A meeting's call screen can come later than that, while Teams connects,
+  and can open with Android's microphone or camera question on top, and on Android 11 Pocket XR could not tell who
+  started that screen. It now watches for 20 seconds after a press and also counts a screen the window's app started,
+  including on Android 11. Checked with unit tests; not yet tried with Teams.
+
 ## 1.6.61: Back straight away after a replug, steadier hands, and new-window size
 
 - **The glasses come back straight away after being plugged in again.** Reported by tester MrPopkorn on a Galaxy S23

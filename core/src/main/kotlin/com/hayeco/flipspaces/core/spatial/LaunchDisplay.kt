@@ -19,10 +19,17 @@ package com.hayeco.flipspaces.core.spatial
  * good. Now a task moved before goes back again after a newer press in its window (still once per press, so Pocket XR
  * never fights Android without the user pressing), and a task that leaves the phone is forgotten, so if it comes back
  * after a press in its app's window it is that window's.
+ *
+ * 1.6.62 (John Davis, Galaxy S20 FE on Android 11: joining a Teams meeting from Teams in a window opened the meeting on
+ * the phone): two gaps. A meeting's call screen can come many seconds after the press (Join now, then Teams connects
+ * before it starts its call screen), past the old 6 s, so [WINDOW_MS] is now 20 s. And the task was matched only by its
+ * top activity's package: a call screen that first asks for the microphone or camera (Android 11's "Only this time"
+ * asks at every meeting) has Android's permission screen on top, so it was not Teams'. Now a task counts as the
+ * window's app when that app started it too ([PhoneTask.isOf]); on Android 11 that comes from its task names.
  */
 object LaunchDisplay {
     /** How long after a press in a window a new task of its app on the phone is taken to be that press's. */
-    const val WINDOW_MS = 6_000L
+    const val WINDOW_MS = 20_000L
 
     /** How often the phone's tasks are read while that is so. */
     const val CHECK_MS = 400L
@@ -84,19 +91,20 @@ object LaunchDisplay {
     /**
      * Which tasks on the phone go back to a window. [known] are the task ids already on the phone (they are the user's own
      * phone apps, never moved); [movedAtMs] the ones moved before, with when. A new task goes to the window of its app
-     * pressed most recently within [WINDOW_MS]; a new task of another app, or of an app whose window was not pressed
-     * lately, is the user's and becomes known. 1.6.59: a task moved before goes back again only when that press came after
-     * its last move, so a task Android sends straight back, with no new press, is left where Android wants it.
+     * pressed most recently within [WINDOW_MS] (1.6.62: the app's by its top activity or by who started it); a new task of
+     * another app, or of an app whose window was not pressed lately, is the user's and becomes known. 1.6.59: a task moved
+     * before goes back again only when that press came after its last move, so a task Android sends straight back, with no
+     * new press, is left where Android wants it.
      */
     fun plan(phone: List<PhoneTask>, windows: List<WindowApp>, known: Set<Int>, movedAtMs: Map<Int, Long>, nowMs: Long, ownPackage: String? = null): List<Move> =
         phone.mapNotNull { t ->
             if (t.taskId in known || t.packageName == ownPackage) return@mapNotNull null
             val w = windows
-                .filter { it.packageName == t.packageName && it.pressedMs != null && nowMs - it.pressedMs in 0..WINDOW_MS }
+                .filter { t.isOf(it.packageName) && it.pressedMs != null && nowMs - it.pressedMs in 0..WINDOW_MS }
                 .maxByOrNull { it.pressedMs!! } ?: return@mapNotNull null
             val movedMs = movedAtMs[t.taskId]
             if (movedMs != null && w.pressedMs!! <= movedMs) return@mapNotNull null
-            Move(t.taskId, t.packageName, w.displayId, again = movedMs != null)
+            Move(t.taskId, w.packageName, w.displayId, again = movedMs != null)
         }
 
     /** The log line for a move and its result ([error] null when Android took it). */
