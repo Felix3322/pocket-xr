@@ -102,4 +102,34 @@ class GlassesShakeTest {
         }
         assertEquals(1, shakes(3.0, accelAt = accel, gyroAt = gyro))
     }
+
+    @Test fun atTheTopOfTheSliderAGentleShakeIsEnough() {
+        // Bridge test 8 (Crr66: "300 % still feels too weak"): at 300 % a gentle shake of about 60 deg/s, twice a second,
+        // recenters; bridge test 7 asked 80 deg/s there. At 200 % it still needs more.
+        assertEquals(1, shakes(3.0, sensitivity = 300, gyroAt = turning(1.05, 2.0, 1.0, 1.0)))
+        assertEquals(0, shakes(3.0, sensitivity = 200, gyroAt = turning(1.05, 2.0, 1.0, 1.0)))
+        val shake = GlassesShake().also { it.sensitivity = 300 }
+        assertEquals(46.0, Math.toDegrees(shake.swingRad), 1.0)
+        assertEquals(2.0, shake.windowS, 1e-9)
+    }
+
+    @Test fun atTheTopOfTheSliderASlowerShakeWithinTwoSecondsCounts() {
+        // Four swings at 0.85 a second: the fourth starts about 1.8 s after the first, past the 1.6 s of 100 %.
+        assertEquals(1, shakes(5.0, sensitivity = 300, gyroAt = turning(1.5, 0.85, 1.0, 2.5)))
+        assertEquals(0, shakes(5.0, sensitivity = 100, gyroAt = turning(3.0, 0.85, 1.0, 2.5)))
+    }
+
+    @Test fun aGentleTurnAtTheTopOfTheSliderDoesNotHoldTapsOff() {
+        // Bridge test 8: at 300 % a swing needs 46 deg/s, but taps are still held off only from about 60 deg/s.
+        val shake = GlassesShake().also { it.sensitivity = 300 }
+        var i = 0
+        var busy = false
+        while (i < 2.0 * 250) {
+            val t = i / 250.0
+            shake.feed(t, Vec3(0f, if (t > 0.5) 0.9f else 0f, 0f), gravity)
+            busy = busy || shake.busy(t)
+            i++
+        }
+        assertEquals(false, busy)
+    }
 }

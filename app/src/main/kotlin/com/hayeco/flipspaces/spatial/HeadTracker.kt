@@ -554,7 +554,7 @@ object HeadTracker {
         SpaceStore(context).tapSensitivity = percent
         taps.sensitivity = percent
         shake.sensitivity = percent
-        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %% (a head shake needs %.0f deg/s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad)))
+        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %% (a head shake needs %.0f deg/s, four swings within %.1f s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad), shake.windowS))
     }
 
     fun setGlassesTaps(context: Context, on: Boolean) {

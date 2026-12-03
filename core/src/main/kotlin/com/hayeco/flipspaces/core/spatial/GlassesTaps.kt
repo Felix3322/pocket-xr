@@ -13,7 +13,8 @@ import kotlin.math.sqrt
  * [SETTLE_S] (the swing after a tap is part of the same jolt). It counts as a tap when it peaked at [TAP_G] or more,
  * jumped [JERK_G] within 3 ms, lasted no longer than [SPIKE_MAX_S], came [QUIET_BEFORE_S] after the last jolt, while
  * the head turned slower than [TURN_MAX]. Taps [TAP_GAP_MIN_S] to [TAP_GAP_MAX_S] apart make a run; once [RUN_END_S]
- * passes, a run of two or three is reported. [sensitivity] (25 to 300 %) divides the jolt and jump a tap needs.
+ * passes, a run of two or three is reported. [sensitivity] (25 to 300 %) divides the jolt and jump a tap needs and the
+ * stillness before it, and lets a tap last longer and the head turn faster (by its square root).
  *
  * Every jolt goes to [onLog] with why it did or didn't count, at most [LOG_MAX] lines a minute.
  */
@@ -25,11 +26,22 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
             tapG = TAP_G * k
             jerkG = JERK_G * k
             logG = minOf(LOG_G, tapG * 0.6)
+            // Bridge test 8 (Crr66, bridge test 7: "double tap seems to ignore the slider, no difference between 25 % and
+            // 300 %"): his log at 300 % turned real second taps down as "too soon after other movement" (25 to 51 ms
+            // still, 60 needed: the first tap's rebound counts as movement, and at 300 % even small rebounds are jolts)
+            // and "too long" (242 ms, 150 allowed). The slider moved only the two thresholds his taps already passed. It
+            // now sets the stillness before a tap, how long a tap may last and how fast the head may turn too.
+            quietBeforeS = QUIET_BEFORE_S * k
+            spikeScale = sqrt(1.0 / k)
+            turnMax = TURN_MAX * sqrt(1.0 / k)
         }
 
     private var tapG = TAP_G
     private var jerkG = JERK_G
     private var logG = LOG_G
+    private var quietBeforeS = QUIET_BEFORE_S
+    private var spikeScale = 1.0
+    private var turnMax = TURN_MAX
 
     private var t0 = 0.0
     private var lastT = Double.NaN
@@ -89,7 +101,7 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
             j.jerk = maxOf(j.jerk, jump)
             if (d >= logG) j.under = null else if (j.under == null) j.under = t
             val under = j.under
-            if ((under != null && t - under >= SETTLE_S) || t - j.start > 0.3) {
+            if ((under != null && t - under >= SETTLE_S) || t - j.start > JOLT_CUT_S) {
                 jolt = null
                 quietFrom = t
                 judge(j, (under ?: t) - j.start)
@@ -127,9 +139,9 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
     internal fun whyNot(peak: Double, jerk: Double, lasted: Double, quiet: Double, turn: Double, gap: Double?): String? = when {
         peak < tapG -> "too soft (under %.2f g)".format(java.util.Locale.ROOT, tapG)
         jerk < jerkG -> "not sharp (a tap jumps %.2f g within 3 ms)".format(java.util.Locale.ROOT, jerkG)
-        lasted > spikeMax(jerk) -> "too long (a tap is under ${(spikeMax(jerk) * 1000).toInt()} ms)"
-        quiet < QUIET_BEFORE_S -> "too soon after other movement"
-        turn >= TURN_MAX -> "the head was turning"
+        lasted >= JOLT_CUT_S || lasted > spikeMax(jerk) -> "too long (a tap is under ${(spikeMax(jerk) * 1000).toInt()} ms)"
+        quiet < quietBeforeS -> "too soon after other movement"
+        turn >= turnMax -> "the head was turning"
         gap != null && gap < TAP_GAP_MIN_S -> "too soon after the last tap"
         else -> null
     }
@@ -140,7 +152,8 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
      * as "too long". A jump that sharp is never head movement (that stays under 0.10 g), so such a jolt may last up to
      * [SHARP_SPIKE_MAX_S].
      */
-    private fun spikeMax(jerk: Double): Double = if (jerk >= SHARP_JERK_G) SHARP_SPIKE_MAX_S else SPIKE_MAX_S
+    private fun spikeMax(jerk: Double): Double =
+        minOf((if (jerk >= SHARP_JERK_G) SHARP_SPIKE_MAX_S else SPIKE_MAX_S) * spikeScale, JOLT_CUT_S)
 
     private fun log(t: Double, line: String) {
         val l = onLog ?: return
@@ -163,6 +176,8 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
         const val JERK_S = 0.003
         const val SETTLE_S = 0.008
         const val SPIKE_MAX_S = 0.15
+        /** A jolt still going after this is cut off, and is never a tap. */
+        const val JOLT_CUT_S = 0.3
         const val SHARP_JERK_G = 0.5
         const val SHARP_SPIKE_MAX_S = 0.25
         const val QUIET_BEFORE_S = 0.06

@@ -19,15 +19,24 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
      * Bridge test 7 (Crr66: "even at 300% I need to shake so hard that I get a headache"): the Tap sensitivity slider
      * (25 to 300 %) sets the shake's speed too. The speed a swing needs is [SWING_RAD_S] divided by the square root of
      * sensitivity / 100, so 300 % takes about 80 deg/s and 25 % about 275.
+     *
+     * Bridge test 8 (Crr66: "300 % still feels too weak"): above 100 % the speed falls with sensitivity itself, not its
+     * square root, and the four swings may take longer, so 300 % takes about 46 deg/s within 2.0 s: slow enough that
+     * looking left and right quickly may recenter, which is what the top of the slider is for. Below 100 % is as before.
      */
     var sensitivity: Int = 100
         set(value) {
             field = value.coerceIn(GlassesTaps.SENSITIVITY_MIN, GlassesTaps.SENSITIVITY_MAX)
-            swingRad = SWING_RAD_S * sqrt(100.0 / field)
+            swingRad = if (field >= 100) SWING_RAD_S * 100.0 / field else SWING_RAD_S * sqrt(100.0 / field)
+            windowS = if (field >= 100) WINDOW_S + WINDOW_PER_100_S * (field - 100) / 100.0 else WINDOW_S
         }
 
     /** The turn rate a swing needs now, rad/s. */
     var swingRad = SWING_RAD_S
+        private set
+
+    /** The time the swings of one shake may take now, s. */
+    var windowS = WINDOW_S
         private set
 
     private val up = DoubleArray(3)
@@ -82,7 +91,9 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         val w = gyro.x * ux + gyro.y * uy + gyro.z * uz
         val ox = gyro.x - w * ux; val oy = gyro.y - w * uy; val oz = gyro.z - w * uz
         val off = sqrt(ox * ox + oy * oy + oz * oz)
-        if (abs(w) > swingRad * BUSY_SHARE) lastFastT = t
+        // Bridge test 8: taps are held off only from a turn of at least [BUSY_MIN_RAD_S], so a gentle shake at 300 % does
+        // not also hold taps off whenever the head turns a little.
+        if (abs(w) > maxOf(swingRad * BUSY_SHARE, BUSY_MIN_RAD_S)) lastFastT = t
         if (t < restUntil) return false
 
         val sign = if (w > swingRad) 1 else if (w < -swingRad) -1 else 0
@@ -104,10 +115,10 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         } else if (abs(w) < swingRad * 0.5) {
             endSwing()
         }
-        if (swings.isNotEmpty() && t - swings.first().first > WINDOW_S) {
+        if (swings.isNotEmpty() && t - swings.first().first > windowS) {
             // A near miss is logged once, so a tester's logs show shakes that were too slow or too few.
             if (swings.size >= 2) onLog?.invoke("shake: only %d of %d swings within %.1f s past %.0f deg/s: no recenter".format(
-                java.util.Locale.ROOT, swings.size, SWINGS, WINDOW_S, Math.toDegrees(swingRad),
+                java.util.Locale.ROOT, swings.size, SWINGS, windowS, Math.toDegrees(swingRad),
             ))
             swings.clear()
         }
@@ -138,6 +149,8 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         const val SWINGS = 4
         /** Bridge test 7: 1.2 s before; a third of Crr66's recenters took 1.0 to 1.2 s, so slower shakes missed. */
         const val WINDOW_S = 1.6
+        /** Bridge test 8: the window grows by this for each 100 % over 100, so 2.0 s at 300 %. */
+        const val WINDOW_PER_100_S = 0.2
         const val REST_S = 1.5
         const val OFF_AXIS_SHARE = 0.7
         const val UP_AVG_S = 0.5
@@ -146,5 +159,7 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         /** Taps are held off while the head turns past this share of [SWING_RAD_S], and for [BUSY_S] after. */
         const val BUSY_SHARE = 0.75
         const val BUSY_S = 0.8
+        /** Bridge test 8: about 60 deg/s, what bridge test 7 held taps off from at 300 %. */
+        const val BUSY_MIN_RAD_S = 1.05
     }
 }

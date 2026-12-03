@@ -93,4 +93,39 @@ class GlassesTapsTest {
         while (i < 2000) { taps.feed(i / rate, Vec3.ZERO, accel(i / rate)); i++ }
         assertTrue(lines.any { it.startsWith("taps: jolt") })
     }
+
+    @Test fun theSliderReachesCrr66sSecondTaps() {
+        // Bridge test 8: jolts from his bridge test 6 log at 300 % (VITURE Luma XR, 2 Dec 2026, 22:59), turned down
+        // though the slider was at the top. Peak g, jump g in 3 ms, length s, still before s, turn, last tap s before.
+        val deg = Math.PI / 180
+        val top = GlassesTaps().also { it.sensitivity = 300 }
+        val mid = GlassesTaps().also { it.sensitivity = 100 }
+        // a firm second tap 414 ms after the first, 51 ms after the first one's rebound
+        assertEquals(null, top.whyNot(0.27, 0.18, 0.074, 0.051, 18 * deg, 0.414))
+        assertEquals("too soon after other movement", mid.whyNot(0.27, 0.18, 0.074, 0.051, 18 * deg, 0.414))
+        // a hard tap 25 ms after other movement
+        assertEquals(null, top.whyNot(0.43, 0.54, 0.136, 0.025, 16 * deg, null))
+        // a 242 ms tap that only just failed "too long"
+        assertEquals(null, top.whyNot(0.36, 0.15, 0.242, 0.5, 17 * deg, null))
+        assertTrue(mid.whyNot(0.36, 0.15, 0.242, 0.5, 17 * deg, null)!!.startsWith("too long"))
+        // the rebound straight after a tap still stays out at 300 %, and a jolt cut off at 300 ms is never a tap
+        assertEquals("too soon after other movement", top.whyNot(0.28, 0.09, 0.091, 0.004, 14 * deg, null))
+        assertTrue(top.whyNot(2.19, 2.18, 0.304, 0.800, 2 * deg, null)!!.startsWith("too long"))
+    }
+
+    @Test fun atTheTopOfTheSliderASecondTapSoonAfterTheReboundCounts() {
+        // Bridge test 8: a tap, its soft rebound (0.11 g, rising and falling over 30 ms), then the second tap about 40 ms
+        // after the rebound settled. At 300 % that rebound is a jolt, and the 60 ms of stillness asked before turned the
+        // second tap down; at 300 % 20 ms is asked now.
+        val rebound = { t: Double ->
+            val x = 1.0 - kotlin.math.abs(t - 1.195) / 0.015
+            if (x > 0) 0.11 * x else 0.0
+        }
+        val taps = jolts(0.4f, 20.0, 1.0, 1.25)
+        val accel: (Double) -> Vec3 = { t ->
+            val a = taps(t)
+            Vec3(0f, 9.81f, a.z + (rebound(t) * 9.81).toFloat())
+        }
+        assertEquals(listOf(2), run(3.0, sensitivity = 300, accelAt = accel))
+    }
 }
