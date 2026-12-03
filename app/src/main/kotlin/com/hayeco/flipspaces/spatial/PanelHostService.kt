@@ -1389,6 +1389,9 @@ class PanelHostService : IPanelHost.Stub() {
         (taskField(r, "baseIntent") as? android.content.Intent)?.component?.packageName?.let(::add)
         (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName?.let(::add)
         (field(r, "childTaskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
+        // 1.6.62 (John Davis's S20 FE, Android 11: a Teams meeting on the phone): Android 11's StackInfo has none of the
+        // above, only its tasks' names (each task's first activity), so its owners came out empty there.
+        (field(r, "taskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
     }
 
     /**
