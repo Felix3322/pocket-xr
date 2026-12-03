@@ -2,6 +2,23 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.61: Back straight away after a replug, steadier hands, and new-window size
+
+- **The glasses come back straight away after being plugged in again.** Reported by tester MrPopkorn on a Galaxy S23
+  Ultra with Android 17: after unplugging and plugging in the glasses, the Space took 8 to 23 seconds to come back.
+  With the experimental Plain glasses display without DeX switched on, Pocket XR waited for Android to say the
+  glasses' display could show apps, and Android 17 never says so, so every plug-in and every 3D switch waited out the
+  full time. Pocket XR now gives up on that setting once on such a phone and opens the Space straight away. Switching
+  the setting on again lets it try again. Found in his logs and checked with unit tests; not yet tried on his phone.
+- **Hand tracking stays smooth with windows open.** Also from MrPopkorn's logs: when a window opened and the Space
+  missed frames, Pocket XR blamed the hand model and moved it from the GPU to the CPU, where hands ran at 12 to 15
+  frames a second and lagged, while the Space kept missing frames anyway. Pocket XR now starts its measurements again
+  when windows open or close, and moves the hand model back to the GPU if moving it did not help. Checked with unit
+  tests; not yet tried on glasses.
+- **Choose the size and distance of new windows.** Asked for by MrPopkorn. The trackpad's Menu has two new sliders
+  beside the curve for new windows, a size from 50 to 200 % and a distance from 0.5 to 5 m. New windows open at that
+  size and distance, and Reset puts both back.
+
 ## 1.6.60: the pointer's Set up on the phone's screen
 
 - **The phone shows where to turn the pointer on.** Reported by tester Crr66: Netflix went full screen on the glasses,
