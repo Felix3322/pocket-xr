@@ -85,6 +85,19 @@ section 9.
   although his S23 Ultra has no NPU for the models. Now the setting counts only on a phone with the NPU
   (NpuHandsSwitch.inPlay). He also asked for a sign in the glasses while hands start: the glasses now count down the
   settle wait and say when hand tracking is ready (GlassesNotice). Neither is tried on a One yet.
+- **XREAL Eye, eighth test build (1.6.58.5-eyetest8, the same One and phone, 2 December 2026).** Seen in his log: the
+  hand model went back to the GPU each time a hand came up (about 56 ms from picture to landmark, a still hand's pointer
+  0 to 6 px RMS), and the countdown showed. Once the Space missed 15 % of its frames and the model spent 24 s on the
+  CPU, about 206 ms behind. He still finds the pointer "a bit jumpy"; his video is awaited. The glasses never switched
+  to 3D by themselves: the display control link had "no route to 169.254.2.1" at every plug-in since 2 December. His
+  phone has Android's Ethernet switched off, and only the head tracker's bring-up (GlassesEthernetLink) switched it on;
+  Head tracking has been off in his Settings since 1 December 15:17, and Ethernet stayed on from before until the phone
+  restarted. Now, with head tracking off, the display control link's first failed open on a plug-in brings Ethernet up
+  itself (GlassesDisplayControl), and the head tracker's stop puts it back as before. Untested on a One. His Pocket XR
+  screen sizes were set to 130 % (both modes, since 30 November), so the Space drew for a bigger view than the glasses
+  showed, which looks small and far away; in 3D the glasses now say when Pocket XR draws for more than 100 %
+  (FullViewHint). Switching to Full SBS in the glasses' own menu while the Eye streamed took the glasses off USB 3 s
+  later, and they had not come back 30 s later; the same switch without the Eye dropped USB too and came back in 10 s.
 - **Providers** (`HandInputManager`, core's `HandProviders`): the XREAL SDK provider is always reported unavailable
   (section 3 says why), the glasses camera is used when it is there, and the phone trackpad always works. All of them
   feed the same pointer, so hands and the trackpad can be used together.

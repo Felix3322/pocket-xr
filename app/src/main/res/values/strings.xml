@@ -1535,6 +1535,8 @@
     <string name="spatial_full_view_two_d" formatted="false">Full view: glasses 3D mode, Display size 100 %</string>
     <!-- Short hint on the glasses; %1$.0f is a percent -->
     <string name="spatial_full_view_size">Glasses screen %1$.0f %%: set Display size 100 %% on them</string>
+    <!-- Short hint on the glasses, at most about 50 characters; %1$.0f is a percent; Settings and Spatial windows are Pocket XR's own screens -->
+    <string name="spatial_screen_over_full">Pocket XR draws for %1$.0f %%: Settings, Spatial windows</string>
     <!-- Short hint on the glasses, at most about 50 characters -->
     <string name="spatial_full_view_unconfirmed" formatted="false">For the full view: Display size 100 % on the glasses</string>
     <!-- Window shape 16:9, a short word under the ratio -->
