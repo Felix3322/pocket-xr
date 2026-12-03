@@ -316,6 +316,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s, so it can\'t run)</string>
     <string name="pad_new_windows_curve_flat">New windows curve: flat</string>
     <string name="pad_new_windows_curve_percent">New windows curve: %1$d %%</string>
+    <string name="pad_new_windows_size">New windows size: %1$d %%</string>
+    <string name="pad_new_windows_distance">New windows distance: %1$s m</string>
+    <string name="pad_smaller">Smaller</string>
+    <string name="pad_bigger">Bigger</string>
     <!-- The ends of the curve slider -->
     <string name="pad_curve_flat">Flat</string>
     <string name="pad_curve_strong">Strong</string>

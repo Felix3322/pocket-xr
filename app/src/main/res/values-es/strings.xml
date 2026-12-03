@@ -254,6 +254,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s, así que no puede funcionar)</string>
     <string name="pad_new_windows_curve_flat">Curva de ventanas nuevas: plana</string>
     <string name="pad_new_windows_curve_percent">Curva de ventanas nuevas: %1$d %%</string>
+    <string name="pad_new_windows_size">Tamaño de las ventanas nuevas: %1$d %%</string>
+    <string name="pad_new_windows_distance">Distancia de las ventanas nuevas: %1$s m</string>
+    <string name="pad_smaller">Más pequeñas</string>
+    <string name="pad_bigger">Más grandes</string>
     <string name="pad_curve_flat">Plana</string>
     <string name="pad_curve_strong">Fuerte</string>
     <string name="pad_slow">Lenta</string>

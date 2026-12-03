@@ -240,6 +240,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s，因此無法執行)</string>
     <string name="pad_new_windows_curve_flat">新視窗曲度：平面</string>
     <string name="pad_new_windows_curve_percent">新視窗曲度：%1$d %%</string>
+    <string name="pad_new_windows_size">新視窗大小：%1$d %%</string>
+    <string name="pad_new_windows_distance">新視窗距離：%1$s 公尺</string>
+    <string name="pad_smaller">更小</string>
+    <string name="pad_bigger">更大</string>
     <string name="pad_curve_flat">平面</string>
     <string name="pad_curve_strong">彎曲</string>
     <string name="pad_slow">慢</string>

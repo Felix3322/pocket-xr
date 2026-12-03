@@ -110,6 +110,20 @@ class TrackpadPrefs(context: Context) {
             prefs.edit().putFloat(KEY_CURVE, value.coerceIn(0f, com.hayeco.flipspaces.core.spatial.PanelCurve.MAX)).apply()
         }
 
+    /** 1.6.61 (issue 12): the size new windows open at, percent of the built-in size ([com.hayeco.flipspaces.core.spatial.NewWindowSize]). */
+    var newWindowSize: Int
+        get() = com.hayeco.flipspaces.core.spatial.NewWindowSize.percent(prefs.getInt(KEY_NEW_SIZE, com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT))
+        set(value) {
+            prefs.edit().putInt(KEY_NEW_SIZE, com.hayeco.flipspaces.core.spatial.NewWindowSize.percent(value)).apply()
+        }
+
+    /** 1.6.61 (issue 12): the distance new windows open at, metres. */
+    var newWindowDistance: Float
+        get() = com.hayeco.flipspaces.core.spatial.NewWindowSize.distance(prefs.getFloat(KEY_NEW_DISTANCE, com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M))
+        set(value) {
+            prefs.edit().putFloat(KEY_NEW_DISTANCE, com.hayeco.flipspaces.core.spatial.NewWindowSize.distance(value)).apply()
+        }
+
     /** 0.5.19: the whole Space wrapped round the head as one cylinder. 0.5.36: retired, always off. */
     var wrap: Boolean
         get() = false
@@ -130,6 +144,8 @@ class TrackpadPrefs(context: Context) {
     /** 0.5.19: the curve settings into [com.hayeco.flipspaces.spatial.SpaceSession], where the Space reads them. */
     fun applyCurve() {
         com.hayeco.flipspaces.spatial.SpaceSession.curveDefault = curveDefault
+        com.hayeco.flipspaces.spatial.SpaceSession.newWindowSize = newWindowSize
+        com.hayeco.flipspaces.spatial.SpaceSession.newWindowDistance = newWindowDistance
         com.hayeco.flipspaces.spatial.SpaceSession.wrap = wrap
     }
 
@@ -160,6 +176,8 @@ class TrackpadPrefs(context: Context) {
         private const val KEY_INTRO = "IntroShown"
         private const val KEY_BUTTON_GUIDE = "ButtonGuideSeen"
         private const val KEY_CURVE = "CurveDefault"
+        private const val KEY_NEW_SIZE = "NewWindowSize"
+        private const val KEY_NEW_DISTANCE = "NewWindowDistance"
         private const val KEY_WRAP = "CurveWrap"
         private const val KEY_NATIVE_BUFFER = "NativeBuffer"
         private const val KEY_GLASSES_SEEN = "GlassesSetupSeen"

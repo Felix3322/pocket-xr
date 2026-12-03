@@ -690,6 +690,16 @@ object GlassesCameraProvider {
                 if (forHeat) gpuReturn.movedOffForHeat(item.capturedAtMs) else gpuReturn.movedOff(item.capturedAtMs)
                 Log.i(TAG, if (forHeat) "Hand model to the CPU: thermal status $heatLabel, so the Space keeps the GPU until the phone cools below severe" else "Hand model to the CPU: the Space's frames come first on the GPU")
             }
+            // 1.6.61: the Space's guard found the move did not help (the misses stayed with the hand model off the GPU).
+            if (SpaceSession.handsBackToGpu) {
+                SpaceSession.handsBackToGpu = false
+                if (SpaceSession.handsOffGpu && runner.delegate == "CPU" && switchTo == null && !npuHandsWanted && !heatOff) {
+                    SpaceSession.handsOffGpu = false
+                    switchTo = true
+                    gpuReturn.movedOffWrongly()
+                    Log.i(TAG, "Hand model back to the GPU: the Space missed as many frames without it; " + gpuReturn.line())
+                }
+            }
             // 0.5.29 (4 to 5 fps on the CPU all session): with a hand up, back to the GPU
             // after a hold, so it is tracked at 30 fps; the Space's guard moves it off again if the Space really waits behind it.
             // 0.5.31: not while the phone is severe or hotter with the Space drawing.
