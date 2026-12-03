@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.6.62: Teams meetings stay in their window
 
 - **A Teams meeting opens in its window, not on the phone.** Reported by tester John Davis on a Galaxy S20 FE with
   Android 11: joining a Teams meeting from Teams in a window put the meeting on the phone's screen. Pocket XR moves an
