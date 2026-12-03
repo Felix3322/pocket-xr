@@ -2,6 +2,78 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.59: Apps stay in their windows, and VITURE roll
+
+- **Rolling your head turns the picture the right way on first generation VITURE glasses.** A user with a VITURE Pro
+  XR said that when they rolled their head, the picture turned the same way and faster. These glasses send three
+  angles (roll, pitch and heading), and Pocket XR put them together in the wrong order. That only came out right while
+  facing the way the glasses started. Turned away, a roll leaked into a nod, and facing the other way it came out
+  inverted at twice the rate. Pocket XR now puts them together heading first, then pitch, then roll. Facing the way the
+  glasses started, nothing changes. This affects the Pro XR, Pro, Luma, Luma Pro and Luma XR. Checked with unit tests;
+  not yet tried on glasses.
+
+- **An app that sends itself back to the phone goes back to its window.** Reported by tester John Davis with
+  Outlook: after writing an email in a window and pressing Send, Outlook took the phone's screen, and Pocket XR's
+  trackpad with it, until he brought Pocket XR to the front again. Since 1.1.15 Pocket XR moves an app's new screen
+  that lands on the phone back to its window, but it did so only once per task, and never for a task that was open on
+  the phone before the app was opened in a window. When a task in a window is started again from outside the window
+  (seen on a Galaxy Z Flip7 with a Pocket XR screen in a window), Android moves that whole task to the phone. Now, for 6 seconds after each press in a window, a task of that app that turns up on the phone goes back
+  to the window, even if it was moved before or started on the phone, once per press, so Pocket XR still never fights
+  Android without you pressing. Apps you have open only on the phone are still left alone. Found by reading the code
+  and checked with unit tests; untested with Outlook on a phone.
+
+- **A tip for laggy PC screens away from home.** Tailscale sends the picture through its relay servers when it can't
+  link the phone and the PC directly, and the picture lags (reported by a tester reaching a Mac over a phone's
+  hotspot). The PC screen page now says so under Away from home, with the usual fix: turn on UPnP or NAT-PMP on the
+  home router. The PC helper's away from home setup says the same, and how to check with `tailscale ping`.
+
+## 1.6.58: The cursor sits on the launcher's buttons in 3D
+
+- In side by side 3D the cursor over the app launcher floated well in front of its buttons (reported on the VITURE
+  Luma XR). Since 1.6.34 the launcher opens farther away so it fits each glasses' view (1.57 m on the Luma, about
+  1.24 m on the XREAL Aura), but the cursor stayed 1 m out. It now sits on the launcher where it points, from the
+  trackpad and from a hand. Over windows nothing changes. Checked with a geometry test; not yet tried on glasses.
+
+## 1.6.57: Pocket XR stays available on every device
+
+- 1.6.56's PC VR for the XREAL Aura's puck runs in landscape, which made Google Play treat a landscape screen as
+  required and drop a few devices (some car systems and one tablet). Pocket XR now says landscape is not required.
+  Nothing else changes.
+
+## 1.6.56: PC VR on the XREAL Aura's puck
+
+- **PC VR on Android XR.** On the Aura's puck, Pocket XR's home has a PC VR row. It opens SteamVR from your PC in the
+  full space: the Pocket XR PC helper finds your PC and starts SteamVR as on a phone, and the device's own tracking
+  moves you in 6DoF. Your hands are SteamVR controllers, a pinch is the trigger. Tried on Mike's puck with Windows:
+  SteamVR at 72 frames a second, walking around, and Beat Saber with hand tracking. Android XR asks once to track your
+  head, hands and room. Phones are unchanged.
+
+## 1.6.55: Send logs includes your PC screens
+
+- **Send logs to Mike now carries what each PC screen did.** Every PC screen runs on its own, and none of them kept
+  a log, so when a PC screen kept connecting and disconnecting (Frank, on the XREAL Aura's puck) the logs had nothing
+  from it. Each PC screen now keeps its own log (pcscreen.log, pcscreen2.log and so on), and Send logs puts them in
+  the zip.
+
+## 1.6.54: every PC screen on a Windows PC is found
+
+- **PC screens 2 and 3 find your Windows PC's other screens.** With Set up my PC done, a PC running several Apollos
+  ("Mike", "MIKE screen 2", "MIKE screen 3") could still show only its main one, so PC screen 2 or 3 said all 1 PC
+  screens were in use (Mike's puck). The network search missed the others, and Windows and Mac PCs answer Pocket XR
+  without naming them. Pocket XR now asks each PC screen's usual port as well, so every screen the PC offers, and
+  Pocket XR for Windows' own host, is listed.
+
+## 1.6.53: 3D Full SBS in Samsung DeX, and the launcher over close windows
+
+- **3D Full SBS works in DeX.** Samsung DeX without Good Lock MultiStar's DeX high resolution gives apps on the
+  glasses a smaller screen (1920x1080) even while the glasses are in their 3840x1080 3D mode, so the Space drew one
+  picture and each eye got a squarish half of it (MrPopkorn, XREAL One). Pocket XR now clears that smaller size
+  through Shizuku when the glasses are in 3D, so the Space gets their whole width. Tried by hand on a Flip 7 with the
+  Aura; not yet tried on a One.
+- **The launcher stays in front of close windows.** With the launcher open, a window closer than the launcher now
+  fades out instead of showing in front of the apps in 3D, and the cursor dot stays on the app under it instead of
+  floating toward you.
+
 ## 1.6.52: PC screens after a replug, and one host per PC screen
 
 - **No more grey PC screen window after a replug.** When the glasses' screen came back (plugged in again, or their

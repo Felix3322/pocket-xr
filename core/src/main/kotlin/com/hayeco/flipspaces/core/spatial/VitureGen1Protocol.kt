@@ -34,10 +34,8 @@ import kotlin.math.sin
  *
  * Command 0x15 with one data byte, 1, starts the motion stream (0 stops it).
  *
- * Motion (FF FC): three angles in degrees from offset 18, each a float stored big endian. VITURE_PROTOCOL.md turns
- * them into a head pose as yaw = -a0 (about the back axis), roll = -a1 (about the right axis, looking up and down) and
- * pitch = a2 (about the up axis, turning left and right), in that order (its "ZYX" formula), in x right, y up, z back,
- * which are Pocket XR's head axes ([orientation]).
+ * Motion (FF FC): three angles in degrees from offset 18, each a float stored big endian: roll, pitch and heading, made
+ * into a head pose in x right, y up, z back, Pocket XR's head axes ([orientation]).
  */
 object VitureGen1Protocol {
     /** First generation VITURE glasses, from VITURE's SDK page: the Pro, the Luma, the Luma Pro. */
@@ -114,20 +112,23 @@ object VitureGen1Protocol {
         return if (v.x.isFinite() && v.y.isFinite() && v.z.isFinite()) v else null
     }
 
-    /** The head pose for angles [a] (a0, a1, a2 in degrees), in Pocket XR's head axes. */
+    /**
+     * The head pose for angles [a] (a0, a1, a2 in degrees), in Pocket XR's head axes.
+     *
+     * 1.6.59 (a Reddit user, VITURE Pro XR on a Galaxy S23 Ultra: "when I roll my head image tries to pivot to the same
+     * side with a higher rate ... i believe this axis should be inverted"): the angles are roll (a0, about the glasses'
+     * front), pitch (a1, about their left) and heading (a2, about up), as mgschwan's viture_v4l2 names them and as
+     * VITURE's SDK orders its pose ([roll, pitch, yaw], North-West-Up). Such angles build the pose heading first, then
+     * pitch, then roll about the head's own front: Ry(a2) * Rx(-a1) * Rz(-a0). Up to 1.6.58 they were built roll first, about
+     * a fixed axis (VITURE_PROTOCOL.md's formula), which is the same only while the head faces the heading the glasses call
+     * zero; turned away, a roll leaked into a nod, and facing the other way the roll came out inverted at twice the rate.
+     * The signs of each angle are unchanged (both write-ups agree on them).
+     */
     fun orientation(a: Vec3): Quat {
-        val yaw = Math.toRadians(-a.x.toDouble()) // about z
-        val roll = Math.toRadians(-a.y.toDouble()) // about x
-        val pitch = Math.toRadians(a.z.toDouble()) // about y
-        val cy = cos(yaw / 2); val sy = sin(yaw / 2)
-        val cp = cos(pitch / 2); val sp = sin(pitch / 2)
-        val cr = cos(roll / 2); val sr = sin(roll / 2)
-        return Quat(
-            (cr * cp * cy + sr * sp * sy).toFloat(),
-            (sr * cp * cy - cr * sp * sy).toFloat(),
-            (cr * sp * cy + sr * cp * sy).toFloat(),
-            (cr * cp * sy - sr * sp * cy).toFloat(),
-        ).normalized()
+        val heading = Quat.axisAngle(Vec3(0f, 1f, 0f), Math.toRadians(a.z.toDouble()).toFloat())
+        val pitch = Quat.axisAngle(Vec3(1f, 0f, 0f), Math.toRadians(-a.y.toDouble()).toFloat())
+        val roll = Quat.axisAngle(Vec3(0f, 0f, 1f), Math.toRadians(-a.x.toDouble()).toFloat())
+        return (heading * pitch * roll).normalized()
     }
 
     private fun f32be(p: ByteArray, i: Int): Float {

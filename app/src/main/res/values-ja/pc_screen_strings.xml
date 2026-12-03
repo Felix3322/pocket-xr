@@ -56,6 +56,7 @@
     <string name="pc_screen_away_install">外出先から使いますか? このスマホに Tailscale をインストールし、PC と同じアカウントでサインインしてください。PC では「PC 画面をセットアップ」を実行し、外出先での使用を許可してください。</string>
     <string name="pc_screen_away_turn_on">外出先から使いますか? このスマホで Tailscale をオンにして (下の「外出先」をタップ)、「接続」をタップしてください。</string>
     <string name="pc_screen_away_check_pc">Tailscale はオンです。PC が起動していて、同じアカウントで Tailscale にサインインしているか確認してください。</string>
+    <string name="pc_screen_away_slow">外出先で遅延がありますか？Tailscale が映像を中継サーバー経由で送っている可能性があります。自宅のルーターで UPnP または NAT-PMP をオンにすると、たいてい直接接続になります。</string>
     <string name="pc_screen_auto">自動</string>
     <string name="pc_screen_fps">なめらかさ: %1$s</string>
     <string name="pc_screen_quality">画質: %1$s</string>
