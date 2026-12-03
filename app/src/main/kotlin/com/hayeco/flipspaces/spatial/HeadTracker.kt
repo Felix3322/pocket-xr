@@ -553,7 +553,8 @@ object HeadTracker {
     fun setTapSensitivity(context: Context, percent: Int) {
         SpaceStore(context).tapSensitivity = percent
         taps.sensitivity = percent
-        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %")
+        shake.sensitivity = percent
+        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %% (a head shake needs %.0f deg/s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad)))
     }
 
     fun setGlassesTaps(context: Context, on: Boolean) {
@@ -728,6 +729,7 @@ object HeadTracker {
             // plainly that they are not supported yet, and nothing is opened on them.
             glassesTaps = SpaceStore(context).glassesTaps
             taps.sensitivity = SpaceStore(context).tapSensitivity
+            shake.sensitivity = taps.sensitivity
             // 1.6.21: RayNeo glasses (USB 1BBB:AF50, the Air 4 Pro and Air 3S Pro) read the same way as VITURE's, with
             // their own reader ([RayNeoLink]); there is no switch for them, it is their only head tracking.
             val rayneo = RayNeoLink.find(context)

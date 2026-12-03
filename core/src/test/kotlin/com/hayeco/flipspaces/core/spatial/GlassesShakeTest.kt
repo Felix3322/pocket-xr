@@ -11,8 +11,8 @@ class GlassesShakeTest {
     private val gravity = Vec3(0f, 9.81f, 0f)
 
     /** How many shakes [shake] finds in [seconds] at [hz] reports a second, with [gyroAt] in rad/s and [accelAt]. */
-    private fun shakes(seconds: Double, hz: Double = 250.0, accelAt: (Double) -> Vec3 = { gravity }, gyroAt: (Double) -> Vec3): Int {
-        val shake = GlassesShake()
+    private fun shakes(seconds: Double, hz: Double = 250.0, accelAt: (Double) -> Vec3 = { gravity }, sensitivity: Int = 100, gyroAt: (Double) -> Vec3): Int {
+        val shake = GlassesShake().also { it.sensitivity = sensitivity }
         var found = 0
         var i = 0
         while (i < seconds * hz) {
@@ -58,6 +58,21 @@ class GlassesShakeTest {
         }
         assertEquals(true, busyMid)
         assertEquals(false, busyLater)
+    }
+
+    @Test fun theSliderSetsHowFastAShakeMustBe() {
+        // Bridge test 7 (Crr66: "even at 300% I need to shake so hard that I get a headache"): a gentle shake at about
+        // 100 deg/s, 2.5 times a second, recenters at 300 % but not at 100 %, and a hard one not at 25 %.
+        assertEquals(1, shakes(3.0, sensitivity = 300, gyroAt = turning(1.75, 2.5, 1.0, 1.0)))
+        assertEquals(0, shakes(3.0, sensitivity = 100, gyroAt = turning(1.75, 2.5, 1.0, 1.0)))
+        assertEquals(0, shakes(3.0, sensitivity = 25, gyroAt = turning(3.3, 3.5, 1.0, 1.0)))
+        assertEquals(1, shakes(3.0, sensitivity = 25, gyroAt = turning(5.5, 3.0, 1.0, 1.0)))
+    }
+
+    @Test fun aSlowerShakeWithinOnePointSixSecondsCounts() {
+        // Bridge test 7: a third of Crr66's recenters took 1.0 to 1.2 s. Shaking 1.1 times a second, the fourth swing
+        // starts about 1.4 s after the first, which the 1.2 s window missed.
+        assertEquals(1, shakes(4.0, gyroAt = turning(3.3, 1.1, 1.0, 2.0)))
     }
 
     @Test fun aSlowNoDoesNot() {
