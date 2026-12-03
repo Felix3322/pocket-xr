@@ -4109,6 +4109,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 0.5.25: what the launcher asks for: an app into a window where it was, a button, App Info, a pin. */
     private fun launcherActions(actions: List<com.hayeco.flipspaces.core.spatial.XrLauncherAction>) {
+        var keepForView = false
         for (action in actions) when (action) {
             // The PC VR tile: the stream over the Space, not an app in a window.
             is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.pcvr.PcVrSession.isTile(action.app) -> {
@@ -4158,8 +4159,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.RECENTRE -> recentre()
                     com.hayeco.flipspaces.core.spatial.LauncherButton.STEADY -> GlassesDisplayControl.userSteady(context, !GlassesDisplayControl.steadyOn, "the launcher's button")
-                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
-                        ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> {
+                        // Bridge test 7 (Crr66: "if there is no open window to show, shouldn't the launcher then apear
+                        // again after switching?"): with no windows the launcher stays open, so the Space the re-plug
+                        // brings opens it again ([com.hayeco.flipspaces.core.spatial.LauncherAtStart.Why.KEPT]).
+                        keepForView = layout.panels.isEmpty()
+                        SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
+                            ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    }
                     // 0.5.45 (Mike: the Calibrate Hands button becomes Window Presets): the Control Center, whose bottom row is the presets.
                     // 0.5.46 (Mike: Window presets opened the same card as Control panel): Notifications in its place.
                     com.hayeco.flipspaces.core.spatial.LauncherButton.NOTIFICATIONS -> openControls("the launcher's Notifications button", com.hayeco.flipspaces.core.spatial.ControlPage.NOTIFICATIONS)
@@ -4167,6 +4174,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
         }
+        if (keepForView && !xr.isOpen) setLauncherOpen(true, "the 3D / 2D button with no windows open")
     }
 
     /**
