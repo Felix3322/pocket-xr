@@ -148,6 +148,9 @@ object AccessKeeper {
             Access.POINTER -> Triple(ID_POINTER, com.hayeco.flipspaces.pointer.AccessibilityPrompt.settingsIntent(app), app.getString(R.string.access_lost_pointer))
             else -> return false
         }
+        // Unreleased (Crr66: notifications at the app's start were missed): the trackpad's pointer card comes back too,
+        // even after its Not now, whether or not the notification shows.
+        if (a == Access.POINTER) com.hayeco.flipspaces.pointer.PointerSetupNeed.pointerLost(app)
         return runCatching {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.sys_notif_channel_setup), NotificationManager.IMPORTANCE_DEFAULT))
             val open = PendingIntent.getActivity(app, id, intent, PendingIntent.FLAG_IMMUTABLE)
