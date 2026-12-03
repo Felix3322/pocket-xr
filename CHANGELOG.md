@@ -2,6 +2,20 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.60: the pointer's Set up on the phone's screen
+
+- **The phone shows where to turn the pointer on.** Reported by tester Crr66: Netflix went full screen on the glasses,
+  which said to check the phone, but the phone showed only the trackpad, and the notification with Set up was easy to
+  miss. Now a card at the top of the trackpad names the app, says the trackpad's Home button closes it, and has the
+  pointer's Set up button. If the phone is showing something else, the trackpad comes to the front. While the pointer
+  is off at other times, the trackpad shows a smaller card with the same button; Not now puts it away until Android
+  turns the pointer off again in an update. Checked with unit tests; not yet tried on a phone.
+- **The steps for Android's restricted settings when Pocket XR came from a file.** Crr66 also found the pointer greyed
+  out in Accessibility until he opened App info, the ⋮ menu, and Allow restricted settings. Android 13 and later do
+  that to apps installed from an APK file rather than an app store, the Google Play kind of Pocket XR included. When
+  the pointer's app came from a file, the card and the notification now give those steps in order, with an App info
+  button that opens the right app's page. Checked with unit tests; not yet tried on a phone.
+
 ## 1.6.59: Apps stay in their windows, and VITURE roll
 
 - **Rolling your head turns the picture the right way on first generation VITURE glasses.** A user with a VITURE Pro
