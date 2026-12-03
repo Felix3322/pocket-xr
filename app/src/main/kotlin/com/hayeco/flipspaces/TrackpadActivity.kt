@@ -1186,6 +1186,8 @@ class TrackpadActivity : Activity(), PadHost {
         com.hayeco.flipspaces.SpacesState.setNewInstance(store.newInstance)
         applyKeepScreenOn()
         prefs.curveDefault = 0f
+        prefs.newWindowSize = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
+        prefs.newWindowDistance = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
         prefs.applyCurve()
         followChosen(FollowMode.BODY_ANCHOR)
         Log.i(TAG, "trackpad settings reset to Pocket XR's defaults (the Menu)")
@@ -1655,6 +1657,22 @@ class TrackpadActivity : Activity(), PadHost {
         prefs.curveDefault = curve
         prefs.applyCurve()
         Log.i(TAG, "new windows open with curve %d %%".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.PanelCurve.percent(curve)))
+    }
+
+    override fun currentNewWindowSize(): Int = prefs.newWindowSize
+
+    override fun newWindowSizeChosen(percent: Int) {
+        prefs.newWindowSize = percent
+        prefs.applyCurve()
+        Log.i(TAG, "new windows open at %d %% of the built-in size".format(java.util.Locale.ROOT, prefs.newWindowSize))
+    }
+
+    override fun currentNewWindowDistance(): Float = prefs.newWindowDistance
+
+    override fun newWindowDistanceChosen(metres: Float) {
+        prefs.newWindowDistance = metres
+        prefs.applyCurve()
+        Log.i(TAG, "new windows open %s m away".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceText(prefs.newWindowDistance)))
     }
 
     override fun currentWrap(): Boolean = prefs.wrap
