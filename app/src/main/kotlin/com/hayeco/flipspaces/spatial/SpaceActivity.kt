@@ -613,6 +613,7 @@ class SpaceActivity : Activity() {
                         protectedOver = null
                         SpaceSession.protectedOver = null
                         SpaceSession.closeProtected = null
+                        com.hayeco.flipspaces.pointer.PointerSetupNeed.protectedDone("$pkg closed")
                         flatDone(pkg, "$pkg closed")
                         com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
                         Log.i(MODE_TAG, "$pkg has no task left on display $openedOn: the Space is held in front again")
@@ -1563,6 +1564,7 @@ class SpaceActivity : Activity() {
         protectedOver = null
         SpaceSession.protectedOver = null
         SpaceSession.closeProtected = null
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.protectedDone("the Space closed")
         if (com.hayeco.flipspaces.pcvr.AlvrBridge.available) pcVrStatus.stop()
         com.hayeco.flipspaces.pcvr.PcVrSession.close("the Space closed", now = true)
         PanelHost.onReady -= coverOnReady
