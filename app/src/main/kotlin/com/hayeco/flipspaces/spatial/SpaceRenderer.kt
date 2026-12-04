@@ -2974,7 +2974,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             com.hayeco.flipspaces.core.spatial.ControlCenterAction.ToggleSnap -> store.snapWindows = !store.snapWindows
             is com.hayeco.flipspaces.core.spatial.ControlCenterAction.OpenPreset -> presetsCache.getOrNull(action.index)?.let { openPreset(it) }
             com.hayeco.flipspaces.core.spatial.ControlCenterAction.SavePreset -> {
-                val saved = com.hayeco.flipspaces.core.spatial.WindowPresets.save(store.presets, layout, System.currentTimeMillis())
+                val saved = com.hayeco.flipspaces.core.spatial.WindowPresets.save(store.presets, immersive.home(layout), System.currentTimeMillis())
                 if (saved != null) {
                     store.presets = saved
                     presetsCache = saved
@@ -4294,7 +4294,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         next.panels.forEach { panels[it.id]?.panel = it }
         // 0.5.8: the quad follows every frame of a stretch or corner drag; its display follows
         // through the gate while it goes on (live), and once more at the release's commit.
-        if (commit) store.saveLayout(next)
+        // 1.6.63: while Immersive runs, each window it moved is saved as it was before it (the movie's own size and curve).
+        if (commit) store.saveLayout(immersive.home(next))
         for (p in panels.values) {
             if (!commit && p.displayId == null) continue
             // 0.5.21: the app's own size in the window's shape, with Wide view's
@@ -4565,7 +4566,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (launcher.isOpen) setLauncherOpen(false, "Immersive")
         focus(id)
         GlassesDisplayControl.immersiveDim(true)
-        Log.i(PANEL_TAG, "immersive on: panel $id ${layout.panel(id)?.label} to the movie screen, ${layout.panels.size - 1} others fade away, the room dimmed")
+        Log.i(PANEL_TAG, "immersive on: panel $id ${layout.panel(id)?.label} to the movie screen, curved %d %% (its own %d %% back after), ${layout.panels.size - 1} others fade away, the room dimmed".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.PanelCurve.percent(immersive.cinemaCurve ?: 0f), com.hayeco.flipspaces.core.spatial.PanelCurve.percent(layout.panel(id)?.curve ?: 0f)))
     }
 
     private fun stepImmersive() {
