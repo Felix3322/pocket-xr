@@ -199,7 +199,7 @@ object PanelHitTester {
 
     /**
      * 1.1.15 (John Davis: the blue resize handle covered an app's own button at the window's bottom right): the handle
-     * catches the pointer outside the window, where it is drawn ([PanelCurve.cornerBracket]), and only this far inside its
+     * catches the pointer outside the window, where it is drawn ([CornerArc]; two bars in an L until 1.6.63), and only this far inside its
      * very edge. 0.5.20 to 1.1.14 took 12 % of the window's smaller side inside the corner, over the app.
      */
     const val CORNER_EDGE_DEG = 0.3f
@@ -225,8 +225,12 @@ object PanelHitTester {
         val mx = minOf(marginDeg, FRAME_INSET_DEG) / panel.widthDeg
         val my = minOf(marginDeg, FRAME_INSET_DEG) / panel.heightDeg
         val bodyW = PanelCurve.arcWidthM(panel)
-        val cornerX = PanelLimits.CORNER_FRACTION * minOf(bodyW, panel.heightM) / bodyW
-        val cornerY = PanelLimits.CORNER_FRACTION * minOf(bodyW, panel.heightM) / panel.heightM
+        // 1.6.64: and at least as far as the corner arc reaches ([CornerArc.reach]), which on a narrow window can pass these.
+        val arcReach = CornerArc.reach(panel)
+        val cornerX = maxOf(PanelLimits.CORNER_FRACTION * minOf(bodyW, panel.heightM), arcReach.alongM) / bodyW
+        val cornerY = maxOf(PanelLimits.CORNER_FRACTION * minOf(bodyW, panel.heightM), arcReach.alongM) / panel.heightM
+        val reachX = maxOf(CORNER_REACH, arcReach.outM / bodyW)
+        val reachY = maxOf(CORNER_REACH, arcReach.outM / panel.heightM)
         val across = (-0.5f - mx)..(0.5f + mx)
         // 0.5.20: no title bar. The window's controls float apart from it, a gap above its top edge
         // ([WindowControls]); the body reaches up to its own edge (and the press margin), never into them.
@@ -251,7 +255,7 @@ object PanelHitTester {
         val edgeX = CORNER_EDGE_DEG / panel.widthDeg
         val edgeY = CORNER_EDGE_DEG / panel.heightDeg
         val zone = when {
-            x in (0.5f - cornerX)..(0.5f + CORNER_REACH) && y in (-0.5f - CORNER_REACH)..(-0.5f + cornerY) &&
+            x in (0.5f - cornerX)..(0.5f + reachX) && y in (-0.5f - reachY)..(-0.5f + cornerY) &&
                 (x >= 0.5f - edgeX || y <= -0.5f + edgeY) -> PanelZone.CORNER
             y > 0.5f -> WindowControls.at(panel, x, y, cmx, cmy)?.zone
                 ?: if (x in across && y <= minOf(0.5f + my, controlsBottom)) PanelZone.BODY else return frame()
