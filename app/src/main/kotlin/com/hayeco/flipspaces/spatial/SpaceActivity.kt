@@ -124,8 +124,32 @@ class SpaceActivity : Activity() {
     private val backKey = PhoneBack()
 
     internal fun backInSpace(how: String) {
+        // 1.6.63 (Matas, Pixel 10 Pro: 778 Backs in a loop, the Space stopped and started every 0.7 s): a Back that
+        // reaches the Space's window means the protected app noted over it is behind it now, so it is not sent on to
+        // the app, which put it straight back here ([com.hayeco.flipspaces.core.spatial.ProtectedBack]).
+        val route = com.hayeco.flipspaces.core.spatial.ProtectedBack.route(protectedOver ?: SpaceSession.protectedOver, reachedSpaceWindow = true)
+        if (route == com.hayeco.flipspaces.core.spatial.ProtectedBack.Route.SPACE_APP_BEHIND) {
+            spaceOverProtected("a Back ($how) reached the Space")
+        }
         Log.i(MODE_TAG, "Back ($how) on the Space: sent as Back in the Space")
         SpaceSession.submit(PointerSignal.Back)
+    }
+
+    /**
+     * 1.6.63: the Space is in front of the protected app it stepped aside for (brought to the front over it, or a Back
+     * reached the Space). The app stays open behind; the Space takes the pointer back and stops counting the app as over
+     * it, so Back, Home and the trackpad are the Space's again. UI thread.
+     */
+    private fun spaceOverProtected(why: String) {
+        val pkg = protectedOver ?: SpaceSession.protectedOver ?: return
+        main.removeCallbacks(protectedCheck)
+        protectedOver = null
+        SpaceSession.protectedOver = null
+        SpaceSession.closeProtected = null
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.protectedDone("the Space is in front of $pkg")
+        if (::view.isInitialized) com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
+        dexPointerBack("the Space is in front of $pkg")
+        Log.i(MODE_TAG, "$why while $pkg was noted over the Space: the Space is in front of it, so $pkg is left open behind the Space and Back, Home and the pointer are the Space's again")
     }
 
     /** The DeX maximize is asked for once per window, so a window the user resized stays put. */
@@ -716,6 +740,9 @@ class SpaceActivity : Activity() {
         Log.i(MODE_TAG, "the Space is already up on display $openedOn ($why): brought to the front, not started again")
         maximizeRequested = false
         if (PanelHost.ready && SpaceUnplug.holdOnOpen(openedOn)) {
+            // 1.6.63 (Matas: the Spatial windows button brought the Space over Chrome full screen, which stayed noted
+            // over it): its task is moved in front of the app, so the app is behind it now.
+            spaceOverProtected("the Space was brought to the front ($why)")
             guardedHold("brought to the front") { reply ->
                 main.post { if (!isFinishing) hideBars() }
                 if (reply.startsWith("failed")) main.post { checkSurface("bringing it forward, the task hold failed") }
