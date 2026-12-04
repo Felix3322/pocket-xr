@@ -2,6 +2,32 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
+
+- **Hand tracking is steadier and pinches press when they should.** Reported by tester MrPopkorn: with windows open
+  the pointer jumped, a pinch to scroll was jumpy, and pinch and hold got confused. Measured over adb on a Galaxy Z
+  Flip 7 with the Aura in test builds. The aim is now filtered so a still hand holds still and a moving hand keeps
+  up, and the hand model stays on the GPU while a hand is in use, which took the delay from camera to pointer from
+  about 270 ms to about 60 ms. With two hand models running, an answer from the second could throw away the first's
+  frame, so a pinch at the start of a swipe often did not press; that is fixed. A drag now moves 1.5 times as far as
+  the hand, so a long scroll keeps the hand in the camera's view, and a drag lets go when the hand is lost or the
+  fingers open instead of hanging. An edge-on pinch no longer opens the launcher (13 of his 22 had). Tried on the
+  Flip 7 with the Aura; not yet tried on the One series or the Eye.
+- **VITURE Pro 2 head tracking is on by default.** Reported by a tester on a Pixel 10 Pro with VITURE Pro 2 glasses:
+  head lock did not work. Head tracking was off for VITURE models Pocket XR had not met, and the Pro 2 (USB 35CA:1301)
+  was one. VITURE's SDK puts it with the Beast, so it now gets the Beast's head tracking. Its axes are untested, so
+  the switch stays marked Experimental. Not yet tried on a Pro 2.
+- **The glasses picture no longer closes in a loop of Back presses.** From the same tester's logs: after Pocket XR
+  stepped aside for an app that protects its video, a Back could go round between the Space and that app about 60
+  times a second until Pocket XR closed. A Back that reaches the Space now lets go of the app. Checked with unit
+  tests; not yet tried on a Pixel.
+- **Browsers stay in their windows.** Also from those logs: Chrome and Firefox had been saved as apps that protect
+  their video after one black page, so on the Pixel they kept opening full screen in Android's own desktop. Browsers
+  are no longer saved that way, and ones saved by older versions are dropped. Checked with unit tests.
+- **Immersive curves the screen.** The Immersive button made a window bigger but left it flat. It now curves it by
+  50 %, and leaving Immersive puts the window's own curve back. A press near the movie's edge no longer lands on a
+  window Immersive has faded out. Checked with unit tests; not yet tried on the glasses.
+
 ## 1.6.62: Teams meetings stay in their window
 
 - **A Teams meeting opens in its window, not on the phone.** Reported by tester John Davis on a Galaxy S20 FE with
