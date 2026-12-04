@@ -6217,8 +6217,8 @@ object DirectAimTuning {
     @Volatile var cameraDelayMs = 80L
     /** The hand ray's scale in the head frame ([com.hayeco.flipspaces.core.hands.AimGain.RAY_SCALE]). */
     @Volatile var rayScale = com.hayeco.flipspaces.core.hands.AimGain.RAY_SCALE
-    /** 3 December 2026, test builds only (remove before a release): one "aim trace" log line per hand sighting. */
-    @Volatile var trace = true
+    /** 3 December 2026: one "aim trace" log line per hand sighting, for test builds only; off in releases (1.6.63). */
+    @Volatile var trace = false
 }
 
 /**
