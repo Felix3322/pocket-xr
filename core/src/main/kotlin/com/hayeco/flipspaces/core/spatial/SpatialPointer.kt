@@ -701,6 +701,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
      */
     @Volatile var directAim: ((HandSide) -> Vec3?)? = null
 
+    /**
+     * 3 December 2026: a hand's room aim from its head-frame direction and the head then, with the app's ray scale and gain
+     * ([com.hayeco.flipspaces.core.hands.AimGain]), so a pinch's press and release land where the direct aim draws the
+     * cursor. Null: the head's turn of the direction, as before.
+     */
+    @Volatile var handAimMap: ((HandSide, Quat, Vec3) -> Vec3)? = null
+
     fun frame(head: Quat, layout: SpaceLayout, nowMs: Long = clockMs): List<SpaceAction> {
         lastHead = head
         clockMs = maxOf(clockMs, nowMs)
@@ -1913,7 +1920,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         }
         val then = if (timeMs != null && headAt != null) headAt(timeMs - settings.handCameraDelayMs) else null
         if (then != null) {
-            a.worldAim = then.rotate(headDir).normalized()
+            a.worldAim = a.hand?.let { h -> handAimMap?.invoke(h, then, headDir) } ?: then.rotate(headDir).normalized()
             a.worldOrigin = origin?.let { then.rotate(it) }
             a.headOrigin = null
             interpolate(a, a.worldAim!!, world = true, timeMs, held)

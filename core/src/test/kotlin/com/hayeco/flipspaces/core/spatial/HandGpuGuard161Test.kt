@@ -76,4 +76,17 @@ class HandGpuGuard161Test {
         assertTrue(r.shouldReturn(120_500, true, true))
         assertTrue(r.line().contains("next hold 20 s"))
     }
+
+    /** 4 December 2026: Mike's 3.3 % misses while scrolling Chrome moved a hand in use to the CPU, 280 ms behind. */
+    @Test fun aHandInUseStaysOnTheGpuForSmallMisses() {
+        val g = SpaceGpuGuard()
+        g.check(0.012, 2.0, handModelOnGpu = false, openWindows = 2)
+        repeat(4) { assertNull(g.check(0.033, 2.1, handModelOnGpu = true, openWindows = 2, handInUse = true)) }
+        val moved = (1..2).mapNotNull { g.check(0.12, 2.1, handModelOnGpu = true, openWindows = 2, handInUse = true) }
+        assertEquals(SpaceGpuGuard.Act.MOVE, moved.single().act)
+        val idle = SpaceGpuGuard()
+        idle.check(0.012, 2.0, handModelOnGpu = false, openWindows = 2)
+        val idleMoved = (1..2).mapNotNull { idle.check(0.033, 2.1, handModelOnGpu = true, openWindows = 2) }
+        assertEquals(SpaceGpuGuard.Act.MOVE, idleMoved.single().act)
+    }
 }

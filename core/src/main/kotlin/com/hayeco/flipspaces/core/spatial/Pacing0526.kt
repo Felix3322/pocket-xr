@@ -407,7 +407,7 @@ class SpaceGpuGuard(private val windows: Int = 2) {
      * One timing line's figures, with [openWindows] the windows open in the Space (null: not known). Returns what the
      * hand model should do now, or null.
      */
-    fun check(missShare: Double, gpuWaitP90Ms: Double, handModelOnGpu: Boolean, openWindows: Int?): Verdict? {
+    fun check(missShare: Double, gpuWaitP90Ms: Double, handModelOnGpu: Boolean, openWindows: Int?, handInUse: Boolean = false): Verdict? {
         if (openWindows != null && openWindows != windowsOpen) {
             val first = windowsOpen < 0
             windowsOpen = openWindows
@@ -437,7 +437,7 @@ class SpaceGpuGuard(private val windows: Int = 2) {
             return verdict
         }
         if (moved || blocked) return null
-        val limit = baseline?.let { maxOf(MISS_LIMIT, it + MARGIN) } ?: FIRST_MISS_LIMIT
+        val limit = (baseline?.let { maxOf(MISS_LIMIT, it + MARGIN) } ?: FIRST_MISS_LIMIT).let { if (handInUse) maxOf(it, HAND_IN_USE_LIMIT) else it }
         bad = if (missShare > limit && gpuWaitP90Ms > WAIT_LIMIT_MS) bad + 1 else 0
         if (bad < windows) return null
         moved = true
@@ -466,6 +466,14 @@ class SpaceGpuGuard(private val windows: Int = 2) {
         /** 0.5.29: the misses the hand model must add over the baseline, and the limit before one is known. */
         const val MARGIN = 0.015
         const val FIRST_MISS_LIMIT = 0.05
+
+        /**
+         * 4 December 2026 (Mike, handjitter9: "the cursor is not keeping up with my hand, it's quite a bit behind"): while a
+         * hand is in use the hand model leaves the GPU only past this. Scrolling Chrome, the Space missed 3.3 % of its
+         * frames (over 2.7 %, 1.2 % with the model off the GPU); the move put the hand model on the CPU at 9 a second and
+         * the cursor about 280 ms behind for 52 s, against 30 a second and about 110 ms on the GPU.
+         */
+        const val HAND_IN_USE_LIMIT = 0.10
         const val BASELINE_GAIN = 0.3
 
         /**
