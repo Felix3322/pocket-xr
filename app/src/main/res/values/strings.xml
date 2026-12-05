@@ -1383,6 +1383,7 @@
     <string name="spatial_steady_turn_on_6dof">Steady mode in 6DoF: turn on 6DoF in your glasses\' menu (Spatial Display) so the screen stays put as you move</string>
     <string name="spatial_steady_not_kept">Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it</string>
     <string name="spatial_3d_not_shown">The glasses\' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again</string>
+    <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_off_6dof">Steady mode is off: turn 6DoF off again in your glasses\' menu, and use Follow mode with Stabilizer off</string>
     <!-- Setting that stops windows from being moved or resized -->
