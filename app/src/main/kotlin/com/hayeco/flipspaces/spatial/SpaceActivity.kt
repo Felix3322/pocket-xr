@@ -101,6 +101,8 @@ class SpaceActivity : Activity() {
             // 0.5.24: the warp is told first, with the reason (unplugged or the DisplayPort dropped),
             // so its restore is not the background one that onStop would give.
             if (displayId == openedOn) GlassesWarp.displayRemoved(this@SpaceActivity, displayId)
+            // 1.6.64: a 3D ask is watched until the glasses keep a 3D display (Josh's S23+ never showed one).
+            if (displayId == openedOn && openedOffPhone) GlassesDisplayControl.displayGone()
             if (SpaceUnplug.closeOnRemoved(openedOn, displayId)) closeForUnplug("display $displayId removed")
         }
 
@@ -1345,6 +1347,8 @@ class SpaceActivity : Activity() {
             )
             // 0.5.32: a 72 Hz try waits for a 3840x1080 at 72 mode among these.
             modes.forEach { GlassesDisplayControl.displayMode(it.physicalWidth, it.physicalHeight, it.refreshRate) }
+            // 1.6.64: before the view's plan below, so a 3D ask given up here leaves the view at 2D for this display.
+            GlassesDisplayControl.displayShown(com.hayeco.flipspaces.core.spatial.StereoLayout.isSbsMode(d.mode.physicalWidth, d.mode.physicalHeight))
         }
         val store = SpaceStore(this)
         val triples = modes.map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
