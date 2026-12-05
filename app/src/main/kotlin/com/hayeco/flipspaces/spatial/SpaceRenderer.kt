@@ -5657,6 +5657,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             drawDisc(vp, at, CURSOR_GLOW * look.dotScale, Look.rgba(Look.INK, CURSOR_GLOW_ALPHA * a), GlKit.CIRCLE_GLOW)
             // 0.5.75: on a window's grab band the ring is the accent and a third bigger: it says "move" before the press.
             val onFrame = hover?.frame == true
+            // 5 Dec 2026 (Mike: "its hard to see the pocket xr cursor over white pages"): a dark outline under the ring and
+            // the dot. On the glasses black is see-through, so it shows only on a bright page, as a dark edge round the mark.
+            if (look.ringAlpha > 0.01f) drawOutline(vp, at, CURSOR_RING * look.ringScale * (if (onFrame) 1.35f else 1f), CURSOR_RING_INNER, a * look.ringAlpha)
+            drawOutline(vp, at, CURSOR_DOT * look.dotScale, 0f, a)
             if (look.ringAlpha > 0.01f) drawDisc(vp, at, CURSOR_RING * look.ringScale * (if (onFrame) 1.35f else 1f), Look.rgba(if (onFrame) Look.ACCENT else colour, 0.9f * a * look.ringAlpha), GlKit.CIRCLE_RING, CURSOR_RING_INNER)
             drawRipple(vp, at, pointer.pressing, a)
             // 1.2.3 (issue 53): over a resize handle or a grab band, the accent fills the ring while the trackpad's finger
@@ -5704,6 +5708,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val vp = comfortViewProj(viewProj, at.length)
             val size = if (menu) shrink * 1.6f else shrink
             drawDisc(vp, at, CURSOR_GLOW * size, look(Look.INK, CURSOR_GLOW_ALPHA * dim), GlKit.CIRCLE_GLOW)
+            // 5 Dec 2026: the same dark outline as the head cursor's, so the ring shows on a white page.
+            drawOutline(vp, at, size, HAND_RING_INNER, dim)
             drawDisc(vp, at, size, look(ringColour, dim), GlKit.CIRCLE_RING, HAND_RING_INNER)
             drawRipple(vp, at, pressed, dim)
             if (hold > 0f) {
@@ -5834,6 +5840,19 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES30.glUniform4f(prog.color, rgba[0], rgba[1], rgba[2], rgba[3])
         GLES30.glUniform1f(prog.circle, mode)
         GlKit.drawQuad()
+    }
+
+    /**
+     * 5 Dec 2026 (Mike: the cursor was hard to see over white pages): a dark band round a cursor mark of [scale] whose
+     * own band starts at [inner] of its radius (0 for a dot), drawn before it. It reaches [OUTLINE_OUT] of the mark's
+     * size beyond its outer edge and, for a ring, as far inside its inner edge, so a light ring or dot gets a dark edge
+     * on both sides. Black is see-through on the glasses, so over the dark room it is not seen.
+     */
+    private fun drawOutline(vp: Mat4, at: Vec3, scale: Float, inner: Float, alpha: Float) {
+        if (alpha < 0.01f) return
+        val outer = scale * (1f + OUTLINE_OUT)
+        val innerShare = if (inner <= 0f) 0f else ((inner - OUTLINE_OUT) * scale / outer).coerceAtLeast(0f)
+        drawDisc(vp, at, outer, floatArrayOf(0f, 0f, 0f, OUTLINE_ALPHA * alpha), GlKit.CIRCLE_RING, innerShare)
     }
 
     /**
@@ -6131,6 +6150,9 @@ private const val CONTROL_LIFT = 0.025f
 
 /** 0.5.73: how bright the windows stay while the Control Center is open. */
 private const val CONTROL_DIM = 0.3f
+/** 5 Dec 2026: the cursor's dark outline, beyond each mark's edge as a share of its size, and how dark ([SpaceRenderer.drawOutline]). */
+private const val OUTLINE_OUT = 0.22f
+private const val OUTLINE_ALPHA = 0.85f
 private const val CURSOR_DOT = 0.62f
 private const val CURSOR_DOT_CORE = 0.74f
 private const val CURSOR_RING = 1.45f
