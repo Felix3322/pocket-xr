@@ -113,6 +113,9 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
     /** 0.5.37: the Immersive button under the window. */
     val immersive = IconTexture()
 
+    /** Bridge test 10: the Full screen button, right of Fit video. */
+    val fullScreen = IconTexture()
+
     /** 0.5.85: the Switch app button, and its card while it is up ([PanelCard.SwitchApp]) with its app tiles. */
     val switchApp = IconTexture()
     var switcher: PanelCard.SwitchApp? = null
@@ -382,6 +385,7 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
         broad.release()
         fit.release()
         immersive.release()
+        fullScreen.release()
         switchApp.release()
         cardTiles.values.forEach { it.release() }
         guide.release()
@@ -2850,6 +2854,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             is SpaceAction.WideViewPanel -> wideViewPressed(a.panelId)
             is SpaceAction.FitVideoPanel -> fitVideoPressed(a.panelId)
             is SpaceAction.ImmersivePanel -> immersivePressed(a.panelId)
+            is SpaceAction.FullScreenPanel -> fullScreenPressed(a.panelId)
             is SpaceAction.ThreeFinger -> threeFinger(a.direction)
         }
     }
@@ -4110,6 +4115,27 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     /** 1.6.42: the protected app the glasses were switched to 2D for, now that they show it ([SpaceActivity.flatForProtected]). */
     fun openProtectedNow(app: AppEntry, why: String) = openProtectedFullScreen(app, why, flatChecked = true)
 
+    /**
+     * Bridge test 10 (Crr66 on a Galaxy S20: YouTube in a window was not smooth; "can I somehow switch to Fullscreen, like
+     * netflix does it? It will be 0DoF then"): the window's app opens full screen on the glasses' own display, the way an
+     * app that protects its video does ([openProtectedFullScreen]), and its window goes. The app starts again there, and
+     * Home or Back closes it and brings the Space back. It is not remembered, so the app opens in a window next time.
+     * PC screens are Pocket XR's own windows and stay in them.
+     */
+    private fun fullScreenPressed(id: Int) {
+        val p = panels[id] ?: return
+        val app = AppEntry(p.panel.label, p.panel.packageName, p.panel.activityName)
+        if (context !is SpaceActivity) return
+        if (app.packageName == context.packageName || com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName) >= 0) {
+            Log.i(PANEL_TAG, "panel $id ${app.label}: Full screen pressed on Pocket XR's own window; it stays a window")
+            say(str(R.string.space_full_screen_own_window), 4_000L)
+            return
+        }
+        Log.i(PANEL_TAG, "panel $id ${app.label}: Full screen pressed: the app opens full screen on the glasses' own display, Home or Back brings the Space back")
+        removePanel(id)
+        openProtectedFullScreen(app, "its Full screen button")
+    }
+
     /** Opens a protected panel's app as a DeX window on the glasses and drops the panel. */
     private fun openInDex(p: PanelGl) {
         val activity = context as? android.app.Activity ?: return
@@ -5001,6 +5027,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 button(WindowControls.Control.FIT_VIDEO, p.fit, if (appDensity.isVideo(panel.packageName)) IconTexture.Icon.FIT_ON else IconTexture.Icon.FIT_OFF)
                 // 0.5.37: Immersive, left of Wide view, filled while this window is the movie screen.
                 button(WindowControls.Control.IMMERSIVE, p.immersive, if (immersive.heroId == panel.id) IconTexture.Icon.IMMERSIVE_ON else IconTexture.Icon.IMMERSIVE_OFF)
+                // Bridge test 10: Full screen, right of Fit video.
+                button(WindowControls.Control.FULL_SCREEN, p.fullScreen, IconTexture.Icon.FULL_SCREEN)
             }
             // The Move pill: glass with its rim, turning accent while pointed at or held; its grip brighter on the focused window.
             // 0.5.75: not for the grab band round the window, which lights the window's frame instead.
@@ -5172,6 +5200,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.WIDE_VIEW -> R.string.space_tip_wide_view
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.FIT_VIDEO -> R.string.space_tip_fit_video
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.IMMERSIVE -> R.string.space_tip_immersive
+                com.hayeco.flipspaces.core.spatial.WindowControls.Control.FULL_SCREEN -> R.string.space_tip_full_screen
             },
         )
         if (firstEye) p.tipTex.set(listOf(text), 0xE6101418.toInt(), Look.INK, 44f, centred = true, medium = true, oneLine = true)
