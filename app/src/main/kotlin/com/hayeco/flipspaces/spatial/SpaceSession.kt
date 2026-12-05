@@ -174,6 +174,10 @@ object SpaceSession {
     /** 0.5.19: the curve new windows open with (0 flat to 1), from the trackpad's menu; the renderer reads it at each new window. */
     @Volatile var curveDefault: Float = 0f
 
+    /** 1.6.61 (issue 12): the size, percent, and distance, metres, new windows open at, from the trackpad's menu. */
+    @Volatile var newWindowSize: Int = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
+    @Volatile var newWindowDistance: Float = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
+
     /** 0.5.19: the whole Space wrapped round Mike as one cylinder, from the trackpad's menu ([com.hayeco.flipspaces.core.spatial.SpaceWrap]). */
     @Volatile var wrap: Boolean = false
 
@@ -359,6 +363,9 @@ object SpaceSession {
      * with the hand model; the hand model moves to the CPU for the rest of its camera session.
      */
     @Volatile var handsOffGpu: Boolean = false
+
+    /** 1.6.61: the guard found its move did not help: the hand model goes back to the GPU (taken by the camera's loop). */
+    @Volatile var handsBackToGpu: Boolean = false
 
     /** 0.5.3: the Space has drawn steadily for a while (the MediaPipe CPU trial waits for it). */
     @Volatile var steady: Boolean = false

@@ -149,8 +149,33 @@ uniform highp vec4 uHalo;
 in vec2 vLocal;
 out vec4 outColor;
 $ROUND
+highp float sdSeg(highp vec2 p, highp vec2 a, highp vec2 b) {
+    highp vec2 pa = p - a;
+    highp vec2 ba = b - a;
+    highp float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-12), 0.0, 1.0);
+    return length(pa - ba * h);
+}
 void main() {
-    if (uCircle > 2.5) {
+    if (uCircle > 5.5) {
+        // 1.6.64: the resize corner's arc ([com.hayeco.flipspaces.core.spatial.CornerArc]). Metres from the corner circle's
+        // centre ([uShape].xy the quad's half size, [uHalo].xy the centre from the quad's middle); the path is the quarter
+        // arc of radius [uHalo].z from straight right to straight down, with tails [uShape].z long up the right edge and
+        // left along the bottom. The stroke is [uHalo].w either side of it; light falls off over [uShape].w outside it,
+        // [uRimW] strong, added (alpha 0), as the other glows are.
+        highp vec2 p = vLocal * uShape.xy * 2.0 - uHalo.xy;
+        highp float r = uHalo.z;
+        highp float d;
+        if (p.x >= 0.0 && p.y <= 0.0) {
+            d = abs(length(p) - r);
+        } else {
+            d = min(sdSeg(p, vec2(r, 0.0), vec2(r, uShape.z)), sdSeg(p, vec2(0.0, -r), vec2(-uShape.z, -r)));
+        }
+        highp float aa = max(fwidth(d), 1e-6);
+        float line = 1.0 - smoothstep(-aa, aa, d - uHalo.w);
+        float glow = uRimW * exp(-max(d - uHalo.w, 0.0) / max(uShape.w, 1e-6)) * (1.0 - line);
+        float a = line * uColor.a;
+        outColor = vec4(uColor.rgb * (a + glow * uColor.a), a);
+    } else if (uCircle > 2.5) {
         float d = length(vLocal) * 2.0;
         float aa = max(fwidth(d), 1e-4);
         float a;
@@ -193,6 +218,9 @@ void main() {
     const val CIRCLE_DOT = 4f
     const val CIRCLE_RING = 5f
 
+    /** 1.6.64: the resize corner's arc ([applyArc]). */
+    const val CORNER_ARC = 6f
+
     /** 0.5.68: the Space's blend source factor: every program writes premultiplied colour. */
     const val BLEND_SRC = GLES30.GL_ONE
 
@@ -234,6 +262,17 @@ void main() {
         val a = (argb ushr 24) / 255f
         GLES30.glUniform4f(prog.rim, ((argb shr 16) and 0xFF) / 255f * a, ((argb shr 8) and 0xFF) / 255f * a, (argb and 0xFF) / 255f * a, a)
         GLES30.glUniform1f(prog.rimW, widthM)
+    }
+
+    /**
+     * 1.6.64: [prog] is [color] with [CORNER_ARC]: the next draw is the resize corner's arc on a quad [quadW] by [quadH]
+     * metres, the corner circle's centre [cx], [cy] from its middle, the arc's [radius], [halfWidth] and [tail], its glow
+     * falling off over [glowW] at [glow] strength (call after [applyRow], which clears the shape).
+     */
+    fun applyArc(prog: Program, quadW: Float, quadH: Float, cx: Float, cy: Float, radius: Float, halfWidth: Float, tail: Float, glowW: Float, glow: Float) {
+        if (prog.round >= 0) GLES30.glUniform4f(prog.round, quadW / 2f, quadH / 2f, tail, glowW)
+        if (prog.halo >= 0) GLES30.glUniform4f(prog.halo, cx, cy, radius, halfWidth)
+        if (prog.rimW >= 0) GLES30.glUniform1f(prog.rimW, glow)
     }
 
     /** 0.5.69: [prog] is [color]: the next draw is a halo [widthM] wide round the rounded shape, on a quad grown to [grownW] by [grownH]. */

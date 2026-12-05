@@ -101,6 +101,11 @@ object GlassesDisplayControl {
         openBackoffMs = 0L
         nextOpenMs = 0L
         if (stereoWant == sbs || stereoRefused == sbs) return
+        // 1.6.64 (Josh's S23+): 3D did not come up on this phone, so it is not asked for again until the user asks.
+        if (sbs && stereoGivenUp) {
+            Log.i(TAG, "3D not asked for: it did not come up on this phone earlier in this run; the launcher's 3D button tries again")
+            return
+        }
         // 1.4.2: nor while Steady mode is held, through a re-plug too: the new Space asked for 3D before the link was open,
         // which took the glasses out of Ultrawide, and that looked like their button pressed twice (10 November 2026).
         if (sbs && (steadyWant == true || steadyHeld || (link != null && commands.ultrawide == 1))) {
@@ -159,7 +164,57 @@ object GlassesDisplayControl {
         stereoAsked = false
         stereoRefused = null
         stereoWant = null
+        stereoGivenUp = false
+        synchronized(lock) { notShown.userAsked() }
         Log.i(TAG, "the glasses' 2D / 3D is asked for again: $why")
+    }
+
+    /**
+     * 1.6.64 (Josh, Galaxy S23+ with an XREAL Aura): each 3D ask is watched until the glasses keep a 3D display
+     * ([com.hayeco.flipspaces.core.spatial.StereoNotShown]). Not kept: 2D goes back, the view is set to 2D (remembered) and
+     * 3D is not asked for again in this run, not even after a pulled cable, until the user asks for it.
+     */
+    private val notShown = com.hayeco.flipspaces.core.spatial.StereoNotShown()
+    @Volatile private var stereoGivenUp = false
+
+    /** 1.6.64: the glasses display the Space is on came up, 3D side by side ([sbs]) or 2D. UI thread, before the view's plan. */
+    fun displayShown(sbs: Boolean) {
+        val verdict = synchronized(lock) { notShown.displayUp(SystemClock.elapsedRealtime(), sbs) }
+        stereoVerdict(verdict, sendFlat = false)
+    }
+
+    /** 1.6.64: the glasses display the Space was on went away. */
+    fun displayGone() {
+        val verdict = synchronized(lock) { notShown.displayGone(SystemClock.elapsedRealtime()) }
+        stereoVerdict(verdict, sendFlat = false)
+    }
+
+    private fun stereoVerdict(verdict: com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict, sendFlat: Boolean) {
+        when (verdict) {
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.KEPT -> Log.i(TAG, "3D side by side kept: the glasses show it")
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.DROPPED ->
+                Log.i(TAG, "3D side by side not kept: the glasses came back in 2D (${notShown.drops} of ${com.hayeco.flipspaces.core.spatial.StereoNotShown.DROPS} in a row)")
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.GIVE_UP -> {
+                stereoGivenUp = true
+                stereoAsked = true
+                stereoRefused = null
+                app?.let { SpaceStore(it).view = com.hayeco.flipspaces.core.spatial.GlassesView.FLAT_2D }
+                GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.NOT_SHOWN, 12_000L)
+                if (sendFlat) {
+                    // The glasses sit in 3D with nothing on them: 2D back over the link that is still open.
+                    stereoWant = false
+                    stereoAskedMs = SystemClock.elapsedRealtime()
+                    stereoLinkSeen = true
+                    stereoTries = 0
+                    stereoFresh = false
+                    Log.i(TAG, "3D side by side did not come up: no glasses display ${com.hayeco.flipspaces.core.spatial.StereoNotShown.NO_SHOW_MS / 1000} s after the 3D re-plug with the link open; asking the glasses for 2D, the view is 2D now (remembered) and 3D is not asked for again until the user asks")
+                } else {
+                    stereoWant = null
+                    Log.i(TAG, "3D side by side did not come up: the glasses came back in 2D ${com.hayeco.flipspaces.core.spatial.StereoNotShown.DROPS} times in a row; the view is 2D now (remembered) and 3D is not asked for again until the user asks")
+                }
+            }
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.NONE -> Unit
+        }
     }
 
     /** 1.6.40: when the glasses last left USB, and when Pocket XR last sent them a 2D / 3D change ([GlassesOwnSwitch]). */
@@ -638,6 +693,8 @@ object GlassesDisplayControl {
                         }
                         // 0.5.65: the 2D / 3D change, once the state is read; done when the glasses answer with it.
                         // Follow goes first: asked after 3D, it was answered but the glasses stayed in hover and windows moved twice.
+                        // 1.6.64: a 3D ask the glasses display never came back from, with this link still open.
+                        stereoVerdict(notShown.tick(now, linkOpen = true), sendFlat = true)
                         val spaceUnknown = spaceUp && auraLink && (commands.followNeeded || commands.followSettling(now) || (commands.ultrawide == null && now - linkOpenedMs < SPACE_WAIT_MS))
                         stereoWant?.takeUnless { commands.spaceSettling || spaceUnknown }?.let { sbs ->
                             if (!stereoFresh) {
@@ -661,6 +718,7 @@ object GlassesDisplayControl {
                                 else -> if (commands.setStereo(sbs, now)) {
                                     stereoTries++
                                     stereoSentMs = now
+                                    if (sbs) notShown.sent(now)
                                 }
                             }
                         }

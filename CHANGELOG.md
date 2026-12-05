@@ -2,6 +2,72 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.64: An arc for the resize corner, and 2D when the glasses' 3D never comes up
+
+- **The resize corner is an arc round the window's corner.** The handle at a window's bottom right was two straight
+  bars in an L. It is now one arc of light that follows the window's rounded corner and its curve on curved and
+  Immersive windows: dim at rest, brighter as the pointer comes near, the accent when pointed at and blue while
+  dragging, eased like the other window controls. It catches the pointer at least as far as before. Tried on the Aura.
+- **Glasses that never show 3D go back to 2D instead of staying black.** From a tester's logs (Galaxy S23+ with an
+  XREAL Aura): Pocket XR asked the glasses for 3D, the 3D picture never came up on that phone, and the glasses stayed
+  black until the cable was pulled, after which 3D was asked again. Each 3D ask is now watched: with nothing shown
+  for 8 seconds, or 3D dropped three times in a row, Pocket XR goes back to 2D, remembers it, shows a notice, and asks
+  for 3D again only when you press the launcher's 3D button. Checked with unit tests from the log; not yet tried on
+  that phone.
+
+## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
+
+- **Hand tracking is steadier and pinches press when they should.** Reported by tester MrPopkorn: with windows open
+  the pointer jumped, a pinch to scroll was jumpy, and pinch and hold got confused. Measured over adb on a Galaxy Z
+  Flip 7 with the Aura in test builds. The aim is now filtered so a still hand holds still and a moving hand keeps
+  up, and the hand model stays on the GPU while a hand is in use, which took the delay from camera to pointer from
+  about 270 ms to about 60 ms. With two hand models running, an answer from the second could throw away the first's
+  frame, so a pinch at the start of a swipe often did not press; that is fixed. A drag now moves 1.5 times as far as
+  the hand, so a long scroll keeps the hand in the camera's view, and a drag lets go when the hand is lost or the
+  fingers open instead of hanging. An edge-on pinch no longer opens the launcher (13 of his 22 had). Tried on the
+  Flip 7 with the Aura; not yet tried on the One series or the Eye.
+- **VITURE Pro 2 head tracking is on by default.** Reported by a tester on a Pixel 10 Pro with VITURE Pro 2 glasses:
+  head lock did not work. Head tracking was off for VITURE models Pocket XR had not met, and the Pro 2 (USB 35CA:1301)
+  was one. VITURE's SDK puts it with the Beast, so it now gets the Beast's head tracking. Its axes are untested, so
+  the switch stays marked Experimental. Not yet tried on a Pro 2.
+- **The glasses picture no longer closes in a loop of Back presses.** From the same tester's logs: after Pocket XR
+  stepped aside for an app that protects its video, a Back could go round between the Space and that app about 60
+  times a second until Pocket XR closed. A Back that reaches the Space now lets go of the app. Checked with unit
+  tests; not yet tried on a Pixel.
+- **Browsers stay in their windows.** Also from those logs: Chrome and Firefox had been saved as apps that protect
+  their video after one black page, so on the Pixel they kept opening full screen in Android's own desktop. Browsers
+  are no longer saved that way, and ones saved by older versions are dropped. Checked with unit tests.
+- **Immersive curves the screen.** The Immersive button made a window bigger but left it flat. It now curves it by
+  50 %, and leaving Immersive puts the window's own curve back. A press near the movie's edge no longer lands on a
+  window Immersive has faded out. Checked with unit tests; not yet tried on the glasses.
+
+## 1.6.62: Teams meetings stay in their window
+
+- **A Teams meeting opens in its window, not on the phone.** Reported by tester John Davis on a Galaxy S20 FE with
+  Android 11: joining a Teams meeting from Teams in a window put the meeting on the phone's screen. Pocket XR moves an
+  app's new screen that lands on the phone back to its window, but only within 6 seconds of a press in that window and
+  only when the app's own screen was on top. A meeting's call screen can come later than that, while Teams connects,
+  and can open with Android's microphone or camera question on top, and on Android 11 Pocket XR could not tell who
+  started that screen. It now watches for 20 seconds after a press and also counts a screen the window's app started,
+  including on Android 11. Checked with unit tests; not yet tried with Teams.
+
+## 1.6.61: Back straight away after a replug, steadier hands, and new-window size
+
+- **The glasses come back straight away after being plugged in again.** Reported by tester MrPopkorn on a Galaxy S23
+  Ultra with Android 17: after unplugging and plugging in the glasses, the Space took 8 to 23 seconds to come back.
+  With the experimental Plain glasses display without DeX switched on, Pocket XR waited for Android to say the
+  glasses' display could show apps, and Android 17 never says so, so every plug-in and every 3D switch waited out the
+  full time. Pocket XR now gives up on that setting once on such a phone and opens the Space straight away. Switching
+  the setting on again lets it try again. Found in his logs and checked with unit tests; not yet tried on his phone.
+- **Hand tracking stays smooth with windows open.** Also from MrPopkorn's logs: when a window opened and the Space
+  missed frames, Pocket XR blamed the hand model and moved it from the GPU to the CPU, where hands ran at 12 to 15
+  frames a second and lagged, while the Space kept missing frames anyway. Pocket XR now starts its measurements again
+  when windows open or close, and moves the hand model back to the GPU if moving it did not help. Checked with unit
+  tests; not yet tried on glasses.
+- **Choose the size and distance of new windows.** Asked for by MrPopkorn. The trackpad's Menu has two new sliders
+  beside the curve for new windows, a size from 50 to 200 % and a distance from 0.5 to 5 m. New windows open at that
+  size and distance, and Reset puts both back.
+
 ## 1.6.60: the pointer's Set up on the phone's screen
 
 - **The phone shows where to turn the pointer on.** Reported by tester Crr66: Netflix went full screen on the glasses,

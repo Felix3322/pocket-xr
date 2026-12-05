@@ -247,6 +247,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s, daher nicht möglich)</string>
     <string name="pad_new_windows_curve_flat">Krümmung neuer Fenster: flach</string>
     <string name="pad_new_windows_curve_percent">Krümmung neuer Fenster: %1$d %%</string>
+    <string name="pad_new_windows_size">Größe neuer Fenster: %1$d %%</string>
+    <string name="pad_new_windows_distance">Abstand neuer Fenster: %1$s m</string>
+    <string name="pad_smaller">Kleiner</string>
+    <string name="pad_bigger">Größer</string>
     <string name="pad_curve_flat">Flach</string>
     <string name="pad_curve_strong">Stark</string>
     <string name="pad_slow">Langsam</string>

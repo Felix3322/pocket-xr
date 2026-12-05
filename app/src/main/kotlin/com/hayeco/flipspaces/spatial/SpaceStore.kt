@@ -328,7 +328,17 @@ class SpaceStore(context: Context) {
      */
     var plainDisplay: Boolean
         get() = prefs.getBoolean(KEY_PLAIN_DISPLAY, false)
-        set(value) = prefs.edit().putBoolean(KEY_PLAIN_DISPLAY, value).apply()
+        set(value) {
+            // 1.6.61: switching it on again tries again on a phone where it gave up ([plainDisplayGaveUp]).
+            val e = prefs.edit().putBoolean(KEY_PLAIN_DISPLAY, value)
+            if (value) e.remove(KEY_PLAIN_DISPLAY_GAVE_UP)
+            e.apply()
+        }
+
+    /** 1.6.61: the phone build (Build.FINGERPRINT) on which the plain display session cannot work, or null. */
+    var plainDisplayGaveUp: String?
+        get() = prefs.getString(KEY_PLAIN_DISPLAY_GAVE_UP, null)
+        set(value) = prefs.edit().putString(KEY_PLAIN_DISPLAY_GAVE_UP, value).apply()
 
     /**
      * 0.5.10: the glasses' own display delay added to the measured pipeline (the frame pacer's two
@@ -942,6 +952,7 @@ class SpaceStore(context: Context) {
         private const val KEY_IPD = "ipd_mm"
         private const val KEY_DEX_FULL_SCREEN = "dex_full_screen"
         private const val KEY_PLAIN_DISPLAY = "plain_display"
+        private const val KEY_PLAIN_DISPLAY_GAVE_UP = "plain_display_gave_up"
         private const val KEY_WINDOW_GLOW = "window_glow_122"
         private const val KEY_WINDOW_GLOW_COLOR = "window_glow_color_122"
         private const val KEY_READABILITY = "readability"
