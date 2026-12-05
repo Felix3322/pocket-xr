@@ -190,16 +190,27 @@ object GlassesDisplayControl {
     }
 
     private fun stereoVerdict(verdict: com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict, sendFlat: Boolean) {
+        val wide = notShown.ask == com.hayeco.flipspaces.core.spatial.StereoNotShown.Ask.ULTRAWIDE
+        val what = if (wide) "Ultrawide (Steady mode)" else "3D side by side"
         when (verdict) {
-            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.KEPT -> Log.i(TAG, "3D side by side kept: the glasses show it")
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.KEPT -> Log.i(TAG, "$what kept: the glasses show it")
             com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.DROPPED ->
-                Log.i(TAG, "3D side by side not kept: the glasses came back in 2D (${notShown.drops} of ${com.hayeco.flipspaces.core.spatial.StereoNotShown.DROPS} in a row)")
-            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.GIVE_UP -> {
+                Log.i(TAG, "$what not kept: the glasses came back in 2D (${notShown.drops} of ${com.hayeco.flipspaces.core.spatial.StereoNotShown.DROPS} in a row)")
+            com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.GIVE_UP -> if (wide) steadyNotShown(sendFlat) else {
                 stereoGivenUp = true
+                // 1.6.65: Ultrawide is the same 3840x1080 picture, so a remembered Steady mode would only take the
+                // glasses away again at the next plug-in, as it did on Josh's S23+.
+                app?.let { c ->
+                    val store = SpaceStore(c)
+                    if (store.steadyRemembered) {
+                        store.steadyRemembered = false
+                        Log.i(TAG, "Steady mode is no longer turned on at plug-in: its Ultrawide is the same wide picture that did not come up")
+                    }
+                }
                 stereoAsked = true
                 stereoRefused = null
                 app?.let { SpaceStore(it).view = com.hayeco.flipspaces.core.spatial.GlassesView.FLAT_2D }
-                GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.NOT_SHOWN, 12_000L)
+                GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.notShownText(samsung), noticeMs)
                 if (sendFlat) {
                     // The glasses sit in 3D with nothing on them: 2D back over the link that is still open.
                     stereoWant = false
@@ -215,6 +226,34 @@ object GlassesDisplayControl {
             }
             com.hayeco.flipspaces.core.spatial.StereoNotShown.Verdict.NONE -> Unit
         }
+    }
+
+    /** A Samsung phone, where One UI may cap the glasses display below the wide picture (the MultiStar hint). */
+    private val samsung: Boolean get() = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
+    /** The not-shown notice stays a little longer with the MultiStar hint, which is longer to read. */
+    private val noticeMs: Long get() = if (samsung) 18_000L else 12_000L
+
+    /**
+     * 1.6.65 (Josh, Galaxy S23+ with an XREAL Aura): Ultrawide, turned on for Steady mode, never showed on the glasses.
+     * Steady mode ends and is not remembered, 3D is not asked for in this run (the same wide picture), and with the link
+     * still open Ultrawide goes off again so the glasses come back in 2D.
+     */
+    private fun steadyNotShown(sendOff: Boolean) {
+        stereoGivenUp = true
+        stereoAsked = true
+        stereoWant = null
+        steadyHeld = false
+        lastPutBackMs = null
+        app?.let { SpaceStore(it).steadyRemembered = false }
+        GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.steadyNotShownText(samsung), noticeMs)
+        // Ultrawide off is sent now with the link open, or when it next opens.
+        steadyWant = false
+        steadyStartedMs = SystemClock.elapsedRealtime()
+        synchronized(lock) { commands.steadyStart() }
+        Log.i(TAG, "Ultrawide (Steady mode) did not come up: " + (if (sendOff) "no glasses display ${com.hayeco.flipspaces.core.spatial.StereoNotShown.NO_SHOW_MS / 1000} s after it was turned on with the link open" else "the glasses came back in 2D ${com.hayeco.flipspaces.core.spatial.StereoNotShown.DROPS} times in a row") +
+            "; turning Ultrawide off, Steady mode is off and not remembered, and 3D is not asked for in this run")
+        ensureLoop()
     }
 
     /** 1.6.40: when the glasses last left USB, and when Pocket XR last sent them a 2D / 3D change ([GlassesOwnSwitch]). */
@@ -305,6 +344,8 @@ object GlassesDisplayControl {
     fun userSteady(context: Context, on: Boolean, from: String) {
         SpaceStore(context).steadyRemembered = on
         Log.i(TAG, "Steady mode ${if (on) "on" else "off"} by the user ($from): remembered for the next start")
+        // 1.6.65: the user's own press tries the wide picture again from a fresh watch.
+        if (on) synchronized(lock) { notShown.userAsked() }
         steady(context, on)
     }
 
@@ -332,6 +373,12 @@ object GlassesDisplayControl {
         )
         val turnOn = com.hayeco.flipspaces.core.spatial.SteadyRemember.turnOn(n)
         if (com.hayeco.flipspaces.core.spatial.SteadyRemember.settled(n)) rememberSettled = true
+        // 1.6.65: the wide picture (3D or Ultrawide) did not come up on this phone in this run.
+        if (turnOn && stereoGivenUp) {
+            rememberSettled = true
+            Log.i(TAG, "Steady mode was on when the user last used it, but not turned on: the glasses' wide picture did not come up on this phone in this run; its button tries again")
+            return
+        }
         if (turnOn) {
             Log.i(TAG, "Steady mode was on when the user last used it: turning it on again for ${store.model.label}")
             steady(c, true)
@@ -602,7 +649,9 @@ object GlassesDisplayControl {
                         }
                         steadyWant?.let { on ->
                             val step = commands.steady(on, now, steadySixDof, steadyAppAnchor)
-                            if (step == com.hayeco.flipspaces.core.spatial.SteadyMode.Step.DONE) {
+                            // 1.6.65: Ultrawide is watched until the glasses show it, as a 3D ask is.
+                            if (on && step == com.hayeco.flipspaces.core.spatial.SteadyMode.Step.ULTRAWIDE_ON) notShown.sent(now, com.hayeco.flipspaces.core.spatial.StereoNotShown.Ask.ULTRAWIDE)
+                            if (step ==com.hayeco.flipspaces.core.spatial.SteadyMode.Step.DONE) {
                                 steadyWant = null
                                 steadyHeld = on
                                 // 1.4.1: on the One series the user turns the glasses' 6DoF on and off; the glasses say when.

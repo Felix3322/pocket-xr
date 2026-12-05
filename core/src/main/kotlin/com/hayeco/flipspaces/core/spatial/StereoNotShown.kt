@@ -13,9 +13,21 @@ import com.hayeco.flipspaces.core.UiText
  * [NO_SHOW_MS] with the link open means 3D does not come up on this phone, so Pocket XR gives up at once and sends 2D
  * back. A 2D display after the ask (3D taken and dropped) counts as a drop; [DROPS] drops in a row give up too. A pulled
  * cable does not end the watch, as that is how Josh got the glasses back each time. The user's own 3D press starts over.
+ *
+ * 1.6.65 (Josh again, 5 Dec 2026, his 1.6.64 log): the Aura's Ultrawide, which Steady mode turns on, is the same 3840x1080
+ * picture, and his S23+ dropped it the same way. Ultrawide on at 20:32:19.893, the display gone 0.16 s later and nothing
+ * shown again until he pulled the cable; at 20:46:14.725 Steady mode was put back after a re-plug and the display went
+ * 0.2 s later. So Ultrawide on is watched too ([Ask.ULTRAWIDE]), and the app turns Steady mode off when it gives up.
  */
 class StereoNotShown {
     enum class Verdict { NONE, KEPT, DROPPED, GIVE_UP }
+
+    /** What the watched ask turned on: 3D side by side, or Ultrawide (Steady mode). Both are a 3840x1080 picture. */
+    enum class Ask { STEREO, ULTRAWIDE }
+
+    /** The kind of the last ask watched, kept after its verdict so the app knows what to undo. */
+    var ask: Ask = Ask.STEREO
+        private set
 
     /** When the 3D ask under watch was first sent; null when none is watched. */
     private var askedMs: Long? = null
@@ -28,9 +40,14 @@ class StereoNotShown {
 
     val watching: Boolean get() = askedMs != null
 
-    /** Pocket XR sent 3D side by side. A send again for the same ask (a retry) keeps the first time. */
-    fun sent(nowMs: Long) {
+    /**
+     * Pocket XR sent 3D side by side, or Ultrawide ([what]). A send again for the same ask (a retry) keeps the first time.
+     * Ultrawide sent while a 3D ask is watched takes the watch over: Steady mode leaves 3D on its way to Ultrawide.
+     */
+    fun sent(nowMs: Long, what: Ask = Ask.STEREO) {
+        if (what == Ask.ULTRAWIDE) ask = what
         if (askedMs != null) return
+        ask = what
         askedMs = nowMs
         shown3dMs = null
         goneMs = null
@@ -116,5 +133,29 @@ class StereoNotShown {
             "spatial_3d_not_shown",
             "The glasses' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again",
         )
+
+        /** 1.6.65: Ultrawide, Steady mode's picture, did not come up. */
+        val STEADY_NOT_SHOWN: String get() = UiText.get(
+            "spatial_steady_not_shown",
+            "The glasses' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again",
+        )
+
+        /**
+         * Josh, 5 Dec 2026 (Galaxy S23+ with an XREAL Aura, One UI 9): One UI caps Samsung DeX at 1920x1080 on an external
+         * display, so the glasses' 3840x1080 picture never came up; Good Lock's MultiStar, "High resolutions for external
+         * display", fixed it for him. Added to the two notices above on Samsung phones.
+         */
+        val SAMSUNG_HINT: String get() = UiText.get(
+            "spatial_wide_samsung_hint",
+            "On a Samsung phone, turning on High resolutions for external display in Good Lock's MultiStar can fix this",
+        )
+
+        /** [NOT_SHOWN], with [SAMSUNG_HINT] on a Samsung phone. */
+        fun notShownText(samsung: Boolean): String = withHint(NOT_SHOWN, samsung)
+
+        /** [STEADY_NOT_SHOWN], with [SAMSUNG_HINT] on a Samsung phone. */
+        fun steadyNotShownText(samsung: Boolean): String = withHint(STEADY_NOT_SHOWN, samsung)
+
+        private fun withHint(text: String, samsung: Boolean) = if (samsung) "$text. $SAMSUNG_HINT" else text
     }
 }

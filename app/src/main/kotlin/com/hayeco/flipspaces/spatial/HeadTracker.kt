@@ -645,6 +645,10 @@ object HeadTracker {
     private var savedBiasEvents = 0
     private var savedWornMinutes = 0
 
+    /** 1.6.65: the worn bias a minute ago, and when, for BiasSavePolicy.settled. */
+    private var settledCheck: com.hayeco.flipspaces.core.spatial.Vec3? = null
+    private var settledCheckMs = 0L
+
     /**
      * 0.5.11: one line on how the anchor is held, for the device check: no smoothing or dead zone on
      * the pose, the static detector's verdict, the bias and how often it moved.
@@ -668,6 +672,9 @@ object HeadTracker {
         headReaderTid = android.os.Process.myTid()
         val fusion = HeadFusion(settings)
         frameRef = FrameRef(frameRef.epoch + 1, Quat.IDENTITY)
+        // 1.6.65: a new session's settled check starts from nothing.
+        settledCheck = null
+        settledCheckMs = SystemClock.elapsedRealtime()
         // 0.5.11: the bias learned in an earlier session, so start up does not have to learn it.
         // 0.5.15: the last static measurement (and a worn bias saved near it); 0.5.14's key held
         // the worn bias it saved while walking, so it is not used.
@@ -693,6 +700,13 @@ object HeadTracker {
                     settings.wornYawAnchorMax, settings.wornYawAnchorGrown, settings.wornYawAgreeCount,
                 ))
             }
+        } else if (store.settledGyroBias != null) {
+            // 1.6.65: a worn bias that settled in an earlier session, with no static one known (glasses never left still).
+            val seed = store.settledGyroBias!!
+            fusion.seedBias(seed, null)
+            Log.i(TAG, "head fusion: gyro bias from the last session %.5f, %.5f, %.5f rad/s (worn, settled; no static bias saved yet); the rested yaw windows go on checking it".format(
+                java.util.Locale.ROOT, seed.x, seed.y, seed.z,
+            ))
         } else {
             // 0.5.16: 0.5.14's key is offered, and taken (its yaw part with
             // it) once the x and z learned worn this session confirm it; a walked one never is.
@@ -1631,6 +1645,16 @@ object HeadTracker {
                                 s.wornGyroBias = save.worn
                             }
                             Log.i(TAG, save.line)
+                        }
+                        if (nowChain - settledCheckMs >= 60_000L) {
+                            BiasSavePolicy.settled(fusion.gyroBias, settledCheck, fusion.staticBias, fusion.wornYawUpdates)?.let { b ->
+                                appContext?.let { c -> SpaceStore(c).settledGyroBias = b }
+                                Log.i(TAG, "gyro bias: worn bias %.5f, %.5f, %.5f settled (%d yaw updates, moved at most %.4f rad/s in the last minute): saved as the next session's start, as no static bias is known".format(
+                                    java.util.Locale.ROOT, b.x, b.y, b.z, fusion.wornYawUpdates, BiasSavePolicy.SETTLED_MOVE,
+                                ))
+                            }
+                            settledCheck = fusion.gyroBias
+                            settledCheckMs = nowChain
                         }
                     }
                 }

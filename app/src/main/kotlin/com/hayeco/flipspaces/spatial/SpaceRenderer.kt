@@ -823,6 +823,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             onRecover = { _, _ -> recoverFromStall() },
         )
         edgeHintLabel = LabelTexture(1024, 96)
+        edgeHintTall.clear()
         homeTexture = LabelTexture(192, 192)
         capReopened()
         layout.panels.forEach { panels[it.id] = PanelGl(it, frames!!, wideView.isOn(it.packageName), appDensity.smallestDp(it.packageName), appTextSize.percent(it.packageName), readable) }
@@ -5679,6 +5680,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             drawDisc(vp, at, CURSOR_GLOW * look.dotScale, Look.rgba(Look.INK, CURSOR_GLOW_ALPHA * a), GlKit.CIRCLE_GLOW)
             // 0.5.75: on a window's grab band the ring is the accent and a third bigger: it says "move" before the press.
             val onFrame = hover?.frame == true
+            // 5 Dec 2026 (Mike: "its hard to see the pocket xr cursor over white pages"): a dark outline under the ring and
+            // the dot. On the glasses black is see-through, so it shows only on a bright page, as a dark edge round the mark.
+            if (look.ringAlpha > 0.01f) drawOutline(vp, at, CURSOR_RING * look.ringScale * (if (onFrame) 1.35f else 1f), CURSOR_RING_INNER, a * look.ringAlpha)
+            drawOutline(vp, at, CURSOR_DOT * look.dotScale, 0f, a)
             if (look.ringAlpha > 0.01f) drawDisc(vp, at, CURSOR_RING * look.ringScale * (if (onFrame) 1.35f else 1f), Look.rgba(if (onFrame) Look.ACCENT else colour, 0.9f * a * look.ringAlpha), GlKit.CIRCLE_RING, CURSOR_RING_INNER)
             drawRipple(vp, at, pointer.pressing, a)
             // 1.2.3 (issue 53): over a resize handle or a grab band, the accent fills the ring while the trackpad's finger
@@ -5726,6 +5731,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val vp = comfortViewProj(viewProj, at.length)
             val size = if (menu) shrink * 1.6f else shrink
             drawDisc(vp, at, CURSOR_GLOW * size, look(Look.INK, CURSOR_GLOW_ALPHA * dim), GlKit.CIRCLE_GLOW)
+            // 5 Dec 2026: the same dark outline as the head cursor's, so the ring shows on a white page.
+            drawOutline(vp, at, size, HAND_RING_INNER, dim)
             drawDisc(vp, at, size, look(ringColour, dim), GlKit.CIRCLE_RING, HAND_RING_INNER)
             drawRipple(vp, at, pressed, dim)
             if (hold > 0f) {
@@ -5859,6 +5866,19 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     /**
+     * 5 Dec 2026 (Mike: the cursor was hard to see over white pages): a dark band round a cursor mark of [scale] whose
+     * own band starts at [inner] of its radius (0 for a dot), drawn before it. It reaches [OUTLINE_OUT] of the mark's
+     * size beyond its outer edge and, for a ring, as far inside its inner edge, so a light ring or dot gets a dark edge
+     * on both sides. Black is see-through on the glasses, so over the dark room it is not seen.
+     */
+    private fun drawOutline(vp: Mat4, at: Vec3, scale: Float, inner: Float, alpha: Float) {
+        if (alpha < 0.01f) return
+        val outer = scale * (1f + OUTLINE_OUT)
+        val innerShare = if (inner <= 0f) 0f else ((inner - OUTLINE_OUT) * scale / outer).coerceAtLeast(0f)
+        drawDisc(vp, at, outer, floatArrayOf(0f, 0f, 0f, OUTLINE_ALPHA * alpha), GlKit.CIRCLE_RING, innerShare)
+    }
+
+    /**
      * 0.5.70: a press sends a thin ring out from the cursor, growing from [CURSOR_RING] to [RIPPLE_TO] of the dot's size and
      * fading over [RIPPLE_MS] (ease out). A new press starts a new one; [pressed] is read in the first eye's pass.
      */
@@ -5922,21 +5942,31 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             if (text == null) hintShown = null
             return
         }
-        val tex = edgeHintLabel ?: return
+        val one = edgeHintLabel ?: return
         // 1.6.35 (Crr66, VITURE Luma: the 3D button "behaves as before, I see no change"): the line was about 17 degrees
         // below the middle, past the bottom of a 26 degree tall view, so it was never seen there ([com.hayeco.flipspaces.core.spatial.HintPlace]).
         // 1.6.46 (Mike's Aura at 80 %: "some text ... at the cutoff of the bottom view"): a note said for the middle of the
         // view goes there, one line per line.
         val middle = spaceNoticeMiddle && shown == spaceNotice
         val lines = if (middle) shown.split('\n') else listOf(shown)
+        // Unreleased (the 1.6.64 and 1.6.65 "does not come up" notices): a line longer than the label wraps, and the
+        // one-line label showed only its first ~48 characters. A longer line gets a taller label, up to [HINT_ROWS] rows,
+        // which grows upwards from where the one-row label's bottom is, so it stays inside the view.
+        val rows = if (middle) 1 else one.rows(lines, 40f).coerceIn(1, HINT_ROWS)
+        val tex = if (rows == 1) one else edgeHintTall.getOrPut(rows) { LabelTexture(1024, HINT_ROW0_PX + HINT_ROW_PX * (rows - 1)) }
+        tex.set(lines, Look.GLASS, Look.INK, 40f, centred = true)
+        val tall = if (middle) 0.04f * lines.size else 0.04f * (HINT_ROW0_PX + HINT_ROW_PX * (rows - 1)) / HINT_ROW0_PX
+        val lift = if (middle) 0f else (tall - 0.04f) / 2f / 1.5f
         val below = if (middle) 0f else com.hayeco.flipspaces.core.spatial.HintPlace.belowTan(frustum.verticalFovDeg)
-        val at = head.rotate(Vec3(0f, -below - 0.02f * (1f - fade), -1f).normalized() * 1.5f)
+        val at = head.rotate(Vec3(0f, -below + lift - 0.02f * (1f - fade), -1f).normalized() * 1.5f)
         val dir = at.normalized()
         val right = (dir cross Vec3.UP).let { if (it.length < 1e-6f) Vec3.RIGHT else it.normalized() }
         val up = right cross dir
-        tex.set(lines, Look.GLASS, Look.INK, 40f, centred = true)
-        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, if (middle) 0.6f else 0.42f, 0.04f * lines.size), 0.95f * fade)
+        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, if (middle) 0.6f else 0.42f, tall), 0.95f * fade)
     }
+
+    /** Taller hint labels by their rows (2 to [HINT_ROWS]), made when first needed. GL thread. */
+    private val edgeHintTall = HashMap<Int, LabelTexture>()
 
     private var hintShown: String? = null
     private val hintLook = LookTween(Look.ENTER_MS, Look.EXIT_MS)
@@ -6094,6 +6124,11 @@ private const val SETUP_HINT_MS = 10_000L
 /** 0.5.29: each line of a queued notice (the glasses' 3D distance note). */
 private const val NOTE_LINE_MS = 4_000L
 
+/** The most rows a hint below the view wraps onto, and its label's height for one row and for each row more (40 px text). */
+private const val HINT_ROWS = 6
+private const val HINT_ROW0_PX = 96
+private const val HINT_ROW_PX = 52
+
 /** 1.6.46: how long the glasses say "check your phone" for the add-on before a protected app covers the Space. */
 private const val ADDON_NOTE_WAIT_MS = 4_000L
 
@@ -6153,6 +6188,9 @@ private const val CONTROL_LIFT = 0.025f
 
 /** 0.5.73: how bright the windows stay while the Control Center is open. */
 private const val CONTROL_DIM = 0.3f
+/** 5 Dec 2026: the cursor's dark outline, beyond each mark's edge as a share of its size, and how dark ([SpaceRenderer.drawOutline]). */
+private const val OUTLINE_OUT = 0.22f
+private const val OUTLINE_ALPHA = 0.85f
 private const val CURSOR_DOT = 0.62f
 private const val CURSOR_DOT_CORE = 0.74f
 private const val CURSOR_RING = 1.45f
