@@ -725,12 +725,15 @@ internal class LabelTexture(private val width: Int, private val height: Int) {
             canvas.drawText(badge, width - paint.measureText(badge) - badgePx * 0.4f, badgePx * 1.1f, paint)
             paint.textSize = textPx
         }
+        val margin = textPx * 0.8f
+        // Unreleased: centred on the lines as drawn, wrapped ones included (a wrapped notice started in the middle and
+        // its second line fell off the bottom).
+        val rows = lines.sumOf { wrap(it, width - 2 * margin).size }
         var y = when {
-            icon != null -> top + (height - top - lineH * lines.size) / 2f + textPx
-            centred -> (height - lineH * lines.size) / 2f + textPx
+            icon != null -> top + (height - top - lineH * rows) / 2f + textPx
+            centred -> (height - lineH * rows) / 2f + textPx
             else -> textPx * 1.2f
         }
-        val margin = textPx * 0.8f
         for (line in lines) {
             for (wrapped in wrap(line, width - 2 * margin)) {
                 val x = if (centred) (width - paint.measureText(wrapped)) / 2f else margin
@@ -751,6 +754,13 @@ internal class LabelTexture(private val width: Int, private val height: Int) {
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
         GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+    }
+
+    /** How many lines [lines] take at [textPx] in regular type once wrapped to this texture's width, as [set] draws them. */
+    fun rows(lines: List<String>, textPx: Float): Int {
+        paint.typeface = com.hayeco.flipspaces.ui.LookType.regular
+        paint.textSize = textPx
+        return lines.sumOf { wrap(it, width - 2 * textPx * 0.8f).size }
     }
 
     private fun wrap(line: String, maxWidth: Float): List<String> {
