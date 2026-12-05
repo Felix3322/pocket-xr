@@ -2,6 +2,19 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.65: Steady mode on phones that can't show the glasses' wide picture, and less drift after a re-plug
+
+- **Steady mode turns itself off when the glasses' wide picture never shows.** From the same tester's new logs (Galaxy
+  S23+ with an XREAL Aura): that phone drops the Aura's 3840x1080 picture, which Steady mode's Ultrawide uses just
+  as 3D does. Steady mode was left on from before, so Pocket XR turned it back on at every plug-in and the glasses
+  disconnected each time. Ultrawide is now watched like 3D: if it doesn't show, Pocket XR turns it off, stops
+  turning Steady mode on at plug-in, and shows a notice. Steady mode's button tries again. Checked with unit tests
+  from the log; not yet tried on that phone.
+- **Head tracking keeps its gyro correction across re-plugs.** Glasses that have never lain still on a table had
+  no gyro correction saved, so after every re-plug the picture drifted (about half a degree a second on that Aura)
+  for a minute or two until Pocket XR learned it again. A correction learned while you wear the glasses is now saved
+  once it has settled, and the next session starts from it. Not yet tried on glasses.
+
 ## 1.6.64: An arc for the resize corner, and 2D when the glasses' 3D never comes up
 
 - **The resize corner is an arc round the window's corner.** The handle at a window's bottom right was two straight
