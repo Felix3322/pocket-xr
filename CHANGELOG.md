@@ -2,6 +2,19 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.64: An arc for the resize corner, and 2D when the glasses' 3D never comes up
+
+- **The resize corner is an arc round the window's corner.** The handle at a window's bottom right was two straight
+  bars in an L. It is now one arc of light that follows the window's rounded corner and its curve on curved and
+  Immersive windows: dim at rest, brighter as the pointer comes near, the accent when pointed at and blue while
+  dragging, eased like the other window controls. It catches the pointer at least as far as before. Tried on the Aura.
+- **Glasses that never show 3D go back to 2D instead of staying black.** From a tester's logs (Galaxy S23+ with an
+  XREAL Aura): Pocket XR asked the glasses for 3D, the 3D picture never came up on that phone, and the glasses stayed
+  black until the cable was pulled, after which 3D was asked again. Each 3D ask is now watched: with nothing shown
+  for 8 seconds, or 3D dropped three times in a row, Pocket XR goes back to 2D, remembers it, shows a notice, and asks
+  for 3D again only when you press the launcher's 3D button. Checked with unit tests from the log; not yet tried on
+  that phone.
+
 ## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
 
 - **Hand tracking is steadier and pinches press when they should.** Reported by tester MrPopkorn: with windows open
