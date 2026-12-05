@@ -544,17 +544,16 @@ object HeadTracker {
      */
     /** 1.6.12: taps on the glasses ([GlassesTaps]), read on the head reader's thread; set from [SpaceStore.glassesTaps]. */
     @Volatile var glassesTaps = false
-    // 1.6.17: every jolt logged, with why it did or didn't count.
-    private val taps = com.hayeco.flipspaces.core.spatial.GlassesTaps { Log.i(TAG, it) }
-    // Bridge test 5 (Crr66): a fast left-right head shake recenters too, while taps are on.
-    private val shake = com.hayeco.flipspaces.core.spatial.GlassesShake { Log.i(TAG, it) }
+    // 1.6.17: every jolt logged, with why it did or didn't count. Bridge test 5 (Crr66): a fast left-right head shake
+    // recenters too, while taps are on. 1.6.64: both read together in core ([GlassesGestures]).
+    private val gestures = com.hayeco.flipspaces.core.spatial.GlassesGestures { Log.i(TAG, it) }
 
     /** 1.6.17: Tap sensitivity, percent (25 to 300); 100 is the Deck's tuned values. */
     fun setTapSensitivity(context: Context, percent: Int) {
         SpaceStore(context).tapSensitivity = percent
-        taps.sensitivity = percent
-        shake.sensitivity = percent
-        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %% (a head shake needs %.0f deg/s, four swings within %.1f s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad), shake.windowS))
+        gestures.sensitivity = percent
+        val shake = gestures.shake
+        Log.i(TAG, "tap sensitivity ${gestures.sensitivity} %% (a head shake needs four swings past %.0f deg/s within %.1f s, or three past %.0f deg/s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad), shake.windowS, Math.toDegrees(shake.hardRad)))
     }
 
     fun setGlassesTaps(context: Context, on: Boolean) {
@@ -728,8 +727,7 @@ object HeadTracker {
             // glasses have no USB network. With the experimental reader on, their HID is read; otherwise the status says
             // plainly that they are not supported yet, and nothing is opened on them.
             glassesTaps = SpaceStore(context).glassesTaps
-            taps.sensitivity = SpaceStore(context).tapSensitivity
-            shake.sensitivity = taps.sensitivity
+            gestures.sensitivity = SpaceStore(context).tapSensitivity
             // 1.6.21: RayNeo glasses (USB 1BBB:AF50, the Air 4 Pro and Air 3S Pro) read the same way as VITURE's, with
             // their own reader ([RayNeoLink]); there is no switch for them, it is their only head tracking.
             val rayneo = RayNeoLink.find(context)
@@ -1501,16 +1499,10 @@ object HeadTracker {
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
-                        val t = r.timestampNs / 1e9
-                        // Bridge test 5: a fast head shake recenters, as two taps do.
-                        if (shake.feed(t, r.gyro, r.accel)) tapped(2)
-                        // Bridge test 6: a shake's own jolts are not taps, so the tap run is dropped while it lasts.
-                        if (shake.busy(t)) {
-                            taps.reset()
-                        } else {
-                            val n = taps.feed(t, r.gyro, r.accel)
-                            if (n != 0) tapped(n)
-                        }
+                        // Bridge test 5: a fast head shake recenters, as two taps do. Bridge test 6: a shake's own
+                        // jolts are not taps ([GlassesGestures]).
+                        val n = gestures.feed(r.timestampNs / 1e9, r.gyro, r.accel)
+                        if (n != 0) tapped(n)
                     }
                 }
                 val imu = fused.size

@@ -1,6 +1,7 @@
 package com.hayeco.flipspaces.core.spatial
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.cos
@@ -131,5 +132,103 @@ class GlassesShakeTest {
             i++
         }
         assertEquals(false, busy)
+    }
+
+    /** Times (s) of the shakes [shake] finds in [seconds] at [hz] reports a second. */
+    private fun shakeTimes(seconds: Double, hz: Double = 505.0, sensitivity: Int = 100, gyroAt: (Double) -> Vec3): List<Double> {
+        val shake = GlassesShake().also { it.sensitivity = sensitivity }
+        val out = ArrayList<Double>()
+        var i = 0
+        while (i < seconds * hz) {
+            val t = i / hz
+            if (shake.feed(t, gyroAt(t), gravity)) out += t
+            i++
+        }
+        return out
+    }
+
+    /** [halves] half swings of a shake [freq] times a second at [peak] rad/s about up, from [from]. */
+    private fun shortShake(peak: Double, freq: Double, from: Double, halves: Int): (Double) -> Vec3 =
+        turning(peak, freq, from, halves / (2 * freq))
+
+    /** The sum of turns about up, each (start s, peak rad/s, length s) half a sine, the sign giving the way. */
+    private fun turns(vararg turn: Triple<Double, Double, Double>): (Double) -> Vec3 = { t ->
+        var w = 0.0
+        for ((from, peak, dur) in turn) if (t >= from && t < from + dur) w += peak * sin(PI * (t - from) / dur)
+        Vec3(0f, w.toFloat(), 0f)
+    }
+
+    @Test fun aShortHardShakeCountsOnTheFirstTry() {
+        // 1.6.64 (Crr66, bridge test 8: "short hard shakes that span only a small angle ... do not work"): left, right,
+        // left at about 230 deg/s, 4 a second, about 18 degrees a swing. Three swings; four were needed. At the bridge's
+        // 505 reports a second and at its 252, and wherever he has the slider from 100 %.
+        for (hz in listOf(505.0, 252.0)) for (s in listOf(100, 150, 300)) {
+            assertEquals("$hz Hz, $s %", 1, shakeTimes(3.0, hz = hz, sensitivity = s, gyroAt = shortShake(4.0, 4.0, 1.0, 3)).size)
+        }
+    }
+
+    @Test fun theFirstOfTwoTriesRecenters() {
+        // 1.6.64 (Crr66: "I still don't get it on the first try. Its more like every 2nd try"): two short shakes 1.2 s
+        // apart. The first try's three swings stayed for the 1.6 s window, so the second try's first swing made four and
+        // only the second try recentered. Now the first one does, and the second, inside the rest after it, does nothing.
+        val twoTries: (Double) -> Vec3 = { t ->
+            val a = shortShake(4.0, 4.0, 1.0, 3)(t)
+            val b = shortShake(4.0, 4.0, 2.2, 3)(t)
+            Vec3(0f, a.y + b.y, 0f)
+        }
+        val times = shakeTimes(4.0, gyroAt = twoTries)
+        assertEquals(1, times.size)
+        assertTrue("recentered at ${times[0]} s, during the first try", times[0] < 1.5)
+    }
+
+    @Test fun swingsOfAnEarlierTryDoNotAddUp() {
+        // 1.6.64: two gentle tries of three swings (175 deg/s, too gentle to count as three) 0.8 s apart are not a
+        // shake together: a pause of 0.3 s ends a try.
+        val twoTries: (Double) -> Vec3 = { t ->
+            val a = shortShake(3.0, 3.0, 1.0, 3)(t)
+            val b = shortShake(3.0, 3.0, 2.3, 3)(t)
+            Vec3(0f, a.y + b.y, 0f)
+        }
+        assertEquals(emptyList<Double>(), shakeTimes(4.0, gyroAt = twoTries))
+    }
+
+    @Test fun lookingLeftRightAndBackIsNotAShake() {
+        // 1.6.64: three fast turns (left 60 degrees, right 120, back 60, up to 290 deg/s) are three hard swings, but
+        // far too wide for a shake. Nor at the top of the slider.
+        val dur60 = Math.toRadians(60.0) * PI / (2 * 5.0)
+        val look = turns(Triple(1.0, 5.0, dur60), Triple(1.0 + dur60, -5.0, 2 * dur60), Triple(1.0 + 3 * dur60, 5.0, dur60))
+        assertEquals(emptyList<Double>(), shakeTimes(4.0, gyroAt = look))
+        assertEquals(emptyList<Double>(), shakeTimes(4.0, sensitivity = 300, gyroAt = look))
+    }
+
+    @Test fun aTapsTwitchIsNotASwing() {
+        // 1.6.64: a tap on the frame can twitch the gyro back and forth fast (here 230 deg/s, 40 times a second, for
+        // 60 ms). Swings were counted on their first report, so that made four "swings" and a recenter, and held taps
+        // off. A swing now has to last 20 ms.
+        val twitch: (Double) -> Vec3 = { t ->
+            if (t in 1.0..1.06) Vec3(0f, (4.0 * sin(2 * PI * 40.0 * (t - 1.0))).toFloat(), 0f) else Vec3.ZERO
+        }
+        assertEquals(emptyList<Double>(), shakeTimes(3.0, gyroAt = twitch))
+        val shake = GlassesShake()
+        var busy = false
+        var i = 0
+        while (i < 3.0 * 505) {
+            val t = i / 505.0
+            shake.feed(t, twitch(t), gravity)
+            busy = busy || shake.busy(t)
+            i++
+        }
+        assertEquals(false, busy)
+    }
+
+    @Test fun walkingAndLookingRoundIsNotAShake() {
+        // 1.6.64: walking (the head swaying 30 deg/s each step) while looking left and right 60 degrees every 2 s, at
+        // 150 % where Crr66 has the slider.
+        val walk: (Double) -> Vec3 = { t ->
+            val sway = 0.5 * sin(2 * PI * 1.0 * t)
+            val look = 1.6 * sin(2 * PI * 0.5 * t)
+            Vec3(0.2f * sin(2 * PI * 2.0 * t).toFloat(), (sway + look).toFloat(), 0f)
+        }
+        assertEquals(emptyList<Double>(), shakeTimes(12.0, sensitivity = 150, gyroAt = walk))
     }
 }

@@ -16,6 +16,13 @@ import kotlin.math.sqrt
  * passes, a run of two or three is reported. [sensitivity] (25 to 300 %) divides the jolt and jump a tap needs and the
  * stillness before it, and lets a tap last longer and the head turn faster (by its square root).
  *
+ * 1.6.64 (Crr66, bridge test 8, 4 Dec 2026: "tapping twice rapidly does not work"): in his logs a quick second tap
+ * comes 147 to 211 ms after the first, 8 to 55 ms after the first one's jolt dies away. All were turned down, as "too
+ * soon after other movement" (60 ms of stillness asked) or "too soon after the last tap" (200 ms asked), and the run
+ * of one left behind was finished by the next try, so every second try worked. A jolt that jumps [SHARP_JERK_G]
+ * within 3 ms is a tap, not a rebound (his rebounds and rattles jump 0.02 to 0.45 g, his second taps 0.8 to 2.6 g),
+ * so it no longer needs the stillness, and taps may come [TAP_GAP_MIN_S] apart.
+ *
  * Every jolt goes to [onLog] with why it did or didn't count, at most [LOG_MAX] lines a minute.
  */
 class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
@@ -51,14 +58,28 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
     private val recentA = ArrayDeque<DoubleArray>()
     private var quietFrom = -1e9
     private var jolt: Jolt? = null
+    /** The peak of the last jolt, g, or 0 when it was a tap. */
+    private var lastJoltPeak = 0.0
     private val taps = ArrayList<Double>()
     private val logged = ArrayDeque<Double>()
 
-    private class Jolt(val start: Double, var peak: Double, var jerk: Double, val turn: Double, val quiet: Double, var under: Double?)
+    private class Jolt(val start: Double, var peak: Double, var jerk: Double, val turn: Double, val quiet: Double, val before: Double, var under: Double?)
+
+    /**
+     * 1.6.64: forget the jolt under way and the taps so far (a head shake is under way, [GlassesShake.busy]) but keep the
+     * averages, so taps count again as soon as it ends. [reset] here asked [WARMUP_S] more on top.
+     */
+    fun dropRun(t: Double) {
+        jolt?.let { lastJoltPeak = maxOf(lastJoltPeak, it.peak) }
+        jolt = null
+        taps.clear()
+        quietFrom = t
+    }
 
     fun reset() {
         lastT = Double.NaN
         turn = 0.0
+        lastJoltPeak = 0.0
         recentT.clear(); recentA.clear()
         quietFrom = -1e9
         jolt = null
@@ -95,7 +116,7 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
         }
         val j = jolt
         if (j == null) {
-            if (d >= logG) jolt = Jolt(t, d, jump, turnBefore, t - quietFrom, null)
+            if (d >= logG) jolt = Jolt(t, d, jump, turnBefore, t - quietFrom, lastJoltPeak, null)
         } else {
             j.peak = maxOf(j.peak, d)
             j.jerk = maxOf(j.jerk, jump)
@@ -118,7 +139,8 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
 
     private fun judge(j: Jolt, lasted: Double) {
         val gap = if (taps.isEmpty()) null else j.start - taps.last()
-        val why = whyNot(j.peak, j.jerk, lasted, j.quiet, j.turn, gap)
+        val why = whyNot(j.peak, j.jerk, lasted, j.quiet, j.turn, gap, j.before)
+        lastJoltPeak = if (why == null) 0.0 else j.peak
         val verdict = if (why == null) {
             if (gap != null && gap > TAP_GAP_MAX_S) taps.clear()
             taps += j.start
@@ -135,12 +157,17 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
     /**
      * Why a jolt that peaked at [peak] g, jumped [jerk] g within 3 ms, lasted [lasted] s, came [quiet] s after the last
      * jolt with the head turning [turn] rad/s and [gap] s after the last tap (null for none) is not a tap; null when it is.
+     * [before] is the peak of the jolt before it, g, or 0 when that was a tap.
+     *
+     * 1.6.64: a jolt that jumps [SHARP_JERK_G] within 3 ms needs no stillness before it when it comes after a tap or
+     * after movement under a third its size ([SHARP_OVER_BEFORE]). A push let go of at once drops as sharply, but the
+     * push before it was more than a third as big.
      */
-    internal fun whyNot(peak: Double, jerk: Double, lasted: Double, quiet: Double, turn: Double, gap: Double?): String? = when {
+    internal fun whyNot(peak: Double, jerk: Double, lasted: Double, quiet: Double, turn: Double, gap: Double?, before: Double = 0.0): String? = when {
         peak < tapG -> "too soft (under %.2f g)".format(java.util.Locale.ROOT, tapG)
         jerk < jerkG -> "not sharp (a tap jumps %.2f g within 3 ms)".format(java.util.Locale.ROOT, jerkG)
         lasted >= JOLT_CUT_S || lasted > spikeMax(jerk) -> "too long (a tap is under ${(spikeMax(jerk) * 1000).toInt()} ms)"
-        quiet < quietBeforeS -> "too soon after other movement"
+        quiet < quietBeforeS && (jerk < SHARP_JERK_G || before * SHARP_OVER_BEFORE > peak) -> "too soon after other movement"
         turn >= turnMax -> "the head was turning"
         gap != null && gap < TAP_GAP_MIN_S -> "too soon after the last tap"
         else -> null
@@ -180,9 +207,12 @@ class GlassesTaps(private val onLog: ((String) -> Unit)? = null) {
         const val JOLT_CUT_S = 0.3
         const val SHARP_JERK_G = 0.5
         const val SHARP_SPIKE_MAX_S = 0.25
+        /** 1.6.64: a sharp jolt straight after other movement is a tap when it is this many times bigger. */
+        const val SHARP_OVER_BEFORE = 3.0
         const val QUIET_BEFORE_S = 0.06
         val TURN_MAX = Math.toRadians(60.0)
-        const val TAP_GAP_MIN_S = 0.2
+        /** 1.6.64: 0.2 before; Crr66's quick double taps were 147 to 211 ms apart. A tap's own jolts last into its first 60 ms. */
+        const val TAP_GAP_MIN_S = 0.12
         const val TAP_GAP_MAX_S = 0.7
         const val RUN_END_S = 0.75
         const val WARMUP_S = 0.5

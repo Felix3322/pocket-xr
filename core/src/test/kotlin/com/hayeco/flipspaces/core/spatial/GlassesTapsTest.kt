@@ -128,4 +128,90 @@ class GlassesTapsTest {
         }
         assertEquals(listOf(2), run(3.0, sensitivity = 300, accelAt = accel))
     }
+
+    /**
+     * Still glasses tapped at each of [at]: the frame rings [g] g along z, 25 times a second, dying away over [tauS]
+     * (about 120 ms to fade under 0.15 g, as Crr66's Luma taps lasted 100 to 160 ms).
+     */
+    private fun ringingTaps(g: Double, tauS: Double, vararg at: Double): (Double) -> Vec3 = { t ->
+        var z = 0.0
+        for (s in at) if (t >= s) z += g * kotlin.math.exp(-(t - s) / tauS) * kotlin.math.cos(2 * PI * 25.0 * (t - s))
+        Vec3(0f, 9.81f, (z * 9.81).toFloat())
+    }
+
+    @Test fun crr66sQuickSecondTapsCount() {
+        // 1.6.64 (Crr66, bridge test 8: "tapping twice rapidly does not work"): second taps from his logs (VITURE Luma
+        // XR through the bridge), all turned down before. Peak g, jump g in 3 ms, length s, still before s, turn, gap s.
+        val deg = Math.PI / 180
+        val mid = GlassesTaps()
+        // 1 Dec 19:45:06, 100 %: 155 ms after the first tap, 16 ms after its jolt died away
+        assertEquals(null, mid.whyNot(2.54, 2.48, 0.143, 0.016, 15 * deg, 0.155))
+        // 1 Dec 19:45:04, 100 %: 162 ms after, 8 ms still
+        assertEquals(null, mid.whyNot(0.84, 1.07, 0.123, 0.008, 10 * deg, 0.162))
+        // 2 Dec 22:53:04, 100 %: a first tap 34 ms after a small jostle (0.15 to 0.23 g)
+        assertEquals(null, mid.whyNot(1.52, 1.50, 0.061, 0.034, 11 * deg, null, before = 0.23))
+        // 2 Dec 20:17:39, 175 %: 208 ms after, 55 ms still
+        val high = GlassesTaps().also { it.sensitivity = 175 }
+        assertEquals(null, high.whyNot(1.95, 1.89, 0.145, 0.055, 9 * deg, 0.208))
+    }
+
+    @Test fun reboundsAndRattlesStillDoNotCount() {
+        // 1.6.64: only a jolt that jumps 0.5 g within 3 ms may come straight after other movement. A tap's rebound
+        // (0.09 g jump, too soft to be a jolt at all under 200 %) and the rattle 38 ms after a soft tap (0.37 g jump,
+        // 2 Dec 22:53:50) stay out, at 300 % too.
+        val deg = Math.PI / 180
+        for (s in listOf(200, 300)) {
+            val taps = GlassesTaps().also { it.sensitivity = s }
+            assertEquals("too soon after other movement", taps.whyNot(0.28, 0.09, 0.091, 0.004, 14 * deg, null))
+        }
+        for (s in listOf(100, 300)) {
+            val taps = GlassesTaps().also { it.sensitivity = s }
+            assertEquals("too soon after other movement", taps.whyNot(0.42, 0.37, 0.020, 0.002, 11 * deg, 0.038))
+            // a sharp jolt within 120 ms of a tap is still part of it
+            assertEquals("too soon after the last tap", taps.whyNot(1.0, 1.0, 0.05, 0.002, 0.0, 0.06))
+            // and a sharp drop straight after a push more than a third its size (a push let go of) is no tap
+            assertEquals("too soon after other movement", taps.whyNot(0.6, 0.6, 0.05, 0.01, 0.0, null, before = 0.29))
+        }
+    }
+
+    @Test fun aQuickDoubleTapCounts() {
+        // 1.6.64: two firm taps 150 ms apart, the second about 25 ms after the first one's ringing dies away. Before,
+        // the second was "too soon after other movement" (and "too soon after the last tap", 200 ms asked), and the lone
+        // first tap waited for the next try. At 100 % and at Crr66's 150 %.
+        val taps = ringingTaps(1.5, 0.05, 1.0, 1.15)
+        assertEquals(listOf(2), run(3.0, accelAt = taps))
+        assertEquals(listOf(2), run(3.0, sensitivity = 150, accelAt = taps))
+        // and three quick ones open the launcher
+        assertEquals(listOf(3), run(3.0, sensitivity = 150, accelAt = ringingTaps(1.5, 0.05, 1.0, 1.15, 1.3)))
+    }
+
+    @Test fun oneRingingTapIsOneTap() {
+        // 1.6.64: a single firm tap's ringing never makes a second one, even at 300 %.
+        for (s in listOf(100, 150, 300)) assertEquals("$s %", emptyList<Int>(), run(3.0, sensitivity = s, accelAt = ringingTaps(2.5, 0.05, 1.0)))
+    }
+
+    @Test fun droppingARunKeepsTapsReady() {
+        // 1.6.64: while a shake was under way the head reader reset the taps, which then asked half a second of warm-up:
+        // a double tap at 0.15 and 0.45 s after it was lost. [GlassesTaps.dropRun] forgets the run but not the averages.
+        val accel = ringingTaps(1.5, 0.05, 1.65, 1.95)
+        val dropped = GlassesTaps()
+        val wasReset = GlassesTaps()
+        val outDropped = ArrayList<Int>()
+        val outReset = ArrayList<Int>()
+        var i = 0
+        while (i < 3.0 * rate) {
+            val t = i / rate
+            if (t in 1.0..1.5) {
+                dropped.feed(t, Vec3.ZERO, accel(t))
+                dropped.dropRun(t)
+                wasReset.reset()
+            } else {
+                dropped.feed(t, Vec3.ZERO, accel(t)).let { if (it != 0) outDropped += it }
+                wasReset.feed(t, Vec3.ZERO, accel(t)).let { if (it != 0) outReset += it }
+            }
+            i++
+        }
+        assertEquals(listOf(2), outDropped)
+        assertEquals(emptyList<Int>(), outReset)
+    }
 }

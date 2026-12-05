@@ -9,10 +9,17 @@ import kotlin.math.sqrt
  * left/right could also center"): a quick left-right shake of the head recenters, as two taps on the frame do.
  *
  * The turn about "up" is read from the glasses' own motion sensor in any axis layout: up is the accelerometer averaged
- * over [UP_AVG_S], and the turn rate is the gyro along it. A swing is that rate past [SWING_RAD_S] one way; a shake is
- * [SWINGS] swings, each the other way from the last, within [WINDOW_S]. A swing with as much nodding or tilting
- * ([OFF_AXIS_SHARE]) does not count, and after a shake nothing counts for [REST_S]. An ordinary "no" turns the head at
- * well under [SWING_RAD_S], so it does not recenter; and like taps it only runs with Taps on the glasses switched on.
+ * over [UP_AVG_S], and the turn rate is the gyro along it. A swing is that rate past [swingRad] one way for at least
+ * [MIN_SWING_S]; a shake is [SWINGS] swings, each the other way from the last, within [windowS], or [HARD_SWINGS] hard
+ * ones ([hardRad], each under [HARD_MAX_ANGLE_RAD]). A swing with as much nodding or tilting ([OFF_AXIS_SHARE]) does
+ * not count, a pause of [GAP_S] ends a try, and after a shake nothing counts for [REST_S]. An ordinary "no" turns the
+ * head at well under [SWING_RAD_S], so it does not recenter; and like taps it only runs with Taps on the glasses on.
+ *
+ * 1.6.64 (Crr66, bridge test 8, 4 Dec 2026: "I still don't get it on the first try. Its more like every 2nd try ...
+ * short hard shakes that span only a small angle ... do not work"): a short hard shake (left, right, left) is three
+ * swings, and four were needed. The swings of a failed try stayed for the whole window, so the next try only had to
+ * add the missing one: every second try worked. Now three hard, short swings are a shake on their own, and a try
+ * that stops for [GAP_S] is dropped, so each try is judged alone.
  */
 class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
     /**
@@ -29,6 +36,7 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
             field = value.coerceIn(GlassesTaps.SENSITIVITY_MIN, GlassesTaps.SENSITIVITY_MAX)
             swingRad = if (field >= 100) SWING_RAD_S * 100.0 / field else SWING_RAD_S * sqrt(100.0 / field)
             windowS = if (field >= 100) WINDOW_S + WINDOW_PER_100_S * (field - 100) / 100.0 else WINDOW_S
+            hardRad = maxOf(swingRad * HARD_SHARE, HARD_MIN_RAD_S)
         }
 
     /** The turn rate a swing needs now, rad/s. */
@@ -39,20 +47,36 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
     var windowS = WINDOW_S
         private set
 
+    /** 1.6.64: the turn rate each of [HARD_SWINGS] swings needs to be a shake without a fourth, rad/s. */
+    var hardRad = maxOf(SWING_RAD_S * HARD_SHARE, HARD_MIN_RAD_S)
+        private set
+
+    /** One counted swing: when it started past [swingRad], which way, its fastest turn (rad/s) and its angle (rad). */
+    private class Swing(val t: Double, val sign: Int, var peak: Double, var angle: Double)
+
     private val up = DoubleArray(3)
     private var haveUp = false
     private var lastT = Double.NaN
     private var swingSign = 0
+    private var swingStart = 0.0
     private var swingPeak = 0.0
     private var swingOff = 0.0
-    private val swings = ArrayDeque<Pair<Double, Int>>()
+    private var swingCounted = false
+    private var lastSwingEnd = -1e9
+    private var phaseSign = 0
+    private var phaseAngle = 0.0
+    private val swings = ArrayDeque<Swing>()
     private var restUntil = -1.0
+    private var fastSince = Double.NaN
     private var lastFastT = -1e9
 
     /**
      * Bridge test 6 (Crr66: "when it works, then some seconds after shaking when I didn't expect it"): the shake's own
      * jolts passed as taps, and the tap run recentered once it ended. While the head turns this fast, or did within
-     * [BUSY_S], taps are not taken ([GlassesTaps.reset]).
+     * [BUSY_S], taps are not taken ([GlassesTaps.dropRun]).
+     *
+     * 1.6.64: only a turn that lasts [MIN_SWING_S] makes it busy, so the brief twitch of a tap on the frame does not
+     * throw that tap's own run away, and [BUSY_S] is shorter, so a double tap soon after looking round counts.
      */
     fun busy(t: Double): Boolean = t - lastFastT < BUSY_S
 
@@ -60,8 +84,13 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         haveUp = false
         lastT = Double.NaN
         swingSign = 0
+        swingCounted = false
+        lastSwingEnd = -1e9
+        phaseSign = 0
+        phaseAngle = 0.0
         swings.clear()
         restUntil = -1.0
+        fastSince = Double.NaN
         lastFastT = -1e9
     }
 
@@ -92,52 +121,85 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         val ox = gyro.x - w * ux; val oy = gyro.y - w * uy; val oz = gyro.z - w * uz
         val off = sqrt(ox * ox + oy * oy + oz * oz)
         // Bridge test 8: taps are held off only from a turn of at least [BUSY_MIN_RAD_S], so a gentle shake at 300 % does
-        // not also hold taps off whenever the head turns a little.
-        if (abs(w) > maxOf(swingRad * BUSY_SHARE, BUSY_MIN_RAD_S)) lastFastT = t
+        // not also hold taps off whenever the head turns a little. 1.6.64: and only once it has lasted [MIN_SWING_S].
+        if (abs(w) > maxOf(swingRad * BUSY_SHARE, BUSY_MIN_RAD_S)) {
+            if (fastSince.isNaN()) fastSince = t
+            if (t - fastSince >= MIN_SWING_S) lastFastT = t
+        } else {
+            fastSince = Double.NaN
+        }
+        // 1.6.64: the angle of the turn one way, from where it last changed direction, so a big look round is told apart
+        // from a short shake.
+        val ps = if (w > PHASE_EPS_RAD_S) 1 else if (w < -PHASE_EPS_RAD_S) -1 else 0
+        if (ps != 0 && ps != phaseSign) { phaseSign = ps; phaseAngle = 0.0 }
+        if (ps != 0) phaseAngle += abs(w) * dt
         if (t < restUntil) return false
 
         val sign = if (w > swingRad) 1 else if (w < -swingRad) -1 else 0
         if (sign != 0) {
             if (sign != swingSign) {
-                endSwing()
+                endSwing(t)
                 swingSign = sign
+                swingStart = t
                 swingPeak = abs(w)
                 swingOff = off
+                swingCounted = false
             } else {
                 swingPeak = maxOf(swingPeak, abs(w))
                 swingOff = maxOf(swingOff, off)
             }
-            // A swing is counted once it is under way, so the last one of a shake ends it without waiting.
-            if (swings.lastOrNull()?.second != sign && swingOff < swingPeak * OFF_AXIS_SHARE) {
-                if (swings.isNotEmpty() && swings.last().second == sign) swings.removeLast()
-                swings.addLast(t to sign)
+            // A swing is counted once it has lasted [MIN_SWING_S] (a tap's twitch does not), so the last one of a shake
+            // ends it without waiting for it to finish.
+            if (!swingCounted && t - swingStart >= MIN_SWING_S && swingOff < swingPeak * OFF_AXIS_SHARE) {
+                // 1.6.64: a swing after a pause of [GAP_S] starts a new try; the old one's swings do not help it.
+                if (swings.isNotEmpty() && swingStart - lastSwingEnd > GAP_S) dropSwings()
+                swingCounted = true
+                // The same way as the last counted swing (it slowed and went on): still that swing.
+                if (swings.lastOrNull()?.sign != sign) swings.addLast(Swing(swingStart, sign, swingPeak, phaseAngle))
+            }
+            if (swingCounted) swings.lastOrNull()?.takeIf { it.sign == sign }?.let {
+                it.peak = maxOf(it.peak, swingPeak)
+                it.angle = maxOf(it.angle, phaseAngle)
             }
         } else if (abs(w) < swingRad * 0.5) {
-            endSwing()
+            endSwing(t)
         }
-        if (swings.isNotEmpty() && t - swings.first().first > windowS) {
-            // A near miss is logged once, so a tester's logs show shakes that were too slow or too few.
-            if (swings.size >= 2) onLog?.invoke("shake: only %d of %d swings within %.1f s past %.0f deg/s: no recenter".format(
-                java.util.Locale.ROOT, swings.size, SWINGS, windowS, Math.toDegrees(swingRad),
-            ))
-            swings.clear()
-        }
-        if (swings.size >= SWINGS) {
-            onLog?.invoke("shake: %d swings in %.0f ms, the head turning up to %.0f deg/s: recenter".format(
-                java.util.Locale.ROOT, swings.size, (t - swings.first().first) * 1000, Math.toDegrees(swingPeak),
+        if (swings.isNotEmpty() && (t - swings.first().t > windowS || (swingSign == 0 && t - lastSwingEnd > GAP_S))) dropSwings()
+
+        val hard = swings.size >= HARD_SWINGS &&
+            swings.takeLast(HARD_SWINGS).all { it.peak >= hardRad && it.angle <= HARD_MAX_ANGLE_RAD }
+        if (swings.size >= SWINGS || hard) {
+            onLog?.invoke("shake: %d%s swings in %.0f ms, the head turning up to %.0f deg/s, each swing up to %.0f deg: recenter".format(
+                java.util.Locale.ROOT, swings.size, if (hard && swings.size < SWINGS) " hard" else "",
+                (t - swings.first().t) * 1000, Math.toDegrees(swings.maxOf { it.peak }),
+                Math.toDegrees(swings.maxOf { it.angle }),
             ))
             swings.clear()
             swingSign = 0
+            swingCounted = false
             restUntil = t + REST_S
             return true
         }
         return false
     }
 
-    private fun endSwing() {
-        // A swing that had as much nod or tilt as turn was not a shake: it is taken back.
-        if (swingSign != 0 && swingOff >= swingPeak * OFF_AXIS_SHARE && swings.lastOrNull()?.second == swingSign) swings.removeLast()
+    private fun dropSwings() {
+        // A near miss is logged once, so a tester's logs show shakes that were too slow, too few or too wide.
+        if (swings.size >= 2) onLog?.invoke("shake: only %d swings (%d, or %d past %.0f deg/s and under %.0f deg each) within %.1f s past %.0f deg/s, up to %.0f deg/s and %.0f deg: no recenter".format(
+            java.util.Locale.ROOT, swings.size, SWINGS, HARD_SWINGS, Math.toDegrees(hardRad), Math.toDegrees(HARD_MAX_ANGLE_RAD),
+            windowS, Math.toDegrees(swingRad), Math.toDegrees(swings.maxOf { it.peak }), Math.toDegrees(swings.maxOf { it.angle }),
+        ))
+        swings.clear()
+    }
+
+    private fun endSwing(t: Double) {
+        if (swingSign != 0) {
+            // A swing that had as much nod or tilt as turn was not a shake: it is taken back.
+            if (swingCounted && swingOff >= swingPeak * OFF_AXIS_SHARE && swings.lastOrNull()?.sign == swingSign) swings.removeLast()
+            lastSwingEnd = t
+        }
         swingSign = 0
+        swingCounted = false
     }
 
     companion object {
@@ -158,8 +220,33 @@ class GlassesShake(private val onLog: ((String) -> Unit)? = null) {
         const val UP_STILL_RAD_S = 0.6
         /** Taps are held off while the head turns past this share of [SWING_RAD_S], and for [BUSY_S] after. */
         const val BUSY_SHARE = 0.75
-        const val BUSY_S = 0.8
+        /** 1.6.64: 0.8 s before, which with the taps' warm-up kept taps off for 1.3 s after any brisk turn. */
+        const val BUSY_S = 0.5
         /** Bridge test 8: about 60 deg/s, what bridge test 7 held taps off from at 300 %. */
         const val BUSY_MIN_RAD_S = 1.05
+
+        /**
+         * 1.6.64: a swing must stay past its speed this long. A human shake does for 40 ms or more even at 6 a second;
+         * the twitch from a tap on the frame lasts a few ms. 10 reports at the bridge's 505 a second.
+         */
+        const val MIN_SWING_S = 0.02
+        /** 1.6.64: three swings in a row are a shake when each is this hard ... */
+        const val HARD_SWINGS = 3
+        /** ... this share of [swingRad] ... */
+        const val HARD_SHARE = 1.4
+        /** ... and never under about 137 deg/s (bridge test 6's speed at 100 %), wherever the slider is ... */
+        const val HARD_MIN_RAD_S = 2.4
+        /**
+         * ... and each turns the head no more than about 40 degrees, so looking left, right and back is not a shake.
+         * Crr66's shakes (3 to 4 rad/s, 3.5 a second) turn about 18 degrees a swing.
+         */
+        val HARD_MAX_ANGLE_RAD = Math.toRadians(40.0)
+        /**
+         * 1.6.64: a turn that drops under half [swingRad] for this long ends the try. Between the swings of a shake it
+         * does so for about 0.1 s, even at 0.85 shakes a second at 300 %.
+         */
+        const val GAP_S = 0.3
+        /** The angle of a turn is counted from when the head turns faster than this one way (about 11 deg/s). */
+        const val PHASE_EPS_RAD_S = 0.2
     }
 }
