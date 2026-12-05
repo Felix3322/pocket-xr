@@ -139,5 +139,23 @@ class StereoNotShown {
             "spatial_steady_not_shown",
             "The glasses' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again",
         )
+
+        /**
+         * Josh, 5 Dec 2026 (Galaxy S23+ with an XREAL Aura, One UI 9): One UI caps Samsung DeX at 1920x1080 on an external
+         * display, so the glasses' 3840x1080 picture never came up; Good Lock's MultiStar, "High resolutions for external
+         * display", fixed it for him. Added to the two notices above on Samsung phones.
+         */
+        val SAMSUNG_HINT: String get() = UiText.get(
+            "spatial_wide_samsung_hint",
+            "On a Samsung phone, turning on High resolutions for external display in Good Lock's MultiStar can fix this",
+        )
+
+        /** [NOT_SHOWN], with [SAMSUNG_HINT] on a Samsung phone. */
+        fun notShownText(samsung: Boolean): String = withHint(NOT_SHOWN, samsung)
+
+        /** [STEADY_NOT_SHOWN], with [SAMSUNG_HINT] on a Samsung phone. */
+        fun steadyNotShownText(samsung: Boolean): String = withHint(STEADY_NOT_SHOWN, samsung)
+
+        private fun withHint(text: String, samsung: Boolean) = if (samsung) "$text. $SAMSUNG_HINT" else text
     }
 }

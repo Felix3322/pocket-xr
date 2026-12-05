@@ -823,6 +823,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             onRecover = { _, _ -> recoverFromStall() },
         )
         edgeHintLabel = LabelTexture(1024, 96)
+        edgeHintTall.clear()
         homeTexture = LabelTexture(192, 192)
         capReopened()
         layout.panels.forEach { panels[it.id] = PanelGl(it, frames!!, wideView.isOn(it.packageName), appDensity.smallestDp(it.packageName), appTextSize.percent(it.packageName), readable) }
@@ -5919,21 +5920,31 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             if (text == null) hintShown = null
             return
         }
-        val tex = edgeHintLabel ?: return
+        val one = edgeHintLabel ?: return
         // 1.6.35 (Crr66, VITURE Luma: the 3D button "behaves as before, I see no change"): the line was about 17 degrees
         // below the middle, past the bottom of a 26 degree tall view, so it was never seen there ([com.hayeco.flipspaces.core.spatial.HintPlace]).
         // 1.6.46 (Mike's Aura at 80 %: "some text ... at the cutoff of the bottom view"): a note said for the middle of the
         // view goes there, one line per line.
         val middle = spaceNoticeMiddle && shown == spaceNotice
         val lines = if (middle) shown.split('\n') else listOf(shown)
+        // Unreleased (the 1.6.64 and 1.6.65 "does not come up" notices): a line longer than the label wraps, and the
+        // one-line label showed only its first ~48 characters. A longer line gets a taller label, up to [HINT_ROWS] rows,
+        // which grows upwards from where the one-row label's bottom is, so it stays inside the view.
+        val rows = if (middle) 1 else one.rows(lines, 40f).coerceIn(1, HINT_ROWS)
+        val tex = if (rows == 1) one else edgeHintTall.getOrPut(rows) { LabelTexture(1024, HINT_ROW0_PX + HINT_ROW_PX * (rows - 1)) }
+        tex.set(lines, Look.GLASS, Look.INK, 40f, centred = true)
+        val tall = if (middle) 0.04f * lines.size else 0.04f * (HINT_ROW0_PX + HINT_ROW_PX * (rows - 1)) / HINT_ROW0_PX
+        val lift = if (middle) 0f else (tall - 0.04f) / 2f / 1.5f
         val below = if (middle) 0f else com.hayeco.flipspaces.core.spatial.HintPlace.belowTan(frustum.verticalFovDeg)
-        val at = head.rotate(Vec3(0f, -below - 0.02f * (1f - fade), -1f).normalized() * 1.5f)
+        val at = head.rotate(Vec3(0f, -below + lift - 0.02f * (1f - fade), -1f).normalized() * 1.5f)
         val dir = at.normalized()
         val right = (dir cross Vec3.UP).let { if (it.length < 1e-6f) Vec3.RIGHT else it.normalized() }
         val up = right cross dir
-        tex.set(lines, Look.GLASS, Look.INK, 40f, centred = true)
-        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, if (middle) 0.6f else 0.42f, 0.04f * lines.size), 0.95f * fade)
+        drawLabel(tex.id, viewProj * Mat4.basis(at + headPos, right, up, -dir, if (middle) 0.6f else 0.42f, tall), 0.95f * fade)
     }
+
+    /** Taller hint labels by their rows (2 to [HINT_ROWS]), made when first needed. GL thread. */
+    private val edgeHintTall = HashMap<Int, LabelTexture>()
 
     private var hintShown: String? = null
     private val hintLook = LookTween(Look.ENTER_MS, Look.EXIT_MS)
@@ -6090,6 +6101,11 @@ private const val SETUP_HINT_MS = 10_000L
 
 /** 0.5.29: each line of a queued notice (the glasses' 3D distance note). */
 private const val NOTE_LINE_MS = 4_000L
+
+/** The most rows a hint below the view wraps onto, and its label's height for one row and for each row more (40 px text). */
+private const val HINT_ROWS = 6
+private const val HINT_ROW0_PX = 96
+private const val HINT_ROW_PX = 52
 
 /** 1.6.46: how long the glasses say "check your phone" for the add-on before a protected app covers the Space. */
 private const val ADDON_NOTE_WAIT_MS = 4_000L

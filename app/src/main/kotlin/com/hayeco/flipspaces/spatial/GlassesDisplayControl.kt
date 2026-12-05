@@ -210,7 +210,7 @@ object GlassesDisplayControl {
                 stereoAsked = true
                 stereoRefused = null
                 app?.let { SpaceStore(it).view = com.hayeco.flipspaces.core.spatial.GlassesView.FLAT_2D }
-                GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.NOT_SHOWN, 12_000L)
+                GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.notShownText(samsung), noticeMs)
                 if (sendFlat) {
                     // The glasses sit in 3D with nothing on them: 2D back over the link that is still open.
                     stereoWant = false
@@ -228,6 +228,12 @@ object GlassesDisplayControl {
         }
     }
 
+    /** A Samsung phone, where One UI may cap the glasses display below the wide picture (the MultiStar hint). */
+    private val samsung: Boolean get() = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
+    /** The not-shown notice stays a little longer with the MultiStar hint, which is longer to read. */
+    private val noticeMs: Long get() = if (samsung) 18_000L else 12_000L
+
     /**
      * 1.6.65 (Josh, Galaxy S23+ with an XREAL Aura): Ultrawide, turned on for Steady mode, never showed on the glasses.
      * Steady mode ends and is not remembered, 3D is not asked for in this run (the same wide picture), and with the link
@@ -240,7 +246,7 @@ object GlassesDisplayControl {
         steadyHeld = false
         lastPutBackMs = null
         app?.let { SpaceStore(it).steadyRemembered = false }
-        GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.STEADY_NOT_SHOWN, 12_000L)
+        GlassesNotice.post(com.hayeco.flipspaces.core.spatial.StereoNotShown.steadyNotShownText(samsung), noticeMs)
         // Ultrawide off is sent now with the link open, or when it next opens.
         steadyWant = false
         steadyStartedMs = SystemClock.elapsedRealtime()
