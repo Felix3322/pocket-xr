@@ -199,6 +199,9 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
 
     fun controlLook(c: WindowControls.Control): LookTween = controlLooks.getOrPut(c) { LookTween() }
 
+    /** 1.6.64: the resize corner's arc, shown, near, on it and dragging, eased by the frame clock. */
+    val cornerLook = com.hayeco.flipspaces.core.spatial.CornerArc.Ease()
+
     /** 0.5.74: this frame's controls layout and capsules, from the first eye's pass ([SpaceRenderer.drawPanel]). */
     var controlLayout: WindowControls.Layout? = null
     var controlCapsules: List<WindowControls.Capsule> = emptyList()
@@ -5021,9 +5024,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             p.guide.set(listOf(text), Look.GLASS, Look.INK, 36f, centred = true)
             drawOn(PanelCurve.rect(panel, 0.35f, 1.02f, 0.65f, 1.09f), viewProj, p.guide.id, 1f)
         }
-        // Resize handle, shown when the pointer is over the panel or resizing it. 0.5.20: an L just
-        // outside the bottom right corner, apart from the window like its other controls.
-        // 0.5.69: in the secondary ink, the accent while pointed at or held.
+        // Resize handle, shown when the pointer is over the panel or resizing it. 0.5.20 to 1.6.63: an L of two bars just
+        // outside the bottom right corner, apart from the window like its other controls; 0.5.69: in the secondary ink, the
+        // accent while pointed at or held.
+        // 1.6.64 (Mike picked the "corner arc"): an arc of light round the window's own rounded corner, dim at rest, brighter
+        // with tails as the pointer comes near, the accent with a glow on it, the held blue while dragging, eased between.
         // 1.1.15: Lock screens: no handle, and a small lock in its place says why the window will not move.
         if (pointer.windowsLocked) {
             if (hover != null) {
@@ -5037,11 +5042,34 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 p.lockIcon.set(IconTexture.Icon.LOCK, Color.TRANSPARENT, Look.INK_2)
                 drawOn(lift(PanelCurve.rect(panel, u0 - du / 2f, v0 - dv / 2f, u0 + du / 2f, v0 + dv / 2f), Look.DEPTH_CONTROLS), viewProj, p.lockIcon.id, windowAlpha)
             }
-        } else if (hover != null || grabbed) {
-            val cornerActive = hover?.zone == PanelZone.CORNER || grabZone == PanelZone.CORNER
-            val rgba = look(if (cornerActive) Look.ACCENT else Look.INK_2, 1f)
-            PanelCurve.cornerBracket(panel).forEach { colorOn(it, viewProj, rgba) }
+        } else {
+            val ease = p.cornerLook
+            if (firstEye) {
+                val near = hover?.let { com.hayeco.flipspaces.core.spatial.CornerArc.nearness(panel, it.u, it.v) } ?: 0f
+                ease.update(hover != null || grabbed, near, hover?.zone == PanelZone.CORNER, grabZone == PanelZone.CORNER, frameClockMs)
+            }
+            val shown = ease.shown * windowAlpha
+            if (shown > 0.01f) drawCornerArc(panel, viewProj, ease, shown)
         }
+    }
+
+    /** 1.6.64: the resize corner's arc ([com.hayeco.flipspaces.core.spatial.CornerArc]) at [ease]'s states, faded by [alpha]. */
+    private fun drawCornerArc(panel: SpacePanel, viewProj: Mat4, ease: com.hayeco.flipspaces.core.spatial.CornerArc.Ease, alpha: Float) {
+        val arc = com.hayeco.flipspaces.core.spatial.CornerArc
+        val shape = arc.shape(panel, ease.near, ease.hot, ease.held)
+        val patch = arc.patch(panel, shape)
+        // Floats with the window's other controls, rising a little while pointed at ([Look.DEPTH_HOVER]).
+        val r = lift(PanelCurve.rect(panel, patch.u0, patch.v0, patch.u1, patch.v1), Look.DEPTH_CONTROLS + Look.DEPTH_HOVER * ease.hot)
+        val rgba = look(shape.argb, shape.alpha * alpha)
+        val prog = GlKit.color
+        GLES30.glUseProgram(prog.id)
+        GlKit.applyRow(prog, rowFix)
+        GlKit.applyArc(prog, patch.widthM, patch.heightM, patch.cxM, patch.cyM, shape.radiusM, shape.halfWidthM, shape.tailM, shape.glowM, shape.glow)
+        GLES30.glUniformMatrix4fv(prog.mvp, 1, false, (viewProj * r.model).m, 0)
+        GLES30.glUniformMatrix4fv(prog.tex, 1, false, Mat4.identity().m, 0)
+        GLES30.glUniform4f(prog.color, rgba[0], rgba[1], rgba[2], rgba[3])
+        GLES30.glUniform1f(prog.circle, GlKit.CORNER_ARC)
+        GlKit.drawShape(prog, r)
     }
 
     /**
