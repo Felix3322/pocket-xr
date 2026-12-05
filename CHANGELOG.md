@@ -2,6 +2,18 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.66: Hands on a screen no longer move the cursor, and a cursor that shows on white pages
+
+- **Hands on a monitor or TV no longer move the cursor.** With a video playing on a monitor in front of the glasses,
+  the glasses camera could take something on the screen for a hand (here a few people in a stream's audience camera)
+  and move and pinch the cursor while your own hands were down. Pocket XR now works out how far away each hand is
+  from its size in the camera picture and ignores any hand further than an arm can reach. Tried on a Galaxy Z Flip 7
+  with an XREAL Aura: every hand on the monitor was ignored and the wearer's own hands were kept. A close-up video of
+  hands near life size can still get through.
+- **The cursor shows on white pages.** The cursor's dot and rings are light, so over a white page they almost
+  vanished. Each now has a dark outline, which shows on a bright page and can't be seen against the room. Tried on a
+  Flip 7 with an Aura.
+
 ## 1.6.65: Steady mode on phones that can't show the glasses' wide picture, and less drift after a re-plug
 
 - **Steady mode turns itself off when the glasses' wide picture never shows.** From the same tester's new logs (Galaxy
