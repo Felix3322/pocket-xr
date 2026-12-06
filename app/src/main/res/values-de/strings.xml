@@ -850,6 +850,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku läuft nicht. Öffne Shizuku, starte es und versuche es dann noch einmal.</string>
     <string name="home_desktop_shizuku_permission">Erlaube Pocket XR in der Shizuku-Abfrage und versuche es dann noch einmal.</string>
     <string name="home_desktop_shizuku_failed">Die Einstellungen konnten nicht geändert werden: %1$s</string>
+    <string name="home_desktop_shizuku_casting">Solange sie an sind, funktioniert das eigene Casting deines Handys zur Brille nicht, auch nach einem Neustart. Du kannst sie hier wieder ausschalten.</string>
+    <string name="home_desktop_mode_title">Desktopmodus für die Brille ist an</string>
+    <string name="home_desktop_mode_on">Apps können sich auf der Brille öffnen, aber das eigene Casting deines Handys zur Brille und seine Modi bleiben aus, bis du das ausschaltest. Braucht Shizuku.</string>
+    <string name="home_desktop_mode_working">Wird ausgeschaltet</string>
+    <string name="home_desktop_mode_off_button">Mit Shizuku ausschalten</string>
+    <string name="home_desktop_mode_off_done">Ausgeschaltet. Starte dein Handy neu und schließe dann die Brille an. Sie zeigt wieder den Handybildschirm.</string>
     <string name="core_display_type_unknown">unbekannter Typ</string>
     <string name="core_display_type_internal">eingebaut</string>
     <string name="core_display_type_external">extern per Kabel (USB-C DisplayPort oder HDMI)</string>

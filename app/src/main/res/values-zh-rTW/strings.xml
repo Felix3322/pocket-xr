@@ -840,6 +840,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku 沒有在執行。請開啟 Shizuku 並啟動它，然後再試一次。</string>
     <string name="home_desktop_shizuku_permission">請在 Shizuku 的提示中允許 Pocket XR，然後再試一次。</string>
     <string name="home_desktop_shizuku_failed">無法變更設定：%1$s</string>
+    <string name="home_desktop_shizuku_casting">開啟期間，手機內建的投影到眼鏡功能會停止，重新啟動後也一樣。你可以在這裡重新關閉。</string>
+    <string name="home_desktop_mode_title">眼鏡桌面模式已開啟</string>
+    <string name="home_desktop_mode_on">應用程式可以在眼鏡上開啟，但在你關閉之前，手機內建的投影到眼鏡功能及其模式都無法使用。需要 Shizuku。</string>
+    <string name="home_desktop_mode_working">正在關閉</string>
+    <string name="home_desktop_mode_off_button">用 Shizuku 關閉</string>
+    <string name="home_desktop_mode_off_done">已關閉。重新啟動手機，然後連接眼鏡，眼鏡會重新顯示手機畫面。</string>
     <string name="core_display_type_unknown">不明類型</string>
     <string name="core_display_type_internal">內建</string>
     <string name="core_display_type_external">外接有線 (USB-C DisplayPort 或 HDMI)</string>

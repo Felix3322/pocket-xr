@@ -1064,6 +1064,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku is not running. Open Shizuku, start it, then try again.</string>
     <string name="home_desktop_shizuku_permission">Allow Pocket XR in Shizuku\'s prompt, then try again.</string>
     <string name="home_desktop_shizuku_failed">The settings could not be changed: %1$s</string>
+    <string name="home_desktop_shizuku_casting">While they are on, your phone\'s own casting to the glasses stops, even after a restart. You can turn them off again here.</string>
+    <string name="home_desktop_mode_title">Glasses desktop mode is on</string>
+    <string name="home_desktop_mode_on">Apps can open on the glasses, but your phone\'s own casting to the glasses and its modes stay off until you turn this off. Needs Shizuku.</string>
+    <string name="home_desktop_mode_working">Turning off</string>
+    <string name="home_desktop_mode_off_button">Turn off with Shizuku</string>
+    <string name="home_desktop_mode_off_done">Turned off. Restart your phone, then plug in the glasses. They copy the phone again.</string>
     <string name="core_display_type_unknown">unknown type</string>
     <string name="core_display_type_internal">built-in</string>
     <string name="core_display_type_external">external wired (USB-C DisplayPort or HDMI)</string>
