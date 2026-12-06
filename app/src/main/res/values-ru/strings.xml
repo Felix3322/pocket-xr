@@ -870,6 +870,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku не запущен. Откройте Shizuku, запустите его и попробуйте снова.</string>
     <string name="home_desktop_shizuku_permission">Разрешите Pocket XR в запросе Shizuku и попробуйте снова.</string>
     <string name="home_desktop_shizuku_failed">Не удалось изменить настройки: %1$s</string>
+    <string name="home_desktop_shizuku_casting">Пока они включены, собственная трансляция телефона на очки не работает, даже после перезагрузки. Здесь их можно снова выключить.</string>
+    <string name="home_desktop_mode_title">Режим рабочего стола для очков включён</string>
+    <string name="home_desktop_mode_on">Приложения могут открываться на очках, но собственная трансляция телефона на очки и её режимы не работают, пока вы это не выключите. Нужен Shizuku.</string>
+    <string name="home_desktop_mode_working">Выключение</string>
+    <string name="home_desktop_mode_off_button">Выключить через Shizuku</string>
+    <string name="home_desktop_mode_off_done">Выключено. Перезагрузите телефон и подключите очки. Они снова будут показывать экран телефона.</string>
     <string name="core_display_type_unknown">неизвестный тип</string>
     <string name="core_display_type_internal">встроенный</string>
     <string name="core_display_type_external">внешний проводной (USB-C DisplayPort или HDMI)</string>
