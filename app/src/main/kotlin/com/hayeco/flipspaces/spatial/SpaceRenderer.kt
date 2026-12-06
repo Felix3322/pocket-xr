@@ -14,6 +14,7 @@ import com.hayeco.flipspaces.Log
 import android.view.KeyEvent
 import android.view.Surface
 import com.hayeco.flipspaces.core.AppEntry
+import com.hayeco.flipspaces.core.LaunchFailure
 import com.hayeco.flipspaces.core.ShizukuStatus
 import com.hayeco.flipspaces.core.pointer.HandSide
 import com.hayeco.flipspaces.core.spatial.Angles
@@ -112,6 +113,9 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
 
     /** 0.5.37: the Immersive button under the window. */
     val immersive = IconTexture()
+
+    /** Bridge test 10: the Full screen button, right of Fit video. */
+    val fullScreen = IconTexture()
 
     /** 0.5.85: the Switch app button, and its card while it is up ([PanelCard.SwitchApp]) with its app tiles. */
     val switchApp = IconTexture()
@@ -382,6 +386,7 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
         broad.release()
         fit.release()
         immersive.release()
+        fullScreen.release()
         switchApp.release()
         cardTiles.values.forEach { it.release() }
         guide.release()
@@ -1010,6 +1015,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun screenHint(screen: com.hayeco.flipspaces.core.spatial.GlassesScreen, sbs: Boolean) {
         // Not over the view's own hint (the glasses' 3D button), which comes first. Nothing about 3D in Ultrawide.
         if (viewPlan?.met == false || ultrawide) return
+        // Bridge test 4 (Crr66, VITURE Luma XR: "Volle Ansicht: 3D-Modus" in 2D, and which 3D is meant): the hint is about
+        // XREAL's own menu (their 2D screen is smaller than their 3D one, Display size); other glasses have neither.
+        if (!store.model.isXreal) return
         // 0.5.27: in 2D, once, how to get the full view (their 3D mode at 100 %); in 3D, the
         // size to set on them while it is under 100 % or only the phone's default ([com.hayeco.flipspaces.core.spatial.FullViewHint]).
         val text = com.hayeco.flipspaces.core.spatial.FullViewHint.hint(sbs, screen, store.screenSet(sbs)) ?: return
@@ -2847,6 +2855,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             is SpaceAction.WideViewPanel -> wideViewPressed(a.panelId)
             is SpaceAction.FitVideoPanel -> fitVideoPressed(a.panelId)
             is SpaceAction.ImmersivePanel -> immersivePressed(a.panelId)
+            is SpaceAction.FullScreenPanel -> fullScreenPressed(a.panelId)
             is SpaceAction.ThreeFinger -> threeFinger(a.direction)
         }
     }
@@ -3052,6 +3061,25 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 xr.open(yaw, pitch, nowMs)
                 if (!launcher.isOpen) launcher.open(yaw, pitch)
                 logLauncher(line)
+            }
+        }
+        // Bridge test 11: Home over an app that came out of a window: it goes back into one in front of you, once the
+        // Space is back. The window's start finds the app's task on the glasses and moves it in, so the app keeps running.
+        SpaceSession.windowAfterHome?.let { back ->
+            if (SpaceSession.protectedOver == null) {
+                SpaceSession.windowAfterHome = null
+                if (SystemClock.elapsedRealtime() - back.sinceMs <= SpaceSession.LAUNCHER_AFTER_HOME_MS) {
+                    Log.i(PANEL_TAG, "${back.app.label}: back in a window after Home over it full screen")
+                    addApp(back.app, inFrontOfGaze = true)
+                }
+            }
+        }
+        // Bridge test 5: Home closed a protected app; the launcher opens once the Space is back and nothing covers it.
+        val homeMs = SpaceSession.launcherAfterHomeMs
+        if (homeMs != 0L && SpaceSession.protectedOver == null) {
+            SpaceSession.launcherAfterHomeMs = 0L
+            if (SystemClock.elapsedRealtime() - homeMs <= SpaceSession.LAUNCHER_AFTER_HOME_MS && !xr.isOpen) {
+                setLauncherOpen(true, "Home over the protected app")
             }
         }
         SpaceSession.launcherOpenAtEnd = xr.isOpen
@@ -4030,13 +4058,18 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * steps aside: it leaves its Presentation, stops drawing, and hands the pointer to the app until it closes
      * ([SpaceActivity.handPointerToDexWindow]). A note on the phone the first time says why. UI work on the UI thread.
      */
-    private fun openProtectedFullScreen(app: AppEntry, why: String, flatChecked: Boolean = false) {
+    private fun openProtectedFullScreen(app: AppEntry, why: String, flatChecked: Boolean = false, fromWindow: PanelGl? = null) {
         val activity = context as? SpaceActivity ?: return
         // 1.6.42 (Mike's Aura in 3D: Netflix across the whole 3840x1080, a different half in each eye): 2D first.
         if (!flatChecked) {
             val sideBySide = viewPlan?.draws == com.hayeco.flipspaces.core.spatial.StereoMode.SIDE_BY_SIDE
-            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, store.model.isXreal && store.autoGlassesView)) {
+            // Bridge test 4 (Crr66: Netflix opened across both halves of his Luma XR in 3D): VITURE glasses through the Pocket XR
+            // Glasses Bridge are switched to 2D too.
+            val switchable = (store.model.isXreal || GlassesBridgeStereo.available(context, store.model)) && store.autoGlassesView
+            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, switchable)) {
                 com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.SWITCH_TO_2D_FIRST -> {
+                    // Bridge test 11: a window's app is not restarted after the switch; its window goes, as before.
+                    fromWindow?.let { removePanel(it.panel.id) }
                     activity.runOnUiThread { activity.flatForProtected(app, why) }
                     return
                 }
@@ -4060,6 +4093,13 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             say(str(R.string.space_addon_needed, app.label) + "\n" + str(R.string.space_check_phone_tap, button), waitMs + 1_000L, middle = true)
             com.hayeco.flipspaces.pointer.ProtectedAddonPrompt.show(activity, app.label)
         }
+        // Bridge test 11 (Crr66: Full screen started YouTube's film over): an app in a window keeps running; its task
+        // moves from the window to the glasses' own display ([startProtected]), so there is no fresh start to make.
+        if (fromWindow != null) {
+            activity.window?.decorView?.postDelayed({ if (!activity.isFinishing) startProtected(activity, app, display, fromWindow) }, waitMs)
+                ?: activity.runOnUiThread { startProtected(activity, app, display, fromWindow) }
+            return
+        }
         PanelHost.closeApp(display, app.packageName, "a fresh start of ${app.label}") { _ ->
             // 1.6.45: and the tasks it was seen in before, which may no longer carry its name (a sign-in picker left in one).
             val known = SpaceSession.protectedTasks.remove(app.packageName).orEmpty()
@@ -4070,11 +4110,33 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
     }
 
-    private fun startProtected(activity: SpaceActivity, app: AppEntry, display: Int) {
+    private fun startProtected(activity: SpaceActivity, app: AppEntry, display: Int, fromWindow: PanelGl? = null) {
+        activity.leavePresentation("${app.label} full screen")
+        // Bridge test 11 (Crr66's S20: YouTube full screen kept DeX's slim white title bar): started as the shell, full
+        // screen from its first frame (PanelDisplays.fullScreenCommand); the app's own start is the fallback.
+        val windowDisplay = fromWindow?.displayId
+        if (!PanelHost.ready) {
+            windowDisplay?.let { PanelHost.release(it) }
+            fromWindow?.let { w -> onGl { removePanel(w.panel.id) } }
+            return startedProtected(activity, app, AppLauncher.openAppFullscreen(activity, app, display))
+        }
+        PanelHost.launchFullScreen(display, app.label, app.packageName, app.activityName) { err ->
+            // The window's display goes once the app has moved out of it (a copy left there closes with it), and the window after.
+            windowDisplay?.let { PanelHost.release(it) }
+            fromWindow?.let { w -> onGl { removePanel(w.panel.id) } }
+            activity.runOnUiThread {
+                if (activity.isFinishing) return@runOnUiThread
+                if (err != null) Log.w(PANEL_TAG, "${app.label}: the shell's full screen start failed ($err); the app's own start instead")
+                startedProtected(activity, app, if (err == null) null else AppLauncher.openAppFullscreen(activity, app, display))
+            }
+        }
+    }
+
+    /** What follows a full screen start of [app] ([startProtected]); [failed] is why it did not start, or null. UI thread. */
+    private fun startedProtected(activity: SpaceActivity, app: AppEntry, failed: LaunchFailure?) {
         run {
-            activity.leavePresentation("${app.label} full screen")
-            val failed = AppLauncher.openAppFullscreen(activity, app, display)
             if (failed != null) {
+                SpaceSession.fullScreenFromWindow.remove(app.packageName)
                 problem = str(R.string.space_problem_dex, app.label, failed.message.toString())
                 return@run
             }
@@ -4095,6 +4157,29 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 1.6.42: the protected app the glasses were switched to 2D for, now that they show it ([SpaceActivity.flatForProtected]). */
     fun openProtectedNow(app: AppEntry, why: String) = openProtectedFullScreen(app, why, flatChecked = true)
+
+    /**
+     * Bridge test 10 (Crr66 on a Galaxy S20: YouTube in a window was not smooth; "can I somehow switch to Fullscreen, like
+     * netflix does it? It will be 0DoF then"): the window's app opens full screen on the glasses' own display, the way an
+     * app that protects its video does ([openProtectedFullScreen]), and its window goes. Bridge test 11: its task moves
+     * there with the app still running (it no longer starts again), and Home puts it back in a window, still running;
+     * Back goes to the app. It is not remembered, so the app opens in a window next time. PC screens are Pocket XR's own
+     * windows and stay in them.
+     */
+    private fun fullScreenPressed(id: Int) {
+        val p = panels[id] ?: return
+        val app = AppEntry(p.panel.label, p.panel.packageName, p.panel.activityName)
+        if (context !is SpaceActivity) return
+        if (app.packageName == context.packageName || com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName) >= 0) {
+            Log.i(PANEL_TAG, "panel $id ${app.label}: Full screen pressed on Pocket XR's own window; it stays a window")
+            say(str(R.string.space_full_screen_own_window), 4_000L)
+            return
+        }
+        Log.i(PANEL_TAG, "panel $id ${app.label}: Full screen pressed: the app moves full screen onto the glasses' own display, still running; Home puts it back in a window")
+        // Bridge test 11: the window stays until the app's task has moved out of it ([startProtected]).
+        SpaceSession.fullScreenFromWindow[app.packageName] = app
+        openProtectedFullScreen(app, "its Full screen button", fromWindow = p)
+    }
 
     /** Opens a protected panel's app as a DeX window on the glasses and drops the panel. */
     private fun openInDex(p: PanelGl) {
@@ -4152,6 +4237,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 0.5.25: what the launcher asks for: an app into a window where it was, a button, App Info, a pin. */
     private fun launcherActions(actions: List<com.hayeco.flipspaces.core.spatial.XrLauncherAction>) {
+        var keepForView = false
         for (action in actions) when (action) {
             // The PC VR tile: the stream over the Space, not an app in a window.
             is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.pcvr.PcVrSession.isTile(action.app) -> {
@@ -4201,8 +4287,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.RECENTRE -> recentre()
                     com.hayeco.flipspaces.core.spatial.LauncherButton.STEADY -> GlassesDisplayControl.userSteady(context, !GlassesDisplayControl.steadyOn, "the launcher's button")
-                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
-                        ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> {
+                        // Bridge test 7 (Crr66: "if there is no open window to show, shouldn't the launcher then apear
+                        // again after switching?"): with no windows the launcher stays open, so the Space the re-plug
+                        // brings opens it again ([com.hayeco.flipspaces.core.spatial.LauncherAtStart.Why.KEPT]).
+                        keepForView = layout.panels.isEmpty()
+                        SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
+                            ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    }
                     // 0.5.45 (Mike: the Calibrate Hands button becomes Window Presets): the Control Center, whose bottom row is the presets.
                     // 0.5.46 (Mike: Window presets opened the same card as Control panel): Notifications in its place.
                     com.hayeco.flipspaces.core.spatial.LauncherButton.NOTIFICATIONS -> openControls("the launcher's Notifications button", com.hayeco.flipspaces.core.spatial.ControlPage.NOTIFICATIONS)
@@ -4210,6 +4302,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
         }
+        if (keepForView && !xr.isOpen) setLauncherOpen(true, "the 3D / 2D button with no windows open")
     }
 
     /**
@@ -4979,6 +5072,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 button(WindowControls.Control.FIT_VIDEO, p.fit, if (appDensity.isVideo(panel.packageName)) IconTexture.Icon.FIT_ON else IconTexture.Icon.FIT_OFF)
                 // 0.5.37: Immersive, left of Wide view, filled while this window is the movie screen.
                 button(WindowControls.Control.IMMERSIVE, p.immersive, if (immersive.heroId == panel.id) IconTexture.Icon.IMMERSIVE_ON else IconTexture.Icon.IMMERSIVE_OFF)
+                // Bridge test 10: Full screen, right of Fit video.
+                button(WindowControls.Control.FULL_SCREEN, p.fullScreen, IconTexture.Icon.FULL_SCREEN)
             }
             // The Move pill: glass with its rim, turning accent while pointed at or held; its grip brighter on the focused window.
             // 0.5.75: not for the grab band round the window, which lights the window's frame instead.
@@ -5150,6 +5245,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.WIDE_VIEW -> R.string.space_tip_wide_view
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.FIT_VIDEO -> R.string.space_tip_fit_video
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.IMMERSIVE -> R.string.space_tip_immersive
+                com.hayeco.flipspaces.core.spatial.WindowControls.Control.FULL_SCREEN -> R.string.space_tip_full_screen
             },
         )
         if (firstEye) p.tipTex.set(listOf(text), 0xE6101418.toInt(), Look.INK, 44f, centred = true, medium = true, oneLine = true)
