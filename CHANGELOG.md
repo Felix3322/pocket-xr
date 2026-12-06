@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.68: Send logs says why Pocket XR last stopped
+
+- **Why the last runs ended, in Send logs.** Each start now notes how Pocket XR's last runs ended (a crash, Android
+  closing it, low memory, the user) and whether the phone restarted, or Android's own system restarted without a
+  reboot, since the last run. On one Galaxy S21 Ultra with DeX, the phone's system restarted twice soon after the Space
+  opened, which looked like a Pocket XR crash and stopped Shizuku with it. Not yet tried on a phone.
+- 1.6.67 went to Google Play only; on GitHub this release brings its changes too (below).
+
 ## 1.6.67: VITURE glasses through the Glasses Bridge, a Full screen button, and shake to recenter
 
 - **VITURE glasses with head tracking.** Pocket XR can now take head tracking from VITURE glasses (Luma XR and others)
