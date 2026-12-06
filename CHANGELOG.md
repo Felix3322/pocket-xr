@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.70: Turn glasses desktop mode off again
+
+- **Glasses desktop mode can be turned off.** "Turn on with Shizuku" and the Developer options hint switch on
+  Android's desktop mode for the glasses. That setting stays on through restarts, Shizuku stopping and uninstalling
+  Pocket XR, and while it is on the glasses no longer mirror the phone, so a phone's own casting has nothing to show.
+  On an XREAL Beam Pro this took away its Air Casting and follow mode. Phones without DeX now get a card, "Glasses
+  desktop mode is on", with "Turn off with Shizuku", which turns it off and puts back the other two settings Pocket XR
+  changed; a restart finishes it. The turn-on step now says first that the phone's own casting stops. Not yet tried
+  on a device.
+
 ## 1.6.69: Glasses mirror the phone again after Exit, an even curve in one tap, and 8K wallpapers
 
 - **The glasses mirror the phone after Exit.** With the pointer on, the Google Play build kept its cursor on the
