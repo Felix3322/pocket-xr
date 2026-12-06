@@ -253,6 +253,16 @@ object SpaceSession {
     @Volatile var spaceFrameMs: Long = 0L
     @Volatile var launcherOpenAtEnd: Boolean = false
 
+    /**
+     * Bridge test 5 (Crr66, 2 Dec 2026: "Home/Launcher button doesn't open launcher when you are in netflix, it just returns
+     * to empty space"): when Home closed a protected app (elapsedRealtime), or 0. The Space opens its launcher once it is
+     * back and settled ([SpaceRenderer]), in the same Space or the one a 2D / 3D re-plug brings.
+     */
+    @Volatile var launcherAfterHomeMs: Long = 0L
+
+    /** How long a Home press over a protected app may wait for the Space to come back and open the launcher. */
+    const val LAUNCHER_AFTER_HOME_MS = 20_000L
+
     /** 0.5.19: packages that crashed on a panel, and when (uptime), across Space starts. */
     val crashedApps = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
@@ -308,6 +318,18 @@ object SpaceSession {
     data class FlatFor(val app: AppEntry, val why: String, val sinceMs: Long, val launchedMs: Long? = null)
 
     @Volatile var flatFor: FlatFor? = null
+
+    /**
+     * Bridge test 11 (Crr66: "Pressing launcher brought back the Space, but YouTube was closed. Reopening restarted the
+     * movie"): the apps full screen over the Space that came out of a Pocket XR window (its Full screen button), by
+     * package. Home over one puts it back in a window instead of closing it ([windowAfterHome]).
+     */
+    val fullScreenFromWindow: MutableMap<String, AppEntry> = java.util.concurrent.ConcurrentHashMap()
+
+    /** Bridge test 11: an app Home sent back to a window ([fullScreenFromWindow]) and when (elapsedRealtime), or null. */
+    data class WindowAfterHome(val app: AppEntry, val sinceMs: Long)
+
+    @Volatile var windowAfterHome: WindowAfterHome? = null
 
     /**
      * 1.6.45: the tasks each protected app was seen in on the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]),

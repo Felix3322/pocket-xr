@@ -2,6 +2,29 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.67: VITURE glasses through the Glasses Bridge, a Full screen button, and shake to recenter
+
+- **VITURE glasses with head tracking.** Pocket XR can now take head tracking from VITURE glasses (Luma XR and others)
+  through the Pocket XR Glasses Bridge, a separate app compatible with VITURE glasses that is installed from GitHub.
+  It also switches the glasses between 2D and 3D. Tried by Crr66 on a Luma XR with a Galaxy S20 over eleven test builds.
+- **A Full screen button under app windows.** Right of Fit video, it moves the app full screen onto the glasses' own
+  display, the way Netflix opens. Pocket XR stops drawing meanwhile, so a 60 fps video gets the phone's GPU to itself;
+  in a window those can stutter on slower phones. The app keeps running as it moves, and Home puts it back in its
+  window. Not yet tried on glasses.
+- **No white bar on full screen apps.** Apps that open full screen, Netflix included, now start full screen from their
+  first frame, so DeX should not give them its slim title bar. Not yet tried on an S20.
+- **Shake your head to recenter.** With Taps on the glasses on, a quick left and right shake recenters, as a double tap
+  does. Shake and double tap work on the first try and follow the Tap sensitivity slider.
+- **Netflix after the switch to 2D:** Netflix no longer turns black or closes when the glasses switch from 3D to 2D for
+  it, and Home over it opens the launcher.
+- **The 3D / 2D button keeps the launcher** when no window is open.
+- **Send logs shows its progress** while the logs are made ready, which can take half a minute.
+- **The MultiStar hint on Samsung phones.** When 3D or Steady mode's wide picture doesn't come up, the notice now says
+  that Good Lock's MultiStar ("High resolutions for external display") lifts One UI's 1920x1080 cap, and long notices
+  are no longer cut off. From a tester with a Galaxy S23+ and an XREAL Aura.
+
+Found by Crr66.
+
 ## 1.6.66: Hands on a screen no longer move the cursor, and a cursor that shows on white pages
 
 - **Hands on a monitor or TV no longer move the cursor.** With a video playing on a monitor in front of the glasses,

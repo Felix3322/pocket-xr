@@ -441,7 +441,7 @@ internal class IconTexture(private val size: Int = 128) {
      * screen with a play triangle in it, a check at its lower right when on, a circle slash when off; the
      * unavailable one (an app that asks for landscape) is the on look, dimmed by the caller.
      */
-    enum class Icon { BACK, REFRESH, RESET, CLOSE, BROAD_ON, BROAD_OFF, FIT_ON, FIT_OFF, IMMERSIVE_ON, IMMERSIVE_OFF, SWITCH, LOCK }
+    enum class Icon { BACK, REFRESH, RESET, CLOSE, BROAD_ON, BROAD_OFF, FIT_ON, FIT_OFF, IMMERSIVE_ON, IMMERSIVE_OFF, SWITCH, LOCK, FULL_SCREEN }
 
     var id = 0
         private set
@@ -607,6 +607,19 @@ internal class IconTexture(private val size: Int = 128) {
                 }
                 fill.color = if (icon == Icon.IMMERSIVE_ON) background or 0xFF000000.toInt() else foreground
                 canvas.drawPath(play, fill)
+            }
+            Icon.FULL_SCREEN -> {
+                // Bridge test 10: Full screen: four corners pointing out, as video players draw it.
+                stroke.strokeWidth = s * 0.06f
+                val l = s * 0.26f
+                val r = s * 0.74f
+                val t = s * 0.3f
+                val b = s * 0.7f
+                val k = s * 0.13f
+                for ((x, y, dx, dy) in listOf(floatArrayOf(l, t, 1f, 1f), floatArrayOf(r, t, -1f, 1f), floatArrayOf(l, b, 1f, -1f), floatArrayOf(r, b, -1f, -1f))) {
+                    canvas.drawLine(x, y, x + dx * k, y, stroke)
+                    canvas.drawLine(x, y, x, y + dy * k, stroke)
+                }
             }
         }
         if (id == 0) {
