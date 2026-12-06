@@ -34,6 +34,13 @@ object PanelCurve {
      */
     const val MAX = 2.5f
 
+    /**
+     * Unreleased (Crr66, test 12: "the best curvature might be when the screen has always the same virtual distance to
+     * me"): the curve whose axis passes through the head, every column of the window as far from the eyes (40 %). The
+     * radius is the window's distance over the curve, so it holds at any distance and width.
+     */
+    const val EVEN = 1f
+
     /** 0.5.36: the furthest an edge bends round its axis (a wide window is held to it), so no edge turns past side on. */
     private const val MAX_HALF_ARC_DEG = 85f
 
@@ -342,8 +349,10 @@ object CurveControl {
      * 1.6.28 (Crr66: "some buttons are touch (screen near/far) while others are sticky (curvature) and then operated
      * by trackpad. Personally I like less complexity"): a tap on Curve steps the window at once, as Closer and Further
      * do: flat, half, full, then flat again. A slide along the key still curves it by any amount.
+     * Unreleased (Crr66, test 12): the middle step is [PanelCurve.EVEN] (40 %, every part of the window the same
+     * distance away), not half (50 %), so one tap from flat gives it.
      */
-    val TAP_STEPS: List<Float> get() = listOf(0f, 0.5f * PanelCurve.MAX, PanelCurve.MAX)
+    val TAP_STEPS: List<Float> get() = listOf(0f, PanelCurve.EVEN, PanelCurve.MAX)
 
     /** The curve a tap on Curve makes of [curve]: the next of [TAP_STEPS] above it, and flat after full. */
     fun tapStep(curve: Float): Float = TAP_STEPS.firstOrNull { it > curve + SNAP / 2 } ?: 0f
