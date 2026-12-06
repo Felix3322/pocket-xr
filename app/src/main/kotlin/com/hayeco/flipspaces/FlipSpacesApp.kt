@@ -41,6 +41,8 @@ class FlipSpacesApp : Application() {
         AppExit.track(this)
         // 0.5.28: the app's own rotating log file, before anything logs.
         AppLogFile.start(this)
+        // Unreleased (issue #273): why the last runs ended, and whether Android's system restarted since.
+        com.hayeco.flipspaces.platform.ExitHistory.log(this)
         // 0.5.68: the bundled font, before the Space or the trackpad paints any text: loaded above, for every process.
         GlassesAutoOpen.start(this)
         // Unreleased (the Aura puck): a PC screen window Android XR closed ends its session on the computer.
