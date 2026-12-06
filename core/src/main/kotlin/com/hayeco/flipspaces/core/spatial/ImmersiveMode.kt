@@ -158,7 +158,7 @@ class ImmersiveMode {
 
         /**
          * 1.6.63 (Mike: Immersive made the window bigger but did not curve it): the cinema screen's curve ([SpacePanel.curve]),
-         * half of [PanelCurve.MAX], the Curve key's middle step (50 %). At the cinema's 5 m a curve of 1 or under hardly
+         * half of [PanelCurve.MAX] (50 %, the Curve key's middle step until test 14). At the cinema's 5 m a curve of 1 or under hardly
          * shows (its axis at or behind the head, 0.5.36); at this one the axis is 1 m in front, so the screen's sides come
          * about half a metre nearer and its top and bottom edges bow as a curved cinema screen's do. Leaving puts the
          * window's own curve back. A first choice, untested on the glasses.
