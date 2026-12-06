@@ -2,6 +2,22 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.69: Glasses mirror the phone again after Exit, an even curve in one tap, and 8K wallpapers
+
+- **The glasses mirror the phone after Exit.** With the pointer on, the Google Play build kept its cursor on the
+  glasses after Exit Pocket XR, so plugging them in showed black with the pointer in the middle instead of the phone.
+  After Exit the cursor now stays off the glasses and their home opens nothing, until Pocket XR is opened again, the
+  phone restarts or Pocket XR is updated. Not yet tried on glasses.
+- **One tap on Curve for an even curve.** A tap on Curve now steps flat, 40 % and 100 %. At 40 % every part of a
+  window is the same distance from your eyes, however far away or wide the window is.
+- **Wallpapers up to 8K.** A chosen picture is kept at up to 8192 pixels instead of 4096, so an 8K panorama is twice
+  as sharp. A picture chosen before keeps its old size until it is chosen again. Not yet tried on glasses.
+- **Turn the wallpaper.** A Turn slider under the picture spins a panorama round you, from -180 to 180 degrees.
+- **Full screen keeps the app on the glasses.** Full screen could lose YouTube and leave only the wallpaper; the app
+  now stays until it has moved onto the glasses.
+
+Found by Crr66.
+
 ## 1.6.68: Send logs says why Pocket XR last stopped
 
 - **Why the last runs ended, in Send logs.** Each start now notes how Pocket XR's last runs ended (a crash, Android
