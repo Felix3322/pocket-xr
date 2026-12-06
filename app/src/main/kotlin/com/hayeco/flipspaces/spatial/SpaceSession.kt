@@ -320,6 +320,18 @@ object SpaceSession {
     @Volatile var flatFor: FlatFor? = null
 
     /**
+     * Bridge test 11 (Crr66: "Pressing launcher brought back the Space, but YouTube was closed. Reopening restarted the
+     * movie"): the apps full screen over the Space that came out of a Pocket XR window (its Full screen button), by
+     * package. Home over one puts it back in a window instead of closing it ([windowAfterHome]).
+     */
+    val fullScreenFromWindow: MutableMap<String, AppEntry> = java.util.concurrent.ConcurrentHashMap()
+
+    /** Bridge test 11: an app Home sent back to a window ([fullScreenFromWindow]) and when (elapsedRealtime), or null. */
+    data class WindowAfterHome(val app: AppEntry, val sinceMs: Long)
+
+    @Volatile var windowAfterHome: WindowAfterHome? = null
+
+    /**
      * 1.6.45: the tasks each protected app was seen in on the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]),
      * kept across Spaces, so an old one is closed before the app starts again.
      */

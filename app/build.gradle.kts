@@ -19,11 +19,11 @@ android {
         resValue("string", "app_label", if (findProperty("pocketxr.dev") == "true") "Pocket XR Test" else "Pocket XR")
         minSdk = 30
         targetSdk = 36
-        // A test build for the Pocket XR Glasses Bridge (VITURE), not a release: 1.6.66.1 sits above 1.6.66 and below 1.6.67 for
-        // the update check (core/UpdateCheck.numbers). Its versionCode 261 is above 1.6.66's 259 (and 260, kept for the next
-        // release), so Google Play no longer installs 1.6.66 over it; a release from 262 on replaces it.
-        versionCode = 261
-        versionName = "1.6.66.1-bridgetest10"
+        // A test build for the Pocket XR Glasses Bridge (VITURE), not a release: 1.6.66.2 sits above 1.6.66 and below 1.6.67 for
+        // the update check (core/UpdateCheck.numbers). Its versionCode 262 is above 1.6.66's 259 and bridge test 10's 261,
+        // so Google Play no longer installs 1.6.66 over it; a release from 263 on replaces it.
+        versionCode = 262
+        versionName = "1.6.66.2-bridgetest11"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB

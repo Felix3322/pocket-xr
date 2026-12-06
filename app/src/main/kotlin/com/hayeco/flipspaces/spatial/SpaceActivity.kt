@@ -542,6 +542,17 @@ class SpaceActivity : Activity() {
     fun closeProtectedApp(how: String) {
         main.post {
             val pkg = protectedOver ?: return@post
+            // Bridge test 11 (Crr66: Home closed YouTube, and opening it again started the film over): an app that came
+            // out of a window with its Full screen button goes back into a window. It is not closed: the Space comes back
+            // in front of it, and the window's start moves its task, still running, into the window ([SpaceRenderer]).
+            SpaceSession.fullScreenFromWindow.remove(pkg)?.let { app ->
+                Log.i(MODE_TAG, "$how over $pkg: it came out of a window with its Full screen button, so it goes back into a window, still running, and the Space comes back")
+                SpaceSession.windowAfterHome = SpaceSession.WindowAfterHome(app, SystemClock.elapsedRealtime())
+                homeForced = pkg
+                main.removeCallbacks(protectedCheck)
+                protectedCheck.run()
+                return@post
+            }
             Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back, with its launcher open")
             // Bridge test 5: Home means the launcher, so the Space opens it once it is back ([SpaceSession.launcherAfterHomeMs]).
             SpaceSession.launcherAfterHomeMs = SystemClock.elapsedRealtime()
@@ -636,6 +647,8 @@ class SpaceActivity : Activity() {
                     if (open == false) protectedMisses++
                     // 1.6.33: never seen, it is taken as gone after the same 6 s the three 2 s checks gave.
                     if (open == false && (protectedSeen || since >= PROTECTED_GIVE_UP_MS)) {
+                        // Bridge test 11: closed some other way (its own Back, Recent apps), it is not put back in a window.
+                        SpaceSession.fullScreenFromWindow.remove(pkg)
                         protectedOver = null
                         SpaceSession.protectedOver = null
                         SpaceSession.closeProtected = null
