@@ -93,6 +93,11 @@ class GlassesReadyService : Service() {
                 xrSkipLogged = true
                 return
             }
+            AppExit.cleared(context, from)
+            if (!com.hayeco.flipspaces.core.AfterExit.readyServiceStarts(AppExit.exited, from)) {
+                Log.i(TAG, "glasses ready service not started (${from.name}): Pocket XR was exited; it starts when Pocket XR is opened again or the phone restarts")
+                return
+            }
             try {
                 context.startForegroundService(Intent(context, GlassesReadyService::class.java))
             } catch (e: RuntimeException) {
