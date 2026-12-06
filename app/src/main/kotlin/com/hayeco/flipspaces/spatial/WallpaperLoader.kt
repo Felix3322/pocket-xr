@@ -174,6 +174,12 @@ object WallpaperLoader {
         return size
     }
 
-    /** Your picture's longest side, pixels: a panorama of 4096 by 2048 is 11 pixels a degree, a screen ahead about 37. */
-    const val MAX_SIDE = 4096
+    /**
+     * Your picture's longest side, pixels. Unreleased (Crr66, test 12: "I supplied an 8K panorama but you take over only
+     * 4K"): 8192, was 4096. A panorama of 8192 by 4096 is 23 pixels a degree (4096 wide was 11; the glasses show about 43
+     * at 1920 across 44 degrees). Its texture is 128 MB instead of 32, plus a third for mipmaps; a phone whose largest
+     * texture is smaller still gets it scaled to that ([WallpaperGl]). A picture saved before is not made bigger: choose it
+     * again.
+     */
+    const val MAX_SIDE = 8192
 }
