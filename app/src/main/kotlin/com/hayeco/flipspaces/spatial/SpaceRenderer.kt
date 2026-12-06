@@ -76,6 +76,14 @@ import javax.microedition.khronos.opengles.GL10
  * drained by the [PanelDrain] thread since 0.5.3). GL thread only.
  */
 private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, broad: Boolean = false, videoSmallestDp: Float? = null, textPercent: Int = 100, readable: Boolean = false) {
+    /**
+     * Unreleased (Crr66's S20, bridge test 11: Full screen showed the wallpaper and no YouTube): this window's app is
+     * moving full screen onto the glasses' own display. It is out of the layout already, so a new GL surface (the Space
+     * leaving its Presentation) does not open it again and pull the app back; its display stays open until the app has
+     * moved out of it ([SpaceRenderer.startProtected]).
+     */
+    var handingOff = false
+
     var src: PanelSource
         private set
     val surface: Surface get() = src.surface
@@ -490,6 +498,23 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private val wallpaperGl = WallpaperGl()
     private var wallpaperLine: String? = null
 
+    /** Unreleased (Crr66): the wallpaper's turn around you ([com.hayeco.flipspaces.core.spatial.Wallpaper.turn]), null for none. */
+    @Volatile private var wallpaperTurn: Mat4? = null
+    private var wallpaperTurnDeg = 0
+
+    /**
+     * Asks for the wallpaper in [s], and takes its turn. The picture is made without the turn, so dragging the Turn slider
+     * only turns the one already made; it is not made again for each step.
+     */
+    private fun requestWallpaper(s: com.hayeco.flipspaces.core.spatial.Wallpaper.Settings) {
+        if (s.turnDeg != wallpaperTurnDeg) {
+            wallpaperTurnDeg = s.turnDeg
+            Log.i(tag, "wallpaper turned ${s.turnDeg} degrees")
+        }
+        wallpaperTurn = com.hayeco.flipspaces.core.spatial.Wallpaper.turn(s.turnDeg)
+        WallpaperLoader.request(context, s.copy(turnDeg = 0))
+    }
+
     /** 1.6.41: what turns this frame's view into the wallpaper's, the recentre's tilt taken off; null when there is none. */
     private var wallpaperLevel: Mat4? = null
     private var manualYaw = 0f
@@ -794,7 +819,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         // A new context: every texture is gone, so panels start over on fresh displays.
-        panels.values.forEach { p -> p.displayId?.let { closeDisplay(it) } }
+        // Unreleased: a window handing its app to full screen keeps its display until the app has moved ([PanelGl.handingOff]).
+        panels.values.forEach { p -> if (!p.handingOff) p.displayId?.let { closeDisplay(it) } }
         panels.clear()
         tileTextures.clear()
         controlTexture?.release()
@@ -811,7 +837,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GlKit.init()
         // 1.6.37: the wallpaper's programs, and its picture uploaded again on the first frame.
         wallpaperGl.init()
-        WallpaperLoader.request(context, store.wallpaper)
+        requestWallpaper(store.wallpaper)
         // 0.5.56: which apps play media, for the windows' rates.
         PlayingMedia.start(context)
         // 0.5.3: panel images are taken on a thread with no GL at all, so SurfaceFlinger never
@@ -1702,7 +1728,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // them in the room too, so both eyes see it on top.
             // 1.6.37: the wallpaper first, behind everything, at infinity (the projection and the head's turn only).
             val level = wallpaperLevel
-            wallpaperGl.draw(projection, if (level == null) view else view * level, if (level == null) viewBottom else viewBottom?.let { it * level })
+            wallpaperGl.draw(projection, if (level == null) view else view * level, if (level == null) viewBottom else viewBottom?.let { it * level }, wallpaperTurn)
             val rays = pointerRays()
             for (layer in com.hayeco.flipspaces.core.spatial.SpaceLayer.ORDER) when (layer) {
                 // Back to front, in the order hit tests use: nearer panels, then the most recently
@@ -4116,20 +4142,30 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // screen from its first frame (PanelDisplays.fullScreenCommand); the app's own start is the fallback.
         val windowDisplay = fromWindow?.displayId
         if (!PanelHost.ready) {
-            windowDisplay?.let { PanelHost.release(it) }
-            fromWindow?.let { w -> onGl { removePanel(w.panel.id) } }
+            windowDisplay?.let { closeDisplay(it) }
+            fromWindow?.let { w -> onGl { removeHandedOff(w) } }
             return startedProtected(activity, app, AppLauncher.openAppFullscreen(activity, app, display))
         }
         PanelHost.launchFullScreen(display, app.label, app.packageName, app.activityName) { err ->
             // The window's display goes once the app has moved out of it (a copy left there closes with it), and the window after.
-            windowDisplay?.let { PanelHost.release(it) }
-            fromWindow?.let { w -> onGl { removePanel(w.panel.id) } }
+            windowDisplay?.let { closeDisplay(it) }
+            fromWindow?.let { w -> onGl { removeHandedOff(w) } }
             activity.runOnUiThread {
                 if (activity.isFinishing) return@runOnUiThread
                 if (err != null) Log.w(PANEL_TAG, "${app.label}: the shell's full screen start failed ($err); the app's own start instead")
                 startedProtected(activity, app, if (err == null) null else AppLauncher.openAppFullscreen(activity, app, display))
             }
         }
+    }
+
+    /**
+     * Unreleased (Crr66's S20: Full screen lost YouTube): the window [w] whose app has moved full screen goes, but only if
+     * it is still this GL surface's panel. After a new surface (the Space left its Presentation) the id may belong to
+     * another window, which must not be closed. GL thread.
+     */
+    private fun removeHandedOff(w: PanelGl) {
+        if (panels[w.panel.id] === w) removePanel(w.panel.id)
+        else Log.i(PANEL_TAG, "panel ${w.panel.id} ${w.panel.label}: its window went with the old GL surface; nothing more to close")
     }
 
     /** What follows a full screen start of [app] ([startProtected]); [failed] is why it did not start, or null. UI thread. */
@@ -4178,6 +4214,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         Log.i(PANEL_TAG, "panel $id ${app.label}: Full screen pressed: the app moves full screen onto the glasses' own display, still running; Home puts it back in a window")
         // Bridge test 11: the window stays until the app's task has moved out of it ([startProtected]).
         SpaceSession.fullScreenFromWindow[app.packageName] = app
+        // Unreleased (Crr66's S20, bridge test 11: the Space showed its wallpaper and no YouTube): out of the layout now, so
+        // the new GL surface the Space gets as it leaves its Presentation does not open the window again and pull the app
+        // back into it from the glasses' display; that window was then closed with the app in it. Its display stays open
+        // until the app has moved ([PanelGl.handingOff]).
+        p.handingOff = true
+        setLayout(layout.remove(id), commit = true)
         openProtectedFullScreen(app, "its Full screen button", fromWindow = p)
     }
 
@@ -4531,7 +4573,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     windowGlowColor = store.windowGlowColor
                     readabilityChanged(store.readability)
                     // 1.6.37: the wallpaper, made again off this thread if it changed.
-                    WallpaperLoader.request(context, store.wallpaper)
+                    requestWallpaper(store.wallpaper)
                     // 1.6.20: Windows in the Space (the phone's settings).
                     com.hayeco.flipspaces.core.spatial.PanelLimits.maxPanels = store.maxWindows
                     // Steady mode's Screen gap: the windows on the canvas are arranged again at once with it.
