@@ -2,6 +2,19 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.72: Hand tracking with the XREAL Eye, and the "Glasses ready" notification
+
+- **Hand tracking with the XREAL Eye on the XREAL One.** Tap Start on the Hands screen and Pocket XR turns the Eye's
+  camera on, waits for it to settle (a countdown shows in the glasses), and tracks your hands with it; when hands stop
+  it turns the camera off again, if it turned it on. Plugging the glasses in and PC VR never turn the camera on, as
+  turning it on takes the glasses off USB for a few seconds. Until now this was only in the Eye test builds, where it
+  worked for a tester with a One and the Eye on a Galaxy S23 Ultra. The hand model goes back to the GPU on phones
+  without Samsung's NPU, so the pointer holds still. Not yet tried on a One Pro or 1S with the Eye.
+- **Tapping the "Glasses ready" notification opens Pocket XR the way its home screen icon does.** It opens the same
+  screen as before. Google Play's check flags apps whose camera service could start right after the phone starts;
+  Pocket XR's hand tracking only ever starts with one of its screens showing, and this removes the last link Play
+  traces from the start-up service to it. Not yet tried on a device.
+
 ## 1.6.71: Choose whether Pocket XR opens when the glasses are plugged in
 
 - **"Open on the glasses when plugged in", in the Menu.** Pocket XR opens the Space by itself whenever glasses are
