@@ -1396,6 +1396,7 @@
     <!-- Notice on the glasses -->
     <string name="spatial_depth_glasses_menu">Turn on 3D in your glasses menu first</string>
     <string name="spatial_depth_glasses_button">Switch between 2D and 3D on the glasses themselves</string>
+    <string name="spatial_depth_glasses_button_bridge">Switch 3D on the glasses themselves, or install the Pocket XR Glasses Bridge to switch it here</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_on_6dof">Steady mode in 6DoF: turn on 6DoF in your glasses\' menu (Spatial Display) so the screen stays put as you move</string>
     <string name="spatial_steady_not_kept">Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it</string>
@@ -1705,6 +1706,7 @@
     <string name="tour_done_picture_ready">Picture: your windows around you, and a tick.</string>
     <string name="tour_done_picture_open">Picture: your windows around you.</string>
     <string name="head_taps">Taps on the glasses</string>
+    <string name="head_taps_need_bridge">These glasses don't send taps to Pocket XR. Shake your head left and right to recenter, or install the Pocket XR Glasses Bridge for taps</string>
     <string name="head_taps_help">Tap the glasses\' frame twice to recentre, three times to open or close the launcher. Not yet tried with glasses.</string>
     <string name="protected_full_screen">%1$s plays full screen in your glasses because it protects its video. Close it to get back to your windows.</string>
     <string name="head_tap_sensitivity">Tap sensitivity %1$d %%</string>

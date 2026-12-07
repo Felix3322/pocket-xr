@@ -1483,6 +1483,8 @@ class SpaceActivity : Activity() {
             store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store),
             GlassesDisplayControl.linkOpen || bridgeStereo(store),
             glassesMenuOnly = glassesMenuOnly(store),
+            // 1.6.73: VITURE glasses are switched from here only through the Pocket XR Glasses Bridge, so the notice says so.
+            bridgeWouldSwitch = store.model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE,
         )
         if (press is com.hayeco.flipspaces.core.spatial.DepthPress.Result.AskGlasses) {
             renderer.say(press.text, DEPTH_NOTICE_MS)
