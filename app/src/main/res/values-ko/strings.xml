@@ -859,6 +859,8 @@
     <string name="core_display_kind_type">%1$s, %2$s(%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d, %4$d Hz(디스플레이 %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR이 글래스를 사용할 준비가 됐어요</string>
+    <string name="core_open_on_plug_in">글래스를 연결하면 글래스에서 열기</string>
+    <string name="core_open_on_plug_in_subtitle">끄면: 글래스를 연결해도 Pocket XR이 열리지 않아 글래스에 휴대폰 화면이나 휴대폰 자체 글래스 모드가 표시돼요. 필요할 때 직접 여세요.</string>
     <string name="core_shizuku_not_installed">Shizuku가 설치되지 않았어요</string>
     <string name="core_shizuku_not_running">Shizuku가 설치됐지만 실행 중이 아니에요</string>
     <string name="core_shizuku_no_permission">Shizuku가 실행 중이지만 아직 Pocket XR이 허용되지 않았어요</string>

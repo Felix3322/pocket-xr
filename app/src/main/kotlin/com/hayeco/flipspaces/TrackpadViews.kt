@@ -958,6 +958,10 @@ interface PadHost {
     fun keepsScreenOnOn(): Boolean
     fun keepsScreenOnChosen(on: Boolean)
 
+    /** Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]). */
+    fun openOnPlugInOn(): Boolean
+    fun openOnPlugInChosen(on: Boolean)
+
     /** 0.5.54: the glasses as SurfaceFlinger's pacesetter (a test, off by default); [frameClockUnavailable] says why it cannot run. */
     fun frameClockOn(): Boolean
     fun frameClockUnavailable(): String?
@@ -2635,6 +2639,15 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 closeDrawer()
                 host.openGlassesCheck()
             }.apply { tag = MENU_GLASSES_CHECK })
+            // Unreleased (the Beam Pro tester: the Beam Pro's own Air Casting stopped while Pocket XR was installed): off,
+            // Pocket XR stays closed when the glasses are plugged in and its ready notification goes.
+            MenuItem.OPEN_ON_PLUG_IN -> {
+                val on = host.openOnPlugInOn()
+                listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.OpenOnPlugIn.LABEL, on), tick = on, subtitle = com.hayeco.flipspaces.core.OpenOnPlugIn.SUBTITLE) {
+                    host.openOnPlugInChosen(!on)
+                    buildDrawer()
+                })
+            }
             // 1.2.3 (issue 54): an Air's display mode, behind a switch that is off by default (untested on Air glasses).
             MenuItem.AIR_DISPLAY -> {
                 val on = host.airDisplayOn()

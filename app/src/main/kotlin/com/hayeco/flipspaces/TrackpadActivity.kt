@@ -1875,6 +1875,13 @@ class TrackpadActivity : Activity(), PadHost {
         buzz(PadHaptic.MODE)
     }
 
+    override fun openOnPlugInOn(): Boolean = GlassesReadyService.openOnPlugIn(this)
+
+    override fun openOnPlugInChosen(on: Boolean) {
+        GlassesReadyService.openOnPlugInChosen(this, on)
+        buzz(PadHaptic.MODE)
+    }
+
     override fun nativeBufferOn(): Boolean = prefs.nativeBuffer
 
     override fun nativeBufferChosen(on: Boolean) {
