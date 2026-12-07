@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.71: Choose whether Pocket XR opens when the glasses are plugged in
+
+- **"Open on the glasses when plugged in", in the Menu.** Pocket XR opens the Space by itself whenever glasses are
+  plugged in, and keeps a small "Glasses ready" service running for that from the phone's start. On an XREAL Beam Pro
+  this took over its own Air Casting every time. The new switch, under Windows and glasses, is on by default; turned
+  off, the service doesn't run, its notification goes, and plugging in the glasses opens nothing, so they show the
+  phone or their own mode. Opening Pocket XR yourself still works. Not yet tried on a device.
+
 ## 1.6.70: Turn glasses desktop mode off again
 
 - **Glasses desktop mode can be turned off.** "Turn on with Shizuku" and the Developer options hint switch on
