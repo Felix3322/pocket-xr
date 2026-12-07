@@ -9,7 +9,7 @@ set on the glasses themselves, and what to send when something is wrong.
 | --- | --- | --- | --- |
 | XREAL Aura | Tested | Yes, through its camera (firmware 16.1.03 and older) | The model the app was built on. |
 | XREAL Aura's puck (Android XR) | Tested | The puck's own | PC screens as windows and PC VR; the phone's glasses features are left out there. |
-| XREAL One | Tested (30 October 2026) | With the XREAL Eye, in test builds | Use **Follow mode** with **Stabilizer off**, see below. The Eye works for a community tester (PR #221), not in a release yet. |
+| XREAL One | Tested (30 October 2026) | With the XREAL Eye, from 1.6.72: Pocket XR turns its camera on from Start (docs/HAND-TRACKING.md) | Use **Follow mode** with **Stabilizer off**, see below. The Eye worked for a community tester in test builds (PR #221). |
 | XREAL One Pro | Community tested, works | With the XREAL Eye, untested | Treated as a One with a 57 degree view. |
 | XREAL One Pro+ (sold as the 1 Pro+) | Community tested, works | With the XREAL Eye, untested | Treated as a One Pro (the One's sensor axes). Retested after recenter learned to follow head tilt: works (Discussion #81). |
 | XREAL 1S | Community tested, works | With the XREAL Eye, untested | Treated as a One. Its view is not published, so the One's 50 degrees is used. |
