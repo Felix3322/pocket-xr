@@ -42,6 +42,12 @@ class PhoneScreenActivity : Activity(), SurfaceHolder.Callback {
 
     /** A mirror display has been asked for and its answer is not here yet. */
     private var asking = false
+
+    /**
+     * [show] was called again while that answer was out: the window's surface changed, or the panel service came back. The
+     * answer's display draws to the surface that went with the call, so [show] runs once more when the answer is here.
+     */
+    private var showAgain = false
     private var gone = false
 
     /** The phone's screen as it stands now, pixels. */
@@ -154,13 +160,18 @@ class PhoneScreenActivity : Activity(), SurfaceHolder.Callback {
             }
             return
         }
-        if (asking) return
+        if (asking) {
+            showAgain = true
+            return
+        }
         val target = holderSurface() ?: return
         asking = true
         mirrorId = null
         PanelHost.mirror(width, height, target) { newId, error, generation ->
             main.post {
                 asking = false
+                val again = showAgain
+                showAgain = false
                 if (gone || holderSurface() == null) {
                     // The window went while the display was being made.
                     newId?.let { PanelHost.release(it) }
@@ -175,8 +186,10 @@ class PhoneScreenActivity : Activity(), SurfaceHolder.Callback {
                 mirrorGeneration = generation
                 status.visibility = View.GONE
                 Log.i(TAG, "showing the phone's screen (${screenW}x$screenH) on display $newId, ${width}x$height ($why)")
-                // The window was resized while the display was being made.
-                if (surface.width != width || surface.height != height) show(surface.width, surface.height, "resized meanwhile")
+                // The surface changed while the display was being made: the window was resized, or its surface went and
+                // another came, which can be of the same size. The display still draws to the old one and the window would
+                // stay black, so it is given the surface there now.
+                if (again || surface.width != width || surface.height != height) show(surface.width, surface.height, "the surface changed meanwhile")
             }
         }
     }
