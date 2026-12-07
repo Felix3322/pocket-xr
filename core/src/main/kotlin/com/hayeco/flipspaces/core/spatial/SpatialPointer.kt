@@ -881,6 +881,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         return out
     }
 
+    /**
+     * Unreleased (a tester: the mouse wheel's click for Adjust all): every window held together ([holdAll]), or, when
+     * they are held already (from the Menu, the wheel's click or both hands), let go of where they are.
+     */
+    fun toggleAllWindows(layout: SpaceLayout): List<SpaceAction> =
+        if (allHold != null) releaseAll(layout, cancel = false) else holdAll(layout)
+
     /** 0.5.88: lets go of every window: where they are, or with [cancel] back where they were. */
     fun releaseAll(layout: SpaceLayout, cancel: Boolean): List<SpaceAction> {
         val out = mutableListOf<SpaceAction>()
@@ -1117,6 +1124,10 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         allHold?.let { h -> if (allSignal(h, signal, head, layout, out)) return }
         when (signal) {
             is PointerSignal.AllWindows -> allWindows(signal, layout, out)
+            PointerSignal.ToggleAllWindows -> {
+                release(a, layout, out, cancel = true)
+                out += toggleAllWindows(latest(layout, out))
+            }
             is PointerSignal.ForHand -> {
                 // Look and pinch: hands only click, along the head's gaze, so they share the main pointer.
                 if (!settings.handsSteer) return handle(main, signal.signal, head, layout, panelPixels, headAt, out)
