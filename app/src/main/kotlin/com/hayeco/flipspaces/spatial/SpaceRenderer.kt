@@ -241,6 +241,9 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
     /** 0.4.2: notices the app closing (no task left on the display). GL thread. */
     val empty = EmptyPanelDetector()
     var tasksCheckedMs = 0L
+
+    /** PC screens: when the Space last sent this window Back, so its window closing after it closes the panel too ([com.hayeco.flipspaces.core.spatial.PcScreenBack]). */
+    var pcBackSentMs: Long? = null
     @Volatile var tasksPending = false
 
     /** 1.1.9: the window this one's app moved to when it went empty ([com.hayeco.flipspaces.core.spatial.SingleWindowApp]), else null. */
@@ -3271,6 +3274,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // A PC screen handles Back itself: streaming, it disconnects and shows the computers to choose from; on that page,
         // Back closes it. So no question first.
         if (com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(p.panel.activityName) >= 0) {
+            p.pcBackSentMs = SystemClock.uptimeMillis()
             sendBack(p, display)
             return
         }
@@ -3997,6 +4001,13 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         // PC screens are separate windows of one package, never one app moved to a newer window (Mike's
                         // glasses, 19 Nov 2026: closing PC screen 1 said it "moved" to PC screen 2).
                         val pcScreen = com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(p.panel.activityName) >= 0
+                        // A PC screen closed by Back on its page of computers: its panel goes too, with no App closed card
+                        // over a black window (a tester's S23 Ultra, 7 Dec 2026).
+                        if (pcScreen && com.hayeco.flipspaces.core.spatial.PcScreenBack.closesPanel(p.pcBackSentMs, SystemClock.uptimeMillis())) {
+                            Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: display $display has no task after its Back; the PC screen was closed, so its panel closes")
+                            removePanel(p.panel.id)
+                            return@onGl
+                        }
                         val newer = if (pcScreen) null else com.hayeco.flipspaces.core.spatial.SingleWindowApp.movedTo(p.window(), panels.values.map { it.window() })
                         p.state = now.copy(appClosed = true)
                         p.ask = null
