@@ -135,8 +135,34 @@ class PointerSession(private val context: Context) {
     private val dexListener: (String?) -> Unit = { pkg ->
         main.post {
             AddonLink.call(Unit) { it.spaceUp(SpaceSession.routesToSpace) }
-            Log.i(TAG, if (pkg != null) "Cursor window shown: the DeX window for $pkg over the Space has the pointer" else "Cursor window hidden again: the Space has the pointer back")
+            val over = SpaceSession.protectedOver
+            if (pkg == null && over != null) {
+                // Unreleased (Crr66: after the Full screen button with YouTube "the circle cursor stays on screen until I
+                // move a bit"): the window showing again drew the ring where the pointer last was, and only a move started
+                // its idle hide. It stays off now until the pointer is moved ([quietCursor]).
+                quietCursor = true
+                main.removeCallbacks(hideIdleCursor)
+                AddonLink.call(Unit) { it.cursor(OFF_SCREEN, OFF_SCREEN, -1, false) }
+                Log.i(TAG, "Cursor window shown for $over full screen, its ring hidden until the pointer moves")
+            } else {
+                quietCursor = false
+                Log.i(TAG, if (pkg != null) "Cursor window shown: the DeX window for $pkg over the Space has the pointer" else "Cursor window hidden again: the Space has the pointer back")
+            }
         }
+    }
+
+    /**
+     * Unreleased (Crr66): an app went full screen over the Space and the pointer has not moved since, so the ring is not
+     * drawn: the touch that pressed Full screen may still be on the trackpad, and its lift is no reason to show it.
+     */
+    private var quietCursor = false
+
+    /** [signal] moves or presses the pointer, which brings its ring back. */
+    private fun movesCursor(signal: PointerSignal): Boolean = when (signal) {
+        is PointerSignal.ForHand -> movesCursor(signal.signal)
+        is PointerSignal.MoveTo, is PointerSignal.MoveBy, is PointerSignal.Down -> true
+        is com.hayeco.flipspaces.core.pointer.PadSignal.Move, is com.hayeco.flipspaces.core.pointer.PadSignal.Aim -> true
+        else -> false
     }
 
     /** The add-on's pointer service came on. Main thread. */
@@ -167,7 +193,9 @@ class PointerSession(private val context: Context) {
             return
         }
         source = from
-        perform(c.handle(signal, SystemClock.uptimeMillis(), windows()))
+        val actions = c.handle(signal, SystemClock.uptimeMillis(), windows())
+        if (quietCursor && movesCursor(signal)) quietCursor = false
+        perform(if (quietCursor) actions.filterNot { it is PointerAction.Cursor } else actions)
         if (c.busy) {
             main.removeCallbacks(ticker)
             main.postDelayed(ticker, TICK_MS)

@@ -90,6 +90,9 @@ sealed interface SpaceCommand {
      * [on] or off from the trackpad's Menu ([from]); the Space shows a short confirmation on the glasses.
      */
     data class GlassesWarpChanged(val on: Boolean, val from: String) : SpaceCommand
+
+    /** Unreleased (a tester: desktop-like keyboard shortcuts): Ctrl+Alt and a letter on a hardware keyboard ([com.hayeco.flipspaces.core.spatial.KeyShortcut]). */
+    data class Shortcut(val shortcut: com.hayeco.flipspaces.core.spatial.KeyShortcut) : SpaceCommand
 }
 
 data class PanelInfo(val id: Int, val label: String, val status: String, val displayId: Int?)

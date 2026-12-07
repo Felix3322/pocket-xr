@@ -562,6 +562,24 @@ object HeadTracker {
         Log.i(TAG, "taps on the glasses ${if (on) "on: two recentre, three open or close the launcher" else "off"}")
     }
 
+    /** 1.6.73: the stream whose missing accelerometer was last said, so it is said once a stream. */
+    @Volatile private var saidNoTapsFor: ImuReportSource? = null
+
+    /**
+     * 1.6.73 (a tester, VITURE Pro XR on a Galaxy S23 Ultra: "Tapping the glasses to recenter the view doesn't seem to
+     * work"): first generation VITURE glasses read directly send a finished head pose, no accelerometer
+     * ([com.hayeco.flipspaces.core.spatial.VitureGen1Protocol]), so a tap's jolt never reaches [GlassesTaps]. Only the
+     * head shake is read then ([com.hayeco.flipspaces.core.spatial.GlassesGestures.tapsReadable]), and the glasses say
+     * so once a stream. Head reader thread.
+     */
+    private fun tapsUnreadable(source: ImuReportSource, label: String) {
+        gestures.tapsReadable = source.measuresAccel
+        if (source.measuresAccel || saidNoTapsFor === source) return
+        saidNoTapsFor = source
+        Log.i(TAG, "taps on the glasses: $label sends a head pose without its accelerometer, so taps cannot be read; a quick left and right head shake still recenters, and the Pocket XR Glasses Bridge reads taps")
+        GlassesNotice.post(FlipSpacesApp.text(R.string.head_taps_need_bridge), 10_000L)
+    }
+
     private fun tapped(n: Int) {
         Log.i(TAG, "taps on the glasses: $n")
         when (n) {
@@ -1508,6 +1526,7 @@ object HeadTracker {
                 // [HeadView.isUsable] (usable made a normalized Quat that was thrown away, twice a sample).
                 fused.clear()
                 val tapsOn = glassesTaps
+                if (tapsOn) tapsUnreadable(source, label)
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
                     if (r.type != ImuReportType.IMU) continue

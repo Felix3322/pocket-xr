@@ -2,6 +2,28 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.73: Mouse and keyboard shortcuts, layouts in Immersive, and Back from full screen
+
+- **The mouse's wheel click does Adjust all.** Thanks to a tester with a VITURE Pro and a Dell mouse and keyboard.
+- **Keyboard shortcuts.** On a hardware keyboard, Ctrl+Alt with R recenters, A does Adjust all, G arranges, L opens
+  Apps and W closes the window. They work while the Space has the keyboard, not while an app you clicked into has it.
+- **Mouse clicks no longer get lost.** A window took the keyboard while the mouse button was still down, which ended
+  the pointer's hold on the mouse and dropped the click. It now takes it once the button is up.
+- **Picking a layout leaves Immersive.** A layout or saved layout picked in Immersive now ends Immersive first, so the
+  layout sticks instead of being undone when Immersive ends.
+- **Back from a full-screen app brings the Space back.** Back went to the app, which Android moved behind without
+  telling Pocket XR. Now the Space comes back in front and the app goes back into its window. Home no longer freezes
+  head tracking after a full-screen app.
+- **PC screens.** Back works on Android 13 to 15 and no longer leaves black screens or a "closed" card. While a PC
+  screen is connecting, **Stop and show settings** takes you to the computers and settings. The mouse reaches the
+  whole PC desktop when its window is smaller than its screen.
+- **VITURE Pro and other first generation VITURE glasses without the Glasses Bridge.** They send no 3D switch and no
+  tap data over USB, so the 3D button now says to switch 3D on the glasses or install the Bridge, and with taps on a
+  notice says to shake your head to recenter or install the Bridge.
+- **The circle cursor stays hidden after Full screen** until you move the pointer. Thanks to Crr66.
+
+These were in test build 15. Checked with unit tests and builds; not yet run on glasses.
+
 ## 1.6.72: Hand tracking with the XREAL Eye, and the "Glasses ready" notification
 
 - **Hand tracking with the XREAL Eye on the XREAL One.** Tap Start on the Hands screen and Pocket XR turns the Eye's
