@@ -3003,7 +3003,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         Log.i(tag, "control center press: $action")
         when (action) {
             is com.hayeco.flipspaces.core.spatial.ControlCenterAction.SetFollow -> setFollow(action.mode)
-            is com.hayeco.flipspaces.core.spatial.ControlCenterAction.Arrange -> apply(pointer.arrange(action.kind, layout, focusedPanelId))
+            is com.hayeco.flipspaces.core.spatial.ControlCenterAction.Arrange -> {
+                if (!pointer.windowsLocked || action.kind == com.hayeco.flipspaces.core.spatial.ArrangeKind.ADJUST_ALL) leaveImmersiveFor("the ${action.kind.label} layout")
+                apply(pointer.arrange(action.kind, layout, focusedPanelId))
+            }
             com.hayeco.flipspaces.core.spatial.ControlCenterAction.Recentre -> recentre()
             // 0.5.99: start or stop recording the Space ([SpaceRecorder]).
             com.hayeco.flipspaces.core.spatial.ControlCenterAction.ToggleRecord -> SpaceSession.recordWanted = !SpaceSession.recordWanted
@@ -3187,7 +3190,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         when (k) {
             com.hayeco.flipspaces.core.spatial.KeyShortcut.RECENTER -> recentre()
             com.hayeco.flipspaces.core.spatial.KeyShortcut.ADJUST_ALL -> apply(pointer.toggleAllWindows(layout))
-            com.hayeco.flipspaces.core.spatial.KeyShortcut.ARRANGE -> apply(pointer.arrange(com.hayeco.flipspaces.core.spatial.ArrangeKind.COLLECT, layout, focusedPanelId))
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.ARRANGE -> {
+                if (!pointer.windowsLocked) leaveImmersiveFor("the Arrange shortcut")
+                apply(pointer.arrange(com.hayeco.flipspaces.core.spatial.ArrangeKind.COLLECT, layout, focusedPanelId))
+            }
             com.hayeco.flipspaces.core.spatial.KeyShortcut.LAUNCHER -> toggleLauncher()
             com.hayeco.flipspaces.core.spatial.KeyShortcut.CLOSE_WINDOW -> {
                 val id = focusedPanelId?.takeIf { it in panels } ?: layout.panels.lastOrNull()?.id
@@ -4602,7 +4608,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     store.sideBySideFlat = c.on
                     Log.i(PANEL_TAG, "Side by side 3D: 2D while moving ${if (c.on) "on" else "off"}")
                 }
-                is SpaceCommand.Arrange -> apply(pointer.arrange(c.kind, layout, focusedPanelId))
+                is SpaceCommand.Arrange -> {
+                    if (!pointer.windowsLocked || c.kind == com.hayeco.flipspaces.core.spatial.ArrangeKind.ADJUST_ALL) leaveImmersiveFor("the ${c.kind.label} layout")
+                    apply(pointer.arrange(c.kind, layout, focusedPanelId))
+                }
                 is SpaceCommand.Shortcut -> shortcut(c.shortcut)
                 is SpaceCommand.TextSize -> textSizeBatch.add(focusedPanelId?.let { panels[it] }?.panel?.packageName, c.steps, c.seq)
                 is SpaceCommand.OpenPreset -> openPreset(c.preset)
@@ -4713,6 +4722,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      */
     private fun openPreset(preset: com.hayeco.flipspaces.core.spatial.WindowPreset) {
         val f = frames ?: return
+        // Unreleased: before its windows close, or a new window could take the movie's id and stay hidden behind Immersive.
+        leaveImmersiveFor("the saved layout ${preset.name}")
         for (id in layout.panels.map { it.id }) removePanel(id)
         var opened = 0
         for (sp in preset.layout.panels) {
@@ -4750,6 +4761,21 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         focus(id)
         GlassesDisplayControl.immersiveDim(true)
         Log.i(PANEL_TAG, "immersive on: panel $id ${layout.panel(id)?.label} to the movie screen, curved %d %% (its own %d %% back after), ${layout.panels.size - 1} others fade away, the room dimmed".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.PanelCurve.percent(immersive.cinemaCurve ?: 0f), com.hayeco.flipspaces.core.spatial.PanelCurve.percent(layout.panel(id)?.curve ?: 0f)))
+    }
+
+    /**
+     * Unreleased (a Galaxy S23 Ultra tester: choosing a layout in Immersive did nothing until Immersive was left by hand):
+     * a layout chosen while Immersive runs leaves it first ([com.hayeco.flipspaces.core.spatial.ImmersiveMode.leave]).
+     * The windows are put back where they were before it, and the layout then moves them from there. Before, Immersive
+     * kept the others hidden, and its exit later glided every window back, undoing the layout.
+     */
+    private fun leaveImmersiveFor(why: String) {
+        val hero = immersive.heroId
+        val back = immersive.leave(layout) ?: return
+        setLayout(back, commit = true)
+        pointer.hiddenPanels = emptySet()
+        GlassesDisplayControl.immersiveDim(false)
+        Log.i(PANEL_TAG, "immersive off for $why: panel $hero and the others back where they were before it, then the layout")
     }
 
     private fun stepImmersive() {
