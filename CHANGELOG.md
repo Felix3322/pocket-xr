@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## 1.6.72: A quieter fix for Google Play's start-up check
+## 1.6.72: The "Glasses ready" notification and Google Play's start-up check
 
 - **Tapping the "Glasses ready" notification opens Pocket XR the way its home screen icon does.** It opens the same
   screen as before. Google Play's check flags apps whose camera service could start right after the phone starts;
