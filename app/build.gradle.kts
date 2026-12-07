@@ -19,9 +19,10 @@ android {
         resValue("string", "app_label", if (findProperty("pocketxr.dev") == "true") "Pocket XR Test" else "Pocket XR")
         minSdk = 30
         targetSdk = 36
-        // 1.6.72: 271 (1.6.71 was 270).
-        versionCode = 271
-        versionName = "1.6.72"
+        // 1.6.72: 271 (1.6.71 was 270). 1.6.72.1-test15: 272, a test build with the VITURE Pro, mouse and keyboard,
+        // Immersive layouts, full-screen Back and PC screen fixes.
+        versionCode = 272
+        versionName = "1.6.72.1-test15"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB
