@@ -67,7 +67,14 @@ class GlassesReadyService : Service() {
                 enableVibration(false)
             },
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // Unreleased (Google Play on 1.5.2, 1.6.0 and 1.6.70: "restricted foreground service types" from BOOT_COMPLETED,
+        // at HandTrackingService.onStartCommand): this service starts at boot, and its tap used to name MainActivity,
+        // whose screens can start the camera service. That only ever happens with a Pocket XR screen showing
+        // (HandTrackingService.start), but Play traces the link. Tapping now opens Pocket XR the way its home screen icon
+        // does, through Android's launch intent (MainActivity, the only launcher screen), which names no screen here.
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+        val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(GlassesReady.NOTIFICATION_TEXT)
