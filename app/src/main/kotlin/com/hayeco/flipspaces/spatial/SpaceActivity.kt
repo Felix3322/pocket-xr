@@ -1658,6 +1658,7 @@ class SpaceActivity : Activity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyboard = event.device?.let { !it.isVirtual && it.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC } == true
+        if (keyboard && shortcutKey(event)) return true
         val state = SpaceSession.state.value
         val forward = keyboard && !state.launcherOpen && state.focusedPanelId != null && event.keyCode !in KEPT_KEYS &&
             (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)
@@ -1673,6 +1674,32 @@ class SpaceActivity : Activity() {
             PhoneKeyRoute.CONSUME -> true
             PhoneKeyRoute.PASS -> super.dispatchKeyEvent(event)
         }
+    }
+
+    /** The key held down for a shortcut: its release is the Space's too, whatever modifiers are still held then. */
+    private var shortcutDown = KeyEvent.KEYCODE_UNKNOWN
+
+    /**
+     * Unreleased (a tester with a Dell keyboard: desktop-like shortcuts): Ctrl+Alt and a letter runs the Space's own action
+     * ([com.hayeco.flipspaces.core.spatial.KeyShortcut]) instead of going to a window's app; true when the key was one.
+     * Only while the Space's window has the keys: after a click in a window its app has them, and Android sends them there.
+     */
+    private fun shortcutKey(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && event.keyCode == shortcutDown) {
+            shortcutDown = KeyEvent.KEYCODE_UNKNOWN
+            return true
+        }
+        if (event.action != KeyEvent.ACTION_DOWN) return false
+        val shortcut = com.hayeco.flipspaces.core.spatial.KeyShortcut.match(event.keyCode, event.metaState) ?: return false
+        shortcutDown = event.keyCode
+        if (event.repeatCount > 0) return true
+        Log.i(MODE_TAG, "keyboard shortcut ${shortcut.keys}: ${shortcut.label}")
+        if (shortcut == com.hayeco.flipspaces.core.spatial.KeyShortcut.ADJUST_ALL) {
+            SpaceSession.submit(com.hayeco.flipspaces.core.pointer.PointerSignal.ToggleAllWindows)
+        } else {
+            SpaceSession.send(SpaceCommand.Shortcut(shortcut))
+        }
+        return true
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

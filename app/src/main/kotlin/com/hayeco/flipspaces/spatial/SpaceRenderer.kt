@@ -1441,6 +1441,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         SpaceSession.heldAdjusts = pointer.holdAdjusts
         SpaceSession.heldCurves = pointer.holdCurves
         syncLauncherFocus()
+        flushFocusAfterClick()
         SpaceSession.aim = SpaceAim(layout, head, frustum, viewport.forEye(stereo, activeAdjust()))
         recoverIfHostLost()
         openPending(nowMs)
@@ -3181,6 +3182,41 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         focusKeeper.onTrackpadTouch(SystemClock.uptimeMillis(), target)?.let { PanelHost.focus(it, "trackpad touch") }
     }
 
+    /** Unreleased (a tester: desktop-like keyboard shortcuts): Ctrl+Alt and a letter ([com.hayeco.flipspaces.core.spatial.KeyShortcut]). */
+    private fun shortcut(k: com.hayeco.flipspaces.core.spatial.KeyShortcut) {
+        when (k) {
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.RECENTER -> recentre()
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.ADJUST_ALL -> apply(pointer.toggleAllWindows(layout))
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.ARRANGE -> apply(pointer.arrange(com.hayeco.flipspaces.core.spatial.ArrangeKind.COLLECT, layout, focusedPanelId))
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.LAUNCHER -> toggleLauncher()
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.CLOSE_WINDOW -> {
+                val id = focusedPanelId?.takeIf { it in panels } ?: layout.panels.lastOrNull()?.id
+                if (id == null) {
+                    Log.i(PANEL_TAG, "${k.keys}: no window to close")
+                } else {
+                    Log.i(PANEL_TAG, "panel $id: closed with ${k.keys}")
+                    removePanel(id)
+                }
+            }
+        }
+    }
+
+    /**
+     * Unreleased (a tester with a Dell mouse: clicks in YouTube now and then not taken, "one click activates it"): the
+     * display a mouse press asked top focus for, given it once the button is up ([flushFocusAfterClick]). Top focus on a
+     * window's display takes Android's focus from the Space's window, which ends its pointer capture; [MouseRoute] then
+     * cancelled the press still held, so the app got a cancelled touch, not a click. GL thread.
+     */
+    private var focusAfterClick: Int? = null
+
+    private fun flushFocusAfterClick() {
+        val d = focusAfterClick ?: return
+        if (com.hayeco.flipspaces.pointer.MouseRoute.holding) return
+        focusAfterClick = null
+        if (panels.values.none { it.displayId == d && !it.removed }) return
+        PanelHost.focus(d, "after the mouse's click") { err -> if (err != null) Log.w(PANEL_TAG, "focus display $d after the mouse's click: $err") }
+    }
+
     /**
      * The pointer pressed panel [id]: it takes input focus, and its display top focus so the
      * phone's keyboard and a hardware keyboard type into its app.
@@ -3193,7 +3229,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         SpaceSession.focusKept = com.hayeco.flipspaces.core.spatial.FocusedWindow.keep(p.panel)
         // The focused panel is the front one among equals, for drawing and hit tests alike.
         if (layout.panels.lastOrNull()?.id != id) setLayout(layout.raise(id), commit = false)
-        p.displayId?.let { d -> PanelHost.focus(d) { err -> if (err != null) problem = str(R.string.space_problem_focus, p.panel.label, err) } }
+        val d = p.displayId ?: return
+        // While a mouse's button is still down, the focus waits for its release ([focusAfterClick]).
+        if (com.hayeco.flipspaces.pointer.MouseRoute.holding) {
+            focusAfterClick = d
+            return
+        }
+        focusAfterClick = null
+        PanelHost.focus(d) { err -> if (err != null) problem = str(R.string.space_problem_focus, p.panel.label, err) }
     }
 
     /**
@@ -4560,6 +4603,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     Log.i(PANEL_TAG, "Side by side 3D: 2D while moving ${if (c.on) "on" else "off"}")
                 }
                 is SpaceCommand.Arrange -> apply(pointer.arrange(c.kind, layout, focusedPanelId))
+                is SpaceCommand.Shortcut -> shortcut(c.shortcut)
                 is SpaceCommand.TextSize -> textSizeBatch.add(focusedPanelId?.let { panels[it] }?.panel?.packageName, c.steps, c.seq)
                 is SpaceCommand.OpenPreset -> openPreset(c.preset)
                 SpaceCommand.WrapChanged -> syncWrap()
