@@ -78,7 +78,8 @@ object PanelHost {
     // 1.1.15: 16, rootTaskLines and moveTaskToDisplay (an app's new screen that landed on the phone, back to its window).
     // 1.2.3: 17, the virtual gamepad (gamepadOpen, gamepadInput, gamepadClose) and injectTouches (issue 59).
     // 1.6.45: 18, removeTasks; and every service started since 1.2.3 had kept 17 though 1.6.16 to 1.6.44 added calls.
-    private const val SERVICE_VERSION = 18
+    // Bridge test 11: 19, launchFullScreen.
+    private const val SERVICE_VERSION = 19
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -636,6 +637,19 @@ object PanelHost {
             if (packageName == FlipSpacesApp.app.packageName) com.hayeco.flipspaces.pcscreen.PcScreenOldTask.clear(FlipSpacesApp.app, activityName)
             val err = runCatching { h.launchNew(displayId, packageName, activityName, true) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
             Log.i(PANEL_TAG, "reopen $label on display $displayId (a new instance there): ${err ?: "launched"}")
+            done(err)
+        }
+    }
+
+    /**
+     * Bridge test 11: [packageName] started full screen on [displayId] from its first frame ([IPanelHost.launchFullScreen]);
+     * [done] gets null when it started, else why not (off the main thread).
+     */
+    fun launchFullScreen(displayId: Int, label: String, packageName: String, activityName: String, done: (String?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(notConnected())
+            val err = runCatching { h.launchFullScreen(displayId, packageName, activityName) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
+            Log.i(PANEL_TAG, "full screen start of $label on display $displayId: ${err ?: "started"}")
             done(err)
         }
     }

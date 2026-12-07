@@ -316,6 +316,10 @@
     <string name="pad_dev_frame_clock_cannot_run">%1$s (%2$s, so it can\'t run)</string>
     <string name="pad_new_windows_curve_flat">New windows curve: flat</string>
     <string name="pad_new_windows_curve_percent">New windows curve: %1$d %%</string>
+    <string name="pad_new_windows_size">New windows size: %1$d %%</string>
+    <string name="pad_new_windows_distance">New windows distance: %1$s m</string>
+    <string name="pad_smaller">Smaller</string>
+    <string name="pad_bigger">Bigger</string>
     <!-- The ends of the curve slider -->
     <string name="pad_curve_flat">Flat</string>
     <string name="pad_curve_strong">Strong</string>
@@ -1069,6 +1073,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku is not running. Open Shizuku, start it, then try again.</string>
     <string name="home_desktop_shizuku_permission">Allow Pocket XR in Shizuku\'s prompt, then try again.</string>
     <string name="home_desktop_shizuku_failed">The settings could not be changed: %1$s</string>
+    <string name="home_desktop_shizuku_casting">While they are on, your phone\'s own casting to the glasses stops, even after a restart. You can turn them off again here.</string>
+    <string name="home_desktop_mode_title">Glasses desktop mode is on</string>
+    <string name="home_desktop_mode_on">Apps can open on the glasses, but your phone\'s own casting to the glasses and its modes stay off until you turn this off. Needs Shizuku.</string>
+    <string name="home_desktop_mode_working">Turning off</string>
+    <string name="home_desktop_mode_off_button">Turn off with Shizuku</string>
+    <string name="home_desktop_mode_off_done">Turned off. Restart your phone, then plug in the glasses. They copy the phone again.</string>
     <string name="core_display_type_unknown">unknown type</string>
     <string name="core_display_type_internal">built-in</string>
     <string name="core_display_type_external">external wired (USB-C DisplayPort or HDMI)</string>
@@ -1085,6 +1095,8 @@
     <!-- %1$s display name, %2$d x %3$d pixels, %4$d refresh rate, %5$d Android display id -->
     <string name="core_display_summary">%1$s, %2$dx%3$d at %4$d Hz (display %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR is ready for your glasses</string>
+    <string name="core_open_on_plug_in">Open on the glasses when plugged in</string>
+    <string name="core_open_on_plug_in_subtitle">Off: Pocket XR stays closed when you plug the glasses in, so they show the phone or its own glasses mode. Open it yourself when you want it.</string>
     <string name="core_shizuku_not_installed">Shizuku is not installed</string>
     <string name="core_shizuku_not_running">Shizuku is installed but not running</string>
     <string name="core_shizuku_no_permission">Shizuku is running but Pocket XR is not allowed yet</string>
@@ -1387,6 +1399,9 @@
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_on_6dof">Steady mode in 6DoF: turn on 6DoF in your glasses\' menu (Spatial Display) so the screen stays put as you move</string>
     <string name="spatial_steady_not_kept">Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it</string>
+    <string name="spatial_3d_not_shown">The glasses\' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again</string>
+    <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>
+    <string name="spatial_wide_samsung_hint">On a Samsung phone, turning on High resolutions for external display in Good Lock\'s MultiStar can fix this</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_off_6dof">Steady mode is off: turn 6DoF off again in your glasses\' menu, and use Follow mode with Stabilizer off</string>
     <!-- Setting that stops windows from being moved or resized -->

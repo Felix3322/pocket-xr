@@ -174,6 +174,10 @@ object SpaceSession {
     /** 0.5.19: the curve new windows open with (0 flat to 1), from the trackpad's menu; the renderer reads it at each new window. */
     @Volatile var curveDefault: Float = 0f
 
+    /** 1.6.61 (issue 12): the size, percent, and distance, metres, new windows open at, from the trackpad's menu. */
+    @Volatile var newWindowSize: Int = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
+    @Volatile var newWindowDistance: Float = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
+
     /** 0.5.19: the whole Space wrapped round Mike as one cylinder, from the trackpad's menu ([com.hayeco.flipspaces.core.spatial.SpaceWrap]). */
     @Volatile var wrap: Boolean = false
 
@@ -249,6 +253,16 @@ object SpaceSession {
     @Volatile var spaceFrameMs: Long = 0L
     @Volatile var launcherOpenAtEnd: Boolean = false
 
+    /**
+     * Bridge test 5 (Crr66, 2 Dec 2026: "Home/Launcher button doesn't open launcher when you are in netflix, it just returns
+     * to empty space"): when Home closed a protected app (elapsedRealtime), or 0. The Space opens its launcher once it is
+     * back and settled ([SpaceRenderer]), in the same Space or the one a 2D / 3D re-plug brings.
+     */
+    @Volatile var launcherAfterHomeMs: Long = 0L
+
+    /** How long a Home press over a protected app may wait for the Space to come back and open the launcher. */
+    const val LAUNCHER_AFTER_HOME_MS = 20_000L
+
     /** 0.5.19: packages that crashed on a panel, and when (uptime), across Space starts. */
     val crashedApps = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
@@ -306,6 +320,18 @@ object SpaceSession {
     @Volatile var flatFor: FlatFor? = null
 
     /**
+     * Bridge test 11 (Crr66: "Pressing launcher brought back the Space, but YouTube was closed. Reopening restarted the
+     * movie"): the apps full screen over the Space that came out of a Pocket XR window (its Full screen button), by
+     * package. Home over one puts it back in a window instead of closing it ([windowAfterHome]).
+     */
+    val fullScreenFromWindow: MutableMap<String, AppEntry> = java.util.concurrent.ConcurrentHashMap()
+
+    /** Bridge test 11: an app Home sent back to a window ([fullScreenFromWindow]) and when (elapsedRealtime), or null. */
+    data class WindowAfterHome(val app: AppEntry, val sinceMs: Long)
+
+    @Volatile var windowAfterHome: WindowAfterHome? = null
+
+    /**
      * 1.6.45: the tasks each protected app was seen in on the glasses ([com.hayeco.flipspaces.core.spatial.ProtectedTasks]),
      * kept across Spaces, so an old one is closed before the app starts again.
      */
@@ -349,6 +375,9 @@ object SpaceSession {
      * with the hand model; the hand model moves to the CPU for the rest of its camera session.
      */
     @Volatile var handsOffGpu: Boolean = false
+
+    /** 1.6.61: the guard found its move did not help: the hand model goes back to the GPU (taken by the camera's loop). */
+    @Volatile var handsBackToGpu: Boolean = false
 
     /** 0.5.3: the Space has drawn steadily for a while (the MediaPipe CPU trial waits for it). */
     @Volatile var steady: Boolean = false

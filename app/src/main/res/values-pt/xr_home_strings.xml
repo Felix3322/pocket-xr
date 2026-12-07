@@ -62,4 +62,7 @@
     <string name="xr_tour_windows_end">Feche uma tela do PC, ou desconecte os óculos, e a sessão do computador termina junto.</string>
     <string name="xr_tour_done_title">Tudo pronto</string>
     <string name="xr_tour_done_body">Abra este tour de novo quando quiser em “Tour do Pocket XR” no início.</string>
+    <string name="xr_home_pcvr_detail">Jogue jogos SteamVR do seu PC no espaço completo.</string>
+    <string name="pcvr_xr_unavailable">O PC VR não está nesta versão do Pocket XR.</string>
+    <string name="pcvr_xr_failed">Não foi possível iniciar o PC VR: %1$s</string>
 </resources>

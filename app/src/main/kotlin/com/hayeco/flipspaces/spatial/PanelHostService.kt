@@ -611,6 +611,20 @@ class PanelHostService : IPanelHost.Stub() {
         ShellLaunch.failureIn(process.exitValue(), output)?.message
     }
 
+    /** Bridge test 11: [PanelDisplays.fullScreenCommand], the app full screen on [displayId] from its first frame. */
+    override fun launchFullScreen(displayId: Int, packageName: String, activityName: String): String? = guardText {
+        val process = ProcessBuilder(PanelDisplays.fullScreenCommand(displayId, packageName, activityName))
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.bufferedReader().readText()
+        if (!process.waitFor(10, TimeUnit.SECONDS)) {
+            process.destroy()
+            return@guardText "am start did not finish in 10 seconds. Output: $output"
+        }
+        logI("full screen start of $packageName on display $displayId (am start --windowingMode 1): ${output.trim().lines().lastOrNull().orEmpty()}")
+        ShellLaunch.failureIn(process.exitValue(), output)?.message
+    }
+
     override fun injectTouch(displayId: Int, action: Int, x: Float, y: Float, downTime: Long): String? =
         injectMotion(displayId, action, floatArrayOf(x), floatArrayOf(y), InputDevice.SOURCE_TOUCHSCREEN, 0f, 0f, downTime)
 
@@ -1389,6 +1403,9 @@ class PanelHostService : IPanelHost.Stub() {
         (taskField(r, "baseIntent") as? android.content.Intent)?.component?.packageName?.let(::add)
         (taskField(r, "realActivity") as? android.content.ComponentName)?.packageName?.let(::add)
         (field(r, "childTaskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
+        // 1.6.62 (John Davis's S20 FE, Android 11: a Teams meeting on the phone): Android 11's StackInfo has none of the
+        // above, only its tasks' names (each task's first activity), so its owners came out empty there.
+        (field(r, "taskNames") as? Array<*>)?.forEach { n -> (n as? String)?.let { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let(::add) }
     }
 
     /**

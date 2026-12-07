@@ -72,6 +72,9 @@ class PointerSession(private val context: Context) {
     private var dockBoxes: List<DockLayout.Box> = emptyList()
     private var density = 1f
 
+    /** The "Cursor window off the glasses" line was logged for this Exit. */
+    private var offSaid = false
+
     /**
      * 0.5.19 ("Overlay on display 35 failed", token null, as the glasses' 3D
      * switch replaced the display): a display change is acted on once the changes have settled for
@@ -255,7 +258,27 @@ class PointerSession(private val context: Context) {
     fun pressDexFullScreen(displayId: Int): String =
         AddonLink.call("not pressed: the add-on did not answer") { it.pressDexFullScreen(displayId) }
 
+    /** Exit Pocket XR began or ended. Main thread. */
+    fun exitChanged() {
+        glasses = null
+        controller = null
+        refreshDisplay()
+    }
+
     private fun refreshDisplay() {
+        // Unreleased (Crr66, test 12): after Exit the cursor window stays off the glasses, or they never mirror the phone
+        // ([com.hayeco.flipspaces.core.AfterExit]).
+        if (!com.hayeco.flipspaces.core.AfterExit.cursorWindow(com.hayeco.flipspaces.AppExit.exited)) {
+            if (glasses != null || controller != null || !offSaid) Log.i(TAG, "Cursor window off the glasses: Pocket XR was exited")
+            offSaid = true
+            glasses = null
+            controller = null
+            dock = emptyList()
+            PointerHub.displayChanged(null)
+            AddonLink.call(Unit) { it.overlayOn(-1) }
+            return
+        }
+        offSaid = false
         val chosen = DisplaySelector.select(monitor.snapshot(), SpacesState.choices.value.preferredDisplayId)
         if (chosen?.id == glasses?.id && chosen?.widthPx == glasses?.widthPx && chosen?.heightPx == glasses?.heightPx && controller != null) return
         glasses = chosen

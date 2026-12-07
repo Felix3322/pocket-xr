@@ -104,6 +104,15 @@ fun WallpaperCard(
                             valueRange = Wallpaper.MIN_PICTURE_DEG.toFloat()..Wallpaper.MAX_PICTURE_DEG.toFloat(),
                         )
                     }
+                    if (picture != null) {
+                        // Unreleased (Crr66: a cinema panorama with its middle on the room's left wall): turned around you.
+                        Text(stringResource(R.string.wallpaper_turn, settings.turnDeg), style = MaterialTheme.typography.bodyMedium)
+                        Slider(
+                            value = settings.turnDeg.toFloat(),
+                            onValueChange = { onChange(settings.copy(turnDeg = Wallpaper.turnDeg((it / 5f).roundToInt() * 5))) },
+                            valueRange = Wallpaper.MIN_TURN_DEG.toFloat()..Wallpaper.MAX_TURN_DEG.toFloat(),
+                        )
+                    }
                     Text(stringResource(R.string.wallpaper_picture_help), style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = ::choosePicture) {
                         Text(stringResource(if (picture == null) R.string.wallpaper_choose else R.string.wallpaper_change))

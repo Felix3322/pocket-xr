@@ -864,6 +864,12 @@ interface PadHost {
     /** 0.5.19: the menu's default curve for new windows, and the wraparound. */
     fun currentCurveDefault(): Float
     fun curveDefaultChosen(curve: Float)
+
+    /** 1.6.61 (issue 12): the size, percent, and distance, metres, new windows open at. */
+    fun currentNewWindowSize(): Int
+    fun newWindowSizeChosen(percent: Int)
+    fun currentNewWindowDistance(): Float
+    fun newWindowDistanceChosen(metres: Float)
     fun currentWrap(): Boolean
     fun wrapChosen(on: Boolean)
 
@@ -951,6 +957,10 @@ interface PadHost {
     /** 0.5.51: the trackpad keeps the phone's screen awake (and wakes it), or lets it sleep. */
     fun keepsScreenOnOn(): Boolean
     fun keepsScreenOnChosen(on: Boolean)
+
+    /** Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]). */
+    fun openOnPlugInOn(): Boolean
+    fun openOnPlugInChosen(on: Boolean)
 
     /** 0.5.54: the glasses as SurfaceFlinger's pacesetter (a test, off by default); [frameClockUnavailable] says why it cannot run. */
     fun frameClockOn(): Boolean
@@ -2622,12 +2632,22 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             }
             // 0.5.36 (Mike: one slider instead of four curve choices): the curve new windows open with, 0 to 100 % of the
             // strongest ([com.hayeco.flipspaces.core.spatial.PanelCurve.MAX]).
-            MenuItem.NEW_WINDOWS_CURVE -> listOf(curveRow())
+            // 1.6.61 (issue 12): and their size and distance, saved, so each new window need not be resized.
+            MenuItem.NEW_WINDOWS_CURVE -> listOf(curveRow(), newSizeRow(), newDistanceRow())
             // 1.1.9 (issue 31), 1.1.16 (issue 12): the glasses' own settings the Space needs, with the head turn check.
             MenuItem.GLASSES_CHECK -> listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_glasses_check_row), subtitle = c.getString(R.string.pad_glasses_check_subtitle)) {
                 closeDrawer()
                 host.openGlassesCheck()
             }.apply { tag = MENU_GLASSES_CHECK })
+            // Unreleased (the Beam Pro tester: the Beam Pro's own Air Casting stopped while Pocket XR was installed): off,
+            // Pocket XR stays closed when the glasses are plugged in and its ready notification goes.
+            MenuItem.OPEN_ON_PLUG_IN -> {
+                val on = host.openOnPlugInOn()
+                listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.OpenOnPlugIn.LABEL, on), tick = on, subtitle = com.hayeco.flipspaces.core.OpenOnPlugIn.SUBTITLE) {
+                    host.openOnPlugInChosen(!on)
+                    buildDrawer()
+                })
+            }
             // 1.2.3 (issue 54): an Air's display mode, behind a switch that is off by default (untested on Air glasses).
             MenuItem.AIR_DISPLAY -> {
                 val on = host.airDisplayOn()
@@ -2754,6 +2774,53 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             addView(c.padText(c.getString(R.string.pad_curve_strong), 12f, TEXT_B3))
         })
         return curveBox
+    }
+
+    /** 1.6.61 (issue 12): a slider row like [curveRow]: an icon and a label over the slider, the ends' names under it. */
+    private fun sliderRow(icon: Int, text: String, progress: Int, low: String, high: String, onLift: (Int, TextView) -> Unit): View {
+        val c = context
+        val box = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, c.dp(14f), 0, c.dp(14f))
+        }
+        val label = c.padText(text, 14f, TEXT_B3)
+        box.addView(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(c.dp(20f), 0, c.dp(20f), 0)
+            addView(c.icon(icon, 20f))
+            addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = c.dp(8f) })
+        })
+        box.addView(SpeedSlider(c) { pos -> onLift(pos, label) }.apply { this.progress = progress }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(40f)).apply { topMargin = c.dp(6f) })
+        box.addView(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(c.dp(20f), 0, c.dp(20f), 0)
+            addView(c.padText(low, 12f, TEXT_B3), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(c.padText(high, 12f, TEXT_B3))
+        })
+        return box
+    }
+
+    /** 1.6.61 (issue 12): the size new windows open at, 50 to 200 % of the built-in size. */
+    private fun newSizeRow(): View {
+        val c = context
+        val now = host.currentNewWindowSize()
+        return sliderRow(R.drawable.ic_cover_resize, c.getString(R.string.pad_new_windows_size, now), com.hayeco.flipspaces.core.spatial.NewWindowSize.sizeSlider(now), c.getString(R.string.pad_smaller), c.getString(R.string.pad_bigger)) { pos, label ->
+            val pct = com.hayeco.flipspaces.core.spatial.NewWindowSize.sizeFromSlider(pos)
+            host.newWindowSizeChosen(pct)
+            label.text = c.getString(R.string.pad_new_windows_size, pct)
+        }
+    }
+
+    /** 1.6.61 (issue 12): the distance new windows open at, 0.5 to 5 m. */
+    private fun newDistanceRow(): View {
+        val c = context
+        val now = host.currentNewWindowDistance()
+        return sliderRow(R.drawable.ic_cover_further, c.getString(R.string.pad_new_windows_distance, com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceText(now)), com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceSlider(now), c.getString(R.string.core_cover_closer), c.getString(R.string.core_cover_further)) { pos, label ->
+            val m = com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceFromSlider(pos)
+            host.newWindowDistanceChosen(m)
+            label.text = c.getString(R.string.pad_new_windows_distance, com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceText(m))
+        }
     }
 
     /**

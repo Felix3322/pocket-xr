@@ -85,6 +85,8 @@ object TrackpadMenu {
         NEW_INSTANCE(Section.WINDOWS_GLASSES),
         NEW_WINDOWS_CURVE(Section.WINDOWS_GLASSES),
         GLASSES_CHECK(Section.WINDOWS_GLASSES),
+        // Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]).
+        OPEN_ON_PLUG_IN(Section.WINDOWS_GLASSES),
         AIR_DISPLAY(Section.WINDOWS_GLASSES),
         AIR_DISPLAY_MODE(Section.WINDOWS_GLASSES),
 
@@ -161,6 +163,8 @@ object TrackpadMenu {
         Item.TOUCH_SPOTS, Item.CLEAR_TOUCH_SPOTS -> !s.cover && s.controllerMode == GameControllerMode.TOUCH
         Item.NEW_INSTANCE, Item.NEW_WINDOWS_CURVE -> true
         Item.GLASSES_CHECK -> s.glassesKnown
+        // Always: it matters most when the glasses are not plugged in yet.
+        Item.OPEN_ON_PLUG_IN -> true
         Item.AIR_DISPLAY -> s.airOffered
         Item.AIR_DISPLAY_MODE -> s.airOffered && s.airOn
         // The tour is for the main screen; the cover is too small for it and keeps the gesture cards.

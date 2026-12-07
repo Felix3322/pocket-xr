@@ -29,13 +29,20 @@ class FlipSpacesApp : Application() {
         com.hayeco.flipspaces.ui.LookType.init(this)
         // PC screens: a PC screen's own process (":pcscreen") only streams. The watchers, services and log file below
         // belong to the main process, and a second copy would open the Space or write the log twice.
-        if (android.app.Application.getProcessName().substringAfter(':', "").startsWith("pcscreen")) return
+        val process = android.app.Application.getProcessName().substringAfter(':', "")
+        if (process.startsWith("pcscreen")) {
+            // 1.6.55: its own log file, so Send logs to Mike carries what the PC screen did ([AppLogFile.start]).
+            AppLogFile.start(this, base = process, files = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_FILES, maxBytes = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_BYTES)
+            return
+        }
         // 1.6.20: Windows in the Space, before any layout is read.
         com.hayeco.flipspaces.core.spatial.PanelLimits.maxPanels = com.hayeco.flipspaces.spatial.SpaceStore(this).maxWindows
         // 1.1.10: the open screens, so Exit Pocket XR can finish each one.
         AppExit.track(this)
         // 0.5.28: the app's own rotating log file, before anything logs.
         AppLogFile.start(this)
+        // Unreleased (issue #273): why the last runs ended, and whether Android's system restarted since.
+        com.hayeco.flipspaces.platform.ExitHistory.log(this)
         // 0.5.68: the bundled font, before the Space or the trackpad paints any text: loaded above, for every process.
         GlassesAutoOpen.start(this)
         // Unreleased (the Aura puck): a PC screen window Android XR closed ends its session on the computer.

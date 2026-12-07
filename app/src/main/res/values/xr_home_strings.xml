@@ -62,4 +62,8 @@
     <string name="xr_tour_windows_end">Close a PC screen, or unplug the glasses, and the computer\'s session ends with it.</string>
     <string name="xr_tour_done_title">All set</string>
     <string name="xr_tour_done_body">Open this tour again from Tour of Pocket XR on the home at any time.</string>
+    <!-- PC VR on an Android XR device: its row on the home, and what shows when it cannot start -->
+    <string name="xr_home_pcvr_detail">Play SteamVR games from your PC in full space.</string>
+    <string name="pcvr_xr_unavailable">PC VR isn\'t in this build of Pocket XR.</string>
+    <string name="pcvr_xr_failed">PC VR could not start: %1$s</string>
 </resources>

@@ -106,6 +106,9 @@ object HandFeed {
         }
     }
 
+    /** 5 Dec 2026: drops hands too far away to be the wearer's ([com.hayeco.flipspaces.core.hands.ScreenHands]). */
+    private val screenHands = com.hayeco.flipspaces.core.hands.ScreenHands()
+
     /** How many duplicate hands were logged ([HandsRecognizer.duplicatesDropped]). */
     @Volatile
     private var duplicatesLogged = 0
@@ -121,7 +124,12 @@ object HandFeed {
      * One frame's hands (empty for none), captured at [capturedAtMs] on the uptime clock, with
      * [latencyMs] from capture to the cursor showing (null for the default prediction).
      */
-    fun deliver(context: Context, frame: List<HandFrame>, capturedAtMs: Long, latencyMs: Float?): HandUpdate {
+    fun deliver(context: Context, seen: List<HandFrame>, capturedAtMs: Long, latencyMs: Float?): HandUpdate {
+        // 5 Dec 2026: hands too far away to be the wearer's (people's hands in a video on a monitor in front of the
+        // glasses) never reach the pointer, PC VR or the Space. Replays are scripted, so they pass as they are.
+        val frame = if (forceImageMode) seen else screenHands.keep(seen)
+        screenHands.line(capturedAtMs)?.let { Log.i(TAG, it) }
+        screenHands.sampleLines().forEach { Log.i(TAG, it) }
         val r = recognizer(context)
         val update = synchronized(this) {
             val box = GlassesCameraProvider.airBox
@@ -129,6 +137,13 @@ object HandFeed {
             r.second?.airBox = box
             // The Space stretches a panel itself when both hands hold it; the DeX cursor needs the old stretch.
             r.legacyStretch = !SpaceSession.active
+            // 3 December 2026: the Space scales the hand ray (AimGain.RAY_SCALE), so its drags may go past the display's pixels.
+            val reach = if (SpaceSession.active) com.hayeco.flipspaces.core.hands.AimGain.REACH else 1f
+            r.primary.reach = reach
+            r.second?.reach = reach
+            val dragGain = if (SpaceSession.active) com.hayeco.flipspaces.core.hands.AimGain.DRAG_GAIN else 1f
+            r.primary.dragGain = dragGain
+            r.second?.dragGain = dragGain
             r.update(frame, capturedAtMs, latencyMs)
         }
         if (frame.isNotEmpty()) logHeadTracking()
