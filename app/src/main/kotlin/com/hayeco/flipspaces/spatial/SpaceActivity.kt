@@ -512,12 +512,18 @@ class SpaceActivity : Activity() {
      */
     private var protectedOver: String? = null
     private var protectedSeen = false
+
+    /** Unreleased: the protected app's own task was seen shown on the glasses, and how many checks in a row found it hidden since. */
+    private var protectedShown = false
+    private var protectedHiddenChecks = 0
     private var protectedMisses = 0
     private var protectedStartMs = 0L
 
     fun protectedFullScreen(packageName: String, label: String) {
         protectedOver = packageName
         protectedSeen = false
+        protectedShown = false
+        protectedHiddenChecks = 0
         protectedMisses = 0
         // 1.6.22: the mouse is let go of, so DeX's own arrow moves and clicks in the app (no add-on needed).
         SpaceSession.protectedOver = packageName
@@ -637,8 +643,20 @@ class SpaceActivity : Activity() {
                             Log.i(MODE_TAG, "$pkg seen in task ${seen.joinToString()} on display $openedOn: remembered as its own")
                         }
                     }
+                    val known = SpaceSession.protectedTasks[pkg].orEmpty()
                     val open = if (homeForced == pkg) false.also { homeForced = null }
-                    else tasks?.let { com.hayeco.flipspaces.core.spatial.ProtectedTasks.open(it, pkg, SpaceSession.protectedTasks[pkg].orEmpty()) }
+                    else tasks?.let { com.hayeco.flipspaces.core.spatial.ProtectedTasks.open(it, pkg, known) }
+                    // Unreleased (S23 Ultra tester: Back never brought the Space back): shown once, then hidden while its
+                    // task is still there, as Android 12 and later leave an app that Back took past its first screen.
+                    if (open == true && tasks != null && com.hayeco.flipspaces.core.spatial.ProtectedTasks.shown(tasks, pkg, known)) protectedShown = true
+                    val hidden = open == true && protectedShown && tasks != null && com.hayeco.flipspaces.core.spatial.ProtectedTasks.behind(tasks, pkg, known)
+                    protectedHiddenChecks = if (hidden) protectedHiddenChecks + 1 else 0
+                    if (protectedHiddenChecks >= PROTECTED_HIDDEN_CHECKS) {
+                        protectedHiddenChecks = 0
+                        Log.i(MODE_TAG, "$pkg's task is still on display $openedOn but hidden (a Back past its first screen sends it to the back): the Space comes back in front")
+                        protectedLeft(pkg, behind = true)
+                        return@post
+                    }
                     val since = android.os.SystemClock.uptimeMillis() - protectedStartMs
                     if (!protectedSeen && open != false) Log.i(MODE_TAG, "$pkg on display $openedOn $since ms after its start: " + if (open == true) "its task is there" else "the panel service could not tell")
                     // 1.6.27: once seen, its DeX window made full screen, so DeX draws no title bar on it
@@ -647,31 +665,56 @@ class SpaceActivity : Activity() {
                     if (open == false) protectedMisses++
                     // 1.6.33: never seen, it is taken as gone after the same 6 s the three 2 s checks gave.
                     if (open == false && (protectedSeen || since >= PROTECTED_GIVE_UP_MS)) {
-                        // Bridge test 11: closed some other way (its own Back, Recent apps), it is not put back in a window.
-                        SpaceSession.fullScreenFromWindow.remove(pkg)
-                        protectedOver = null
-                        SpaceSession.protectedOver = null
-                        SpaceSession.closeProtected = null
-                        com.hayeco.flipspaces.pointer.PointerSetupNeed.protectedDone("$pkg closed")
-                        flatDone(pkg, "$pkg closed")
-                        com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
-                        Log.i(MODE_TAG, "$pkg has no task left on display $openedOn: the Space is held in front again")
-                        PanelHost.holdSpace(openedOn, true, "$pkg closed") { reply ->
-                            main.post { if (!isFinishing) Log.i(MODE_TAG, "the Space back in front after $pkg: $reply") }
-                        }
-                        // 1.6.29 (Crr66: swiping Netflix away brought the white bar back over the Space): it left its
-                        // Presentation for the app's window ([leavePresentation]); with the app gone it may go back.
-                        val held = presentationHeldForProtected
-                        presentationHeldForProtected = false
-                        if (presentation == null && (presentationTried.remove(openedOn) || held)) {
-                            surfaceLogged = false
-                            checkSurface("$pkg closed: the Space may take its Presentation again, with no DeX title bar over it")
-                        }
+                        protectedLeft(pkg, behind = false)
                     } else {
-                        main.postDelayed(this, if (protectedSeen || since >= PROTECTED_GIVE_UP_MS) DEX_WINDOW_CHECK_MS else PROTECTED_FAST_CHECK_MS)
+                        // A hidden task is looked at again soon, so a Back brings the Space back within a fraction of a second.
+                        val fast = (!protectedSeen && since < PROTECTED_GIVE_UP_MS) || protectedHiddenChecks > 0
+                        main.postDelayed(this, if (fast) PROTECTED_FAST_CHECK_MS else DEX_WINDOW_CHECK_MS)
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * The protected app [pkg] is no longer over the Space: closed (no task left on the glasses), or [behind] it (its task
+     * is still there but hidden, where a Back past its first screen sends it on Android 12 and later). The Space is held in
+     * front again, takes the mouse back and draws again. An app that came out of a window with its Full screen button goes
+     * back into one, still running, as after Home; once closed, it is not put back. UI thread.
+     */
+    private fun protectedLeft(pkg: String, behind: Boolean) {
+        val what = if (behind) "$pkg went behind the Space" else "$pkg closed"
+        // Bridge test 11: closed some other way (its own Back, Recent apps), it is not put back in a window.
+        SpaceSession.fullScreenFromWindow.remove(pkg)?.let { app ->
+            if (behind) {
+                Log.i(MODE_TAG, "$what: it came out of a window with its Full screen button, so it goes back into a window, still running")
+                SpaceSession.windowAfterHome = SpaceSession.WindowAfterHome(app, SystemClock.elapsedRealtime())
+            }
+        }
+        protectedOver = null
+        protectedShown = false
+        protectedHiddenChecks = 0
+        SpaceSession.protectedOver = null
+        SpaceSession.closeProtected = null
+        com.hayeco.flipspaces.pointer.PointerSetupNeed.protectedDone(what)
+        flatDone(pkg, what)
+        com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
+        // Unreleased (S23 Ultra tester: Home over a full screen app froze the Space, with no head tracking): the Space stopped
+        // drawing for the app ([handPointerToDexWindow]) and waited for the app's task to leave the glasses. An app that
+        // goes back into a window only moves once the Space draws a frame to open that window, so it never left, and the
+        // Space never drew again. It draws again now, whatever is left of the app.
+        dexPointerBack(what)
+        Log.i(MODE_TAG, if (behind) "$what: the Space is held in front again, and $pkg is left open behind it" else "$pkg has no task left on display $openedOn: the Space is held in front again")
+        PanelHost.holdSpace(openedOn, true, what) { reply ->
+            main.post { if (!isFinishing) Log.i(MODE_TAG, "the Space back in front after $pkg: $reply") }
+        }
+        // 1.6.29 (Crr66: swiping Netflix away brought the white bar back over the Space): it left its
+        // Presentation for the app's window ([leavePresentation]); with the app gone it may go back.
+        val held = presentationHeldForProtected
+        presentationHeldForProtected = false
+        if (presentation == null && (presentationTried.remove(openedOn) || held)) {
+            surfaceLogged = false
+            checkSurface("$what: the Space may take its Presentation again, with no DeX title bar over it")
         }
     }
 
@@ -853,6 +896,12 @@ class SpaceActivity : Activity() {
             SpaceSession.send(SpaceCommand.SettingsChanged)
         }
         HeadTracker.acquire(this)
+        // Unreleased (S23 Ultra tester: Back in a full screen app did not bring the Space back): started again while an
+        // app was noted over it, so something no longer covers it; the app's tasks are looked at now, not in 2 s.
+        if (protectedOver != null && protectedSeen) {
+            main.removeCallbacks(protectedCheck)
+            main.post(protectedCheck)
+        }
         // 0.5.21: the glasses' own warp, if Mike turned its switch on (off by default).
         GlassesWarp.spaceStarted(this, openedOn)
         // 0.5.26: while the glasses warp, what is composed over the record is read every second.
@@ -1485,6 +1534,8 @@ class SpaceActivity : Activity() {
             store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store),
             GlassesDisplayControl.linkOpen || bridgeStereo(store),
             glassesMenuOnly = glassesMenuOnly(store),
+            // 1.6.73: VITURE glasses are switched from here only through the Pocket XR Glasses Bridge, so the notice says so.
+            bridgeWouldSwitch = store.model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE,
         )
         if (press is com.hayeco.flipspaces.core.spatial.DepthPress.Result.AskGlasses) {
             renderer.say(press.text, DEPTH_NOTICE_MS)
@@ -1658,6 +1709,7 @@ class SpaceActivity : Activity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyboard = event.device?.let { !it.isVirtual && it.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC } == true
+        if (keyboard && shortcutKey(event)) return true
         val state = SpaceSession.state.value
         val forward = keyboard && !state.launcherOpen && state.focusedPanelId != null && event.keyCode !in KEPT_KEYS &&
             (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)
@@ -1673,6 +1725,32 @@ class SpaceActivity : Activity() {
             PhoneKeyRoute.CONSUME -> true
             PhoneKeyRoute.PASS -> super.dispatchKeyEvent(event)
         }
+    }
+
+    /** The key held down for a shortcut: its release is the Space's too, whatever modifiers are still held then. */
+    private var shortcutDown = KeyEvent.KEYCODE_UNKNOWN
+
+    /**
+     * Unreleased (a tester with a Dell keyboard: desktop-like shortcuts): Ctrl+Alt and a letter runs the Space's own action
+     * ([com.hayeco.flipspaces.core.spatial.KeyShortcut]) instead of going to a window's app; true when the key was one.
+     * Only while the Space's window has the keys: after a click in a window its app has them, and Android sends them there.
+     */
+    private fun shortcutKey(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && event.keyCode == shortcutDown) {
+            shortcutDown = KeyEvent.KEYCODE_UNKNOWN
+            return true
+        }
+        if (event.action != KeyEvent.ACTION_DOWN) return false
+        val shortcut = com.hayeco.flipspaces.core.spatial.KeyShortcut.match(event.keyCode, event.metaState) ?: return false
+        shortcutDown = event.keyCode
+        if (event.repeatCount > 0) return true
+        Log.i(MODE_TAG, "keyboard shortcut ${shortcut.keys}: ${shortcut.label}")
+        if (shortcut == com.hayeco.flipspaces.core.spatial.KeyShortcut.ADJUST_ALL) {
+            SpaceSession.submit(com.hayeco.flipspaces.core.pointer.PointerSignal.ToggleAllWindows)
+        } else {
+            SpaceSession.send(SpaceCommand.Shortcut(shortcut))
+        }
+        return true
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -1812,6 +1890,9 @@ class SpaceActivity : Activity() {
 
         /** 1.6.33: how often a protected app's task is looked for until it is seen and made full screen. */
         private const val PROTECTED_FAST_CHECK_MS = 200L
+
+        /** Unreleased: checks in a row that find the protected app's task hidden before it is taken as behind the Space. */
+        private const val PROTECTED_HIDDEN_CHECKS = 2
 
         /** 1.6.33: a protected app never seen this long after its start is taken as gone (three 2 s checks before). */
         private const val PROTECTED_GIVE_UP_MS = 6_000L

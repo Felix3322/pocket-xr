@@ -859,6 +859,8 @@
     <string name="core_display_kind_type">%1$s，%2$s（%3$s）</string>
     <string name="core_display_summary">%1$s，%2$dx%3$d，%4$d Hz（显示屏 %5$d）</string>
     <string name="core_glasses_ready_notification">Pocket XR 已为你的眼镜准备就绪</string>
+    <string name="core_open_on_plug_in">插入眼镜时在眼镜上打开</string>
+    <string name="core_open_on_plug_in_subtitle">关闭：插入眼镜时 Pocket XR 保持关闭，眼镜显示手机画面或手机自带的眼镜模式。需要时请自行打开。</string>
     <string name="core_shizuku_not_installed">未安装 Shizuku</string>
     <string name="core_shizuku_not_running">Shizuku 已安装但未运行</string>
     <string name="core_shizuku_no_permission">Shizuku 正在运行，但尚未允许 Pocket XR</string>

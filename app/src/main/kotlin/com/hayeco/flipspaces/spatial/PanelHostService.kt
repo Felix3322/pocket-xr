@@ -1484,7 +1484,10 @@ class PanelHostService : IPanelHost.Stub() {
             // sign-in picker) fills it.
             // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.
             val children = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
-            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children)
+            // Unreleased: and whether Android shows it, so an app whose Back sent its task to the back is seen as behind
+            // the Space ([com.hayeco.flipspaces.core.spatial.ProtectedTasks.behind]).
+            val visible = taskField(r, "isVisible") as? Boolean
+            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children, visible)
         }.toTypedArray()
     }
 

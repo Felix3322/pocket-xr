@@ -13,6 +13,17 @@ class GlassesGestures(onLog: ((String) -> Unit)? = null) {
     val taps = GlassesTaps(onLog)
     val shake = GlassesShake(onLog)
 
+    /**
+     * 1.6.73 (a tester, VITURE Pro XR on a Galaxy S23 Ultra: "Tapping the glasses to recenter the view doesn't seem to
+     * work"): false when the glasses' accelerometer is not measured ([ImuReportSource.measuresAccel]), as with first
+     * generation VITURE glasses read directly. Taps cannot be seen then, so only the head shake is read.
+     */
+    var tapsReadable: Boolean = true
+        set(value) {
+            if (field != value) taps.reset()
+            field = value
+        }
+
     /** The Tap sensitivity slider, 25 to 300 %, for both. */
     var sensitivity: Int
         get() = taps.sensitivity
@@ -29,7 +40,7 @@ class GlassesGestures(onLog: ((String) -> Unit)? = null) {
     /** One report: [t] seconds, [gyro] rad/s, [accel] m/s2. */
     fun feed(t: Double, gyro: Vec3, accel: Vec3): Int {
         val shook = shake.feed(t, gyro, accel)
-        val n = taps.feed(t, gyro, accel)
+        val n = if (tapsReadable) taps.feed(t, gyro, accel) else 0
         if (shook || shake.busy(t)) {
             taps.dropRun(t)
             return if (shook) 2 else 0

@@ -869,6 +869,8 @@
     <string name="core_display_kind_type">%1$s, %2$s (%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d mit %4$d Hz (Display %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR ist bereit für deine Brille</string>
+    <string name="core_open_on_plug_in">Beim Anstecken auf der Brille öffnen</string>
+    <string name="core_open_on_plug_in_subtitle">Aus: Pocket XR bleibt beim Anstecken der Brille geschlossen, sie zeigt dann das Handy oder dessen eigenen Brillenmodus. Öffne es selbst, wenn du es brauchst.</string>
     <string name="core_shizuku_not_installed">Shizuku ist nicht installiert</string>
     <string name="core_shizuku_not_running">Shizuku ist installiert, läuft aber nicht</string>
     <string name="core_shizuku_no_permission">Shizuku läuft, aber Pocket XR ist noch nicht erlaubt</string>

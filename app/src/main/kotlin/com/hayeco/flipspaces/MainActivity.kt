@@ -144,6 +144,9 @@ class MainActivity : ComponentActivity() {
                     } else if (SpaceActivity.runningOn(connected.display.id) != null) {
                         // 0.4.3: a Space already up stays (with Shizuku down it shows placeholders), never swapped for the flat home.
                         Log.i("FlipSpaces/Mode", "main screen plug-in step, display ${connected.display.id}: the Space is already up; kept")
+                    } else if (!com.hayeco.flipspaces.core.OpenOnPlugIn.mainScreenOpens(GlassesReadyService.openOnPlugIn(this@MainActivity))) {
+                        // Unreleased (the Beam Pro tester): the switch is off; the Open button still opens them.
+                        Log.i("FlipSpaces/Mode", "main screen plug-in step, display ${connected.display.id}: Open on the glasses when plugged in is off; not opened")
                     } else if (assessment?.mode != ContentMode.MIRROR && GlassesAutoOpen.claim(PlugIn.key(connected.display.id, surface))) {
                         // Shared with GlassesAutoOpen, which opens the glasses from any other
                         // Pocket XR screen or the background: each display and surface once.
@@ -240,6 +243,16 @@ class MainActivity : ComponentActivity() {
         if (byAttach) {
             val device = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java)
             com.hayeco.flipspaces.hands.UsbPrompt.openedByAttach(device?.deviceName)
+            // XREAL Eye test build 3: the Eye's camera came on because hands turned it on; its OK (or "Always") gave
+            // Pocket XR the camera, so the phone screen goes away again and the trackpad stays in front.
+            if (device != null && com.hayeco.flipspaces.hands.GlassesCameraProvider.running &&
+                com.hayeco.flipspaces.core.uvc.XrealEyeCamera.isOneSeries(device.vendorId, device.productId) &&
+                com.hayeco.flipspaces.hands.GlassesUsbAccess.hasVideo(device)
+            ) {
+                Log.i("FlipSpacesHands", "Pocket XR opened by the XREAL Eye camera's USB prompt while hands run: closing the phone screen again")
+                finish()
+                return
+            }
         }
         val where = if (byAttach) "the glasses' USB prompt" else "the phone screen"
         com.hayeco.flipspaces.hands.HandInputManager.autoStart(this, where)

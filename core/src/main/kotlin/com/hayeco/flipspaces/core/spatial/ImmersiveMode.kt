@@ -51,6 +51,25 @@ class ImmersiveMode {
         }
     }
 
+    /**
+     * Unreleased (a Galaxy S23 Ultra tester: "when I'm in immersive mode and try to switch layouts, immersive mode doesn't
+     * close and the layout doesn't change"): a layout chosen while Immersive runs (an Arrange or a saved one) leaves it at
+     * once. Returns [layout] with every window back where it was before Immersive ([home]) and ends Immersive with no
+     * motion of its own, so the layout's own motion starts from there and nothing of Immersive's plays over it later.
+     * Before, Immersive stayed on with the others hidden, and its exit glided every window back to where it was before,
+     * undoing the layout. Null while idle.
+     */
+    fun leave(layout: SpaceLayout): SpaceLayout? {
+        if (!active) return null
+        val back = home(layout)
+        phase = Phase.IDLE
+        heroId = null
+        cinema = null
+        from = emptyMap()
+        order = emptyList()
+        return back
+    }
+
     data class Step(val layout: SpaceLayout, val commit: Boolean)
 
     /**
