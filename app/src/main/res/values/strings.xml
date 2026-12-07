@@ -1086,6 +1086,8 @@
     <!-- %1$s display name, %2$d x %3$d pixels, %4$d refresh rate, %5$d Android display id -->
     <string name="core_display_summary">%1$s, %2$dx%3$d at %4$d Hz (display %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR is ready for your glasses</string>
+    <string name="core_open_on_plug_in">Open on the glasses when plugged in</string>
+    <string name="core_open_on_plug_in_subtitle">Off: Pocket XR stays closed when you plug the glasses in, so they show the phone or its own glasses mode. Open it yourself when you want it.</string>
     <string name="core_shizuku_not_installed">Shizuku is not installed</string>
     <string name="core_shizuku_not_running">Shizuku is installed but not running</string>
     <string name="core_shizuku_no_permission">Shizuku is running but Pocket XR is not allowed yet</string>

@@ -777,6 +777,14 @@ class SpaceStore(context: Context) {
         get() = prefs.getBoolean(KEY_TRACKPAD_KEEPS_SCREEN_ON, true)
         set(value) = prefs.edit().putBoolean(KEY_TRACKPAD_KEEPS_SCREEN_ON, value).apply()
 
+    /**
+     * Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]),
+     * on by default. Off, the glasses ready service never runs and a plug-in opens nothing.
+     */
+    var openOnPlugIn: Boolean
+        get() = prefs.getBoolean(com.hayeco.flipspaces.core.OpenOnPlugIn.KEY, com.hayeco.flipspaces.core.OpenOnPlugIn.DEFAULT)
+        set(value) = prefs.edit().putBoolean(com.hayeco.flipspaces.core.OpenOnPlugIn.KEY, value).apply()
+
     /** 0.5.54: "Glasses set the frame clock (test)" ([GlassesPacesetter]); off by default until it is tried in full SBS. */
     var glassesSetFrameClock: Boolean
         get() = prefs.getBoolean(KEY_GLASSES_SET_FRAME_CLOCK, false)

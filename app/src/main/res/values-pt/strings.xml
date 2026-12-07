@@ -879,6 +879,8 @@
     <string name="core_display_kind_type">%1$s, %2$s (%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d a %4$d Hz (tela %5$d)</string>
     <string name="core_glasses_ready_notification">O Pocket XR está pronto para seus óculos</string>
+    <string name="core_open_on_plug_in">Abrir nos óculos ao conectar</string>
+    <string name="core_open_on_plug_in_subtitle">Desligado: o Pocket XR fica fechado quando você conecta os óculos, que mostram o celular ou o modo de óculos dele. Abra quando quiser.</string>
     <string name="core_shizuku_not_installed">O Shizuku não está instalado</string>
     <string name="core_shizuku_not_running">O Shizuku está instalado, mas não está rodando</string>
     <string name="core_shizuku_no_permission">O Shizuku está rodando, mas o Pocket XR ainda não foi permitido</string>
